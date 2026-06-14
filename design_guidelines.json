@@ -1,0 +1,121 @@
+{
+  "project_architecture": {
+    "overview": "Hybrid Fullstack SaaS Application",
+    "core_flows": [
+      "1. SaaS Landing Page (Marketing the platform to couples)",
+      "2. SaaS Admin Dashboard (Wedding builder, RSVP management, Payment flow)",
+      "3. Public Guest-Facing Wedding Website (The personalized end product)"
+    ]
+  },
+  "theme_and_archetype": {
+    "theme": "Light",
+    "archetype": "Archetype 1 (Organic & Earthy) blended with Archetype 5 (Luxury)",
+    "description": "Quiet luxury meets editorial romance. The UI leans heavily on high-contrast refined typography, generous white space, soft motion, and elevated botanical/warm palettes to create a premium stationery feel digitally."
+  },
+  "typography": {
+    "headings": {
+      "family": "Cormorant Garamond, serif",
+      "weights": ["300", "400", "600"],
+      "usage_rules": "Use for all major sections (H1, H2, Hero). Apply tracking-tight for H1. Italicize key emotional words for an editorial look."
+    },
+    "body": {
+      "family": "Outfit, sans-serif",
+      "weights": ["300", "400"],
+      "usage_rules": "Clean, highly legible geometric sans for all descriptions, schedules, and form inputs."
+    },
+    "accent": {
+      "family": "Italiana, serif",
+      "weights": ["400"],
+      "usage_rules": "Used exclusively for the couple's names, the 'Our Story' title, and large decorative ampersands."
+    }
+  },
+  "colors": {
+    "background": {
+      "primary": "#FAF9F6",
+      "secondary": "#F4EFEB",
+      "overlay": "rgba(44, 44, 44, 0.45)"
+    },
+    "text": {
+      "primary": "#2C2C2C",
+      "secondary": "#5C564F",
+      "inverse": "#FFFFFF"
+    },
+    "accent": {
+      "primary": "#C27A7E",
+      "secondary": "#C8A97E",
+      "sage": "#E8EBE6"
+    },
+    "dashboard_specific": {
+      "sidebar": "#FFFFFF",
+      "border": "#E5E0D8",
+      "hover": "#F9F7F4"
+    }
+  },
+  "spacing_and_layout": {
+    "philosophy": "Editorial and airy. Treat the screen like a printed magazine spread. Never cram elements.",
+    "section_padding": "py-24 md:py-32",
+    "grid_strategy": "Asymmetrical bento grids for the photo gallery. Avoid perfect symmetry. Use col-span-2 and row-span-2 for hero/featured images.",
+    "border_radius": "rounded-2xl for standard cards, rounded-t-[50%] (archways) for portrait images in the 'Our Story' section."
+  },
+  "surface_styles": {
+    "glassmorphism": "backdrop-blur-xl bg-white/70 border border-white/40 shadow-sm for sticky navigation, music player controls, and floating RSVP prompts.",
+    "cards": "bg-white border border-[#E5E0D8] shadow-sm hover:shadow-md transition-all duration-300",
+    "forms": "Inputs should have an 'elegant stationery' feel. Prefer transparent backgrounds with a single bottom border (border-b border-[#E5E0D8]) over fully enclosed boxes."
+  },
+  "component_instructions": {
+    "guest_website": {
+      "hero": "Full viewport height (min-h-screen). Background image/video with dark gradient overlay at the bottom for text contrast. Couple names in massive text (text-5xl md:text-7xl). Live countdown anchored above the scroll prompt.",
+      "our_story": "Alternating timeline layout. Images placed in arch-shaped frames. High reliance on negative space.",
+      "events": "Bento card layout for Mehendi, Haldi, Wedding, Reception. Cards must have subtle 1px border. Include time, date, and dress code within the card.",
+      "venue": "Google Maps embed integrated seamlessly into a soft sage (#E8EBE6) container. Rounded borders, floating location pin.",
+      "rsvp_form": "Minimalist form. Use Shadcn components but strip the standard Vercel-look. Apply custom elegant styles.",
+      "gift_preferences": "Subtle section highlighting UPI QR code (centered, beautifully framed) and registry link.",
+      "music_player": "Floating, unobtrusive button (bottom left) with a subtle spinning animation when background music is active."
+    },
+    "admin_dashboard": {
+      "strategy": "Use Shadcn components. Override default borders to use #E5E0D8. Override primary colors to use the terracotta accent (#C27A7E).",
+      "features": "Stat cards for RSVPs, configuration forms for events/story, toggle switches for music/sections, Razorpay payment status indicator, 'Publish Website' CTA."
+    },
+    "saas_landing_page": {
+      "strategy": "Marketing site showing the value prop. High-end editorial feel.",
+      "hero": "Mockup of a beautiful guest website on a floating iPhone/MacBook. Strong CTA: 'Create Your Forever - INR 499'."
+    }
+  },
+  "motion_and_interactions": {
+    "scroll": "Smooth scrolling is mandatory for the guest website to create a premium feel.",
+    "reveal": "Fade up with slight Y-axis translation for text and images as they enter the viewport via Framer Motion.",
+    "hover": "Images scale up slightly (scale-105) inside overflow-hidden containers. Buttons gently translate up (-translate-y-1)."
+  },
+  "accessibility_and_testing": {
+    "contrast": "Ensure all deep charcoal text meets WCAG AA contrast against bone white/linen backgrounds.",
+    "testing_attributes": "All interactive elements MUST use data-testid. Examples: data-testid='rsvp-submit-btn', data-testid='razorpay-pay-btn', data-testid='music-toggle-btn', data-testid='admin-login-btn'."
+  },
+  "media_assets": {
+    "hero_couple": [
+      {
+        "url": "https://images.unsplash.com/photo-1764499892443-90404cde4cdc?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzV8MHwxfHNlYXJjaHwzfHxyb21hbnRpYyUyMHdlZGRpbmclMjBjb3VwbGUlMjBvdXRkb29ycyUyMHN1bnNldHxlbnwwfHx8fDE3ODE0NzQ1NjJ8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Bride and groom embracing at sunset, ideal for the main hero background."
+      }
+    ],
+    "events_haldi_mehendi": [
+      {
+        "url": "https://images.unsplash.com/photo-1654156577076-e0350ba86cc1?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODF8MHwxfHNlYXJjaHwzfHxpbmRpYW4lMjB3ZWRkaW5nJTIwaGFsZGklMjBtZWhlbmRpJTIwY2VsZWJyYXRpb258ZW58MHx8fHwxNzgxNDc0NTYyfDA&ixlib=rb-4.1.0&q=85",
+        "description": "Close up of couple hands over fire/haldi, use for Haldi event section."
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1505932794465-147d1f1b2c97?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODF8MHwxfHNlYXJjaHwxfHxpbmRpYW4lMjB3ZWRkaW5nJTIwaGFsZGklMjBtZWhlbmRpJTIwY2VsZWJyYXRpb258ZW58MHx8fHwxNzgxNDc0NTYyfDA&ixlib=rb-4.1.0&q=85",
+        "description": "Mehendi hands, use for Mehendi event card."
+      }
+    ],
+    "venue_and_gallery": [
+      {
+        "url": "https://images.unsplash.com/photo-1769812344142-00c7f6584885?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzV8MHwxfHNlYXJjaHw0fHxlbGVnYW50JTIwd2VkZGluZyUyMHZlbnVlJTIwZmxvcmFsJTIwYXJyYW5nZW1lbnR8ZW58MHx8fHwxNzgxNDc0NTYyfDA&ixlib=rb-4.1.0&q=85",
+        "description": "Outdoor elegant venue setup, use for Venue section background or gallery."
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1780901049024-8e504f6024a8?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzV8MHwxfHNlYXJjaHwxfHxlbGVnYW50JTIwd2VkZGluZyUyMHZlbnVlJTIwZmxvcmFsJTIwYXJyYW5nZW1lbnR8ZW58MHx8fHwxNzgxNDc0NTYyfDA&ixlib=rb-4.1.0&q=85",
+        "description": "Elegant indoor floral arrangement, ideal for timeline/story aesthetics."
+      }
+    ]
+  }
+}
