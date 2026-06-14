@@ -156,7 +156,7 @@ function Field({ cfg, value, onChange }) {
   if (cfg.type === "audio")
     return <FileField value={value} onChange={onChange} accept="audio/*" audio />;
   if (cfg.type === "switch")
-    return <div className="pt-1"><Switch checked={!!value} onCheckedChange={onChange} data-testid="music-enable-switch" /></div>;
+    return <div className="pt-1"><Switch checked={!!value} onCheckedChange={onChange} data-testid={`switch-${cfg.key}`} /></div>;
   if (cfg.type === "select")
     return (
       <select value={value || cfg.options[0]} onChange={(e) => onChange(e.target.value)}

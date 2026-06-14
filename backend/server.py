@@ -75,6 +75,13 @@ def _send_rsvp_email(to_email: str, couple: str, rsvp: dict):
         "html": html,
     })
 
+
+def send_rsvp_email_safe(to_email: str, couple: str, rsvp: dict):
+    try:
+        _send_rsvp_email(to_email, couple, rsvp)
+    except Exception as e:
+        logger.warning(f"RSVP email not sent to {to_email}: {e}")
+
 app = FastAPI(title="ForeverWed API")
 api_router = APIRouter(prefix="/api")
 
@@ -537,7 +544,7 @@ async def submit_rsvp(slug: str, body: RsvpBody):
             if owner and owner.get("email"):
                 hero = content.get("hero", {})
                 couple = f"{hero.get('bride_name', '')} & {hero.get('groom_name', '')}".strip(" &") or "Your Wedding"
-                asyncio.create_task(asyncio.to_thread(_send_rsvp_email, owner["email"], couple, doc))
+                asyncio.create_task(asyncio.to_thread(send_rsvp_email_safe, owner["email"], couple, doc))
     except Exception as e:
         logger.error(f"RSVP email notify failed: {e}")
 
