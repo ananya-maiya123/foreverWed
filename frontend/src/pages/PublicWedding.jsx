@@ -1,0 +1,354 @@
+import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import { motion } from "framer-motion";
+import { toast } from "sonner";
+import { MapPin, Clock, Calendar, X, ExternalLink, Hotel, Shirt, Gift, Phone } from "lucide-react";
+import { api, formatApiError } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import Countdown from "@/components/Countdown";
+import MusicPlayer from "@/components/MusicPlayer";
+
+const reveal = {
+  hidden: { opacity: 0, y: 30 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.8 } },
+};
+
+function Section({ id, eyebrow, title, children, surface }) {
+  return (
+    <section id={id} className={`py-20 md:py-28 ${surface ? "bg-wed-surface" : ""}`}>
+      <div className="max-w-5xl mx-auto px-6">
+        <motion.div initial="hidden" whileInView="show" viewport={{ once: true, margin: "-80px" }} variants={reveal}>
+          {eyebrow && <p className="text-center text-xs uppercase tracking-[0.3em] text-wed-accent">{eyebrow}</p>}
+          {title && <h2 className="mt-3 text-center font-display text-4xl md:text-5xl font-light">{title}</h2>}
+          <div className="mt-12">{children}</div>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+function formatDate(d) {
+  if (!d) return "";
+  try {
+    return new Date(d).toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  } catch { return d; }
+}
+
+export default function PublicWedding() {
+  const { slug } = useParams();
+  const [content, setContent] = useState(null);
+  const [error, setError] = useState(false);
+  const [lightbox, setLightbox] = useState(null);
+  const [rsvp, setRsvp] = useState({ name: "", phone: "", attending: "yes", guests: 1 });
+  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    api.get(`/public/wedding/${slug}`)
+      .then(({ data }) => setContent(data.content))
+      .catch(() => setError(true));
+  }, [slug]);
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-wed-bg text-center px-6">
+        <h1 className="font-display text-5xl font-light">Invitation not found</h1>
+        <p className="mt-4 text-wed-muted">This wedding website may not be published yet.</p>
+      </div>
+    );
+  }
+  if (!content) {
+    return <div className="min-h-screen flex items-center justify-center bg-wed-bg font-display text-2xl text-wed-muted">Loading…</div>;
+  }
+
+  const { hero, story = [], gallery = [], events = [], venue = {}, family = {}, schedule = [], dress_code = [], accommodation = [], gifts = {}, music = {} } = content;
+  const mapsLink = venue.map_link || (venue.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue.address)}` : "");
+
+  const submitRsvp = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      await api.post(`/public/wedding/${slug}/rsvp`, {
+        name: rsvp.name,
+        phone: rsvp.phone,
+        attending: rsvp.attending === "yes",
+        guests: Number(rsvp.guests) || 1,
+      });
+      setSubmitted(true);
+      toast.success("Thank you! Your RSVP has been recorded.");
+    } catch (err) {
+      toast.error(formatApiError(err.response?.data?.detail));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="bg-wed-bg text-wed-ink font-body">
+      {/* HERO */}
+      <section className="relative min-h-screen flex flex-col items-center justify-center text-center text-white">
+        <div className="absolute inset-0">
+          {hero.background_type === "video" && hero.background_image_url ? (
+            <video src={hero.background_image_url} autoPlay muted loop playsInline className="h-full w-full object-cover" />
+          ) : (
+            <img src={hero.background_image_url} alt="hero" className="h-full w-full object-cover" />
+          )}
+          <div className="absolute inset-0 hero-overlay" />
+        </div>
+        <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.1 }} className="relative px-6">
+          <p className="text-xs sm:text-sm uppercase tracking-[0.4em] text-white/80">We're getting married</p>
+          <h1 className="mt-6 font-accent text-5xl sm:text-7xl lg:text-8xl leading-none">
+            {hero.bride_name} <span className="text-wed-gold">&</span> {hero.groom_name}
+          </h1>
+          <p className="mt-6 text-base sm:text-lg max-w-xl mx-auto text-white/85 font-body">{hero.welcome_message}</p>
+          {hero.wedding_date && <p className="mt-6 font-display text-2xl sm:text-3xl">{formatDate(hero.wedding_date)}</p>}
+        </motion.div>
+        {hero.wedding_date && (
+          <div className="relative mt-12 px-6">
+            <Countdown date={hero.wedding_date} light />
+          </div>
+        )}
+      </section>
+
+      {/* OUR STORY */}
+      {story.length > 0 && (
+        <Section id="story" eyebrow="How it began" title="Our Story">
+          <div className="space-y-16">
+            {story.map((s, i) => (
+              <div key={s.id || i} className={`flex flex-col md:flex-row gap-8 items-center ${i % 2 ? "md:flex-row-reverse" : ""}`}>
+                {s.image && (
+                  <div className="w-full md:w-1/2">
+                    <div className="overflow-hidden arch h-80 md:h-96 border border-wed-line">
+                      <img src={s.image} alt={s.title} className="h-full w-full object-cover transition-transform duration-700 hover:scale-105" />
+                    </div>
+                  </div>
+                )}
+                <div className={`w-full ${s.image ? "md:w-1/2" : ""} ${i % 2 ? "md:text-right" : ""}`}>
+                  <span className="text-wed-accent font-display text-2xl">{s.date}</span>
+                  <h3 className="mt-2 font-display text-3xl">{s.title}</h3>
+                  <p className="mt-3 text-wed-muted leading-relaxed">{s.description}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {/* GALLERY */}
+      {gallery.length > 0 && (
+        <Section id="gallery" eyebrow="Memories" title="Photo Gallery" surface>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            {gallery.map((g, i) => (
+              <button
+                key={g.id || i}
+                data-testid={`gallery-img-${i}`}
+                onClick={() => setLightbox(g.image || g.url)}
+                className={`overflow-hidden rounded-2xl border border-wed-line ${i % 5 === 0 ? "row-span-2 col-span-2 md:col-span-1 md:row-span-2" : ""}`}
+              >
+                <img src={g.image || g.url} alt="" className="h-full w-full object-cover aspect-square transition-transform duration-500 hover:scale-105" />
+              </button>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {/* EVENTS */}
+      {events.length > 0 && (
+        <Section id="events" eyebrow="Join the celebration" title="Wedding Events">
+          <div className="grid sm:grid-cols-2 gap-6">
+            {events.map((ev, i) => (
+              <div key={ev.id || i} className="bg-white border border-wed-line rounded-2xl p-7 hover:shadow-md transition-all">
+                <h3 className="font-display text-3xl text-wed-accent">{ev.name}</h3>
+                <div className="mt-4 space-y-2 text-sm text-wed-muted">
+                  {ev.date && <div className="flex items-center gap-2"><Calendar className="h-4 w-4" /> {formatDate(ev.date)}</div>}
+                  {ev.time && <div className="flex items-center gap-2"><Clock className="h-4 w-4" /> {ev.time}</div>}
+                  {ev.venue && <div className="flex items-center gap-2"><MapPin className="h-4 w-4" /> {ev.venue}</div>}
+                </div>
+                {ev.description && <p className="mt-4 text-sm text-wed-muted leading-relaxed">{ev.description}</p>}
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {/* SCHEDULE */}
+      {schedule.length > 0 && (
+        <Section id="schedule" eyebrow="The big day" title="Schedule" surface>
+          <div className="max-w-2xl mx-auto">
+            {schedule.map((s, i) => (
+              <div key={s.id || i} className="flex gap-6 pb-8">
+                <div className="text-right w-24 shrink-0 font-display text-xl text-wed-accent">{s.time}</div>
+                <div className="relative flex-1 border-l border-wed-line pl-6">
+                  <span className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full bg-wed-accent" />
+                  <h3 className="font-display text-2xl">{s.title}</h3>
+                  {s.description && <p className="mt-1 text-sm text-wed-muted">{s.description}</p>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {/* VENUE */}
+      {(venue.name || venue.address) && (
+        <Section id="venue" eyebrow="Where" title="The Venue">
+          <div className="bg-wed-sage rounded-3xl p-3 border border-wed-line">
+            <div className="rounded-2xl overflow-hidden bg-white">
+              {venue.map_embed_url ? (
+                <iframe title="map" src={venue.map_embed_url} className="w-full h-72 md:h-96 border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+              ) : venue.address ? (
+                <iframe title="map" className="w-full h-72 md:h-96 border-0" loading="lazy"
+                  src={`https://maps.google.com/maps?q=${encodeURIComponent(venue.address)}&output=embed`} />
+              ) : null}
+            </div>
+          </div>
+          <div className="mt-8 text-center">
+            <h3 className="font-display text-3xl">{venue.name}</h3>
+            <p className="mt-2 text-wed-muted">{venue.address}</p>
+            {mapsLink && (
+              <a href={mapsLink} target="_blank" rel="noreferrer">
+                <Button data-testid="open-maps-btn" className="mt-6 rounded-full bg-wed-ink hover:bg-wed-accent text-white gap-2">
+                  <MapPin className="h-4 w-4" /> Open in Google Maps
+                </Button>
+              </a>
+            )}
+          </div>
+        </Section>
+      )}
+
+      {/* FAMILY */}
+      {(family.bride_description || family.groom_description) && (
+        <Section id="family" eyebrow="With blessings from" title="Our Families" surface>
+          <div className="grid md:grid-cols-2 gap-8">
+            {[{ t: family.bride_title || "Bride's Family", d: family.bride_description }, { t: family.groom_title || "Groom's Family", d: family.groom_description }].map((f, i) => (
+              f.d ? (
+                <div key={i} className="bg-white border border-wed-line rounded-2xl p-8 text-center">
+                  <h3 className="font-display text-3xl text-wed-accent">{f.t}</h3>
+                  <p className="mt-4 text-wed-muted leading-relaxed whitespace-pre-line">{f.d}</p>
+                </div>
+              ) : null
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {/* DRESS CODE */}
+      {dress_code.length > 0 && (
+        <Section id="dresscode" eyebrow="What to wear" title="Dress Code">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {dress_code.map((d, i) => (
+              <div key={d.id || i} className="bg-white border border-wed-line rounded-2xl p-6 text-center">
+                <Shirt className="h-6 w-6 mx-auto text-wed-accent" />
+                <h3 className="mt-3 font-display text-2xl">{d.event_name}</h3>
+                <p className="mt-2 text-sm text-wed-muted">{d.description}</p>
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {/* ACCOMMODATION */}
+      {accommodation.length > 0 && (
+        <Section id="stay" eyebrow="Where to stay" title="Accommodation" surface>
+          <div className="grid sm:grid-cols-2 gap-6">
+            {accommodation.map((a, i) => (
+              <div key={a.id || i} className="bg-white border border-wed-line rounded-2xl p-7">
+                <div className="flex items-center gap-2 text-wed-accent"><Hotel className="h-5 w-5" /><h3 className="font-display text-2xl">{a.hotel_name}</h3></div>
+                {a.address && <p className="mt-3 text-sm text-wed-muted flex items-start gap-2"><MapPin className="h-4 w-4 mt-0.5" /> {a.address}</p>}
+                {a.contact && <p className="mt-1 text-sm text-wed-muted flex items-center gap-2"><Phone className="h-4 w-4" /> {a.contact}</p>}
+                {a.description && <p className="mt-3 text-sm text-wed-muted">{a.description}</p>}
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {/* GIFTS */}
+      {(gifts.message || gifts.upi_qr_url || gifts.registry_link) && (
+        <Section id="gifts" eyebrow="With love" title="Gifts">
+          <div className="max-w-xl mx-auto text-center">
+            <Gift className="h-8 w-8 mx-auto text-wed-accent" />
+            {gifts.message && <p className="mt-5 text-wed-muted leading-relaxed">{gifts.message}</p>}
+            {gifts.upi_qr_url && (
+              <div className="mt-8 inline-block bg-white border border-wed-line rounded-2xl p-5">
+                <img src={gifts.upi_qr_url} alt="UPI QR" className="h-52 w-52 object-contain" />
+                <p className="mt-3 text-xs uppercase tracking-widest text-wed-muted">Scan to bless us</p>
+              </div>
+            )}
+            {gifts.registry_link && (
+              <div className="mt-8">
+                <a href={gifts.registry_link} target="_blank" rel="noreferrer">
+                  <Button variant="outline" className="rounded-full border-wed-line gap-2"><ExternalLink className="h-4 w-4" /> View Gift Registry</Button>
+                </a>
+              </div>
+            )}
+          </div>
+        </Section>
+      )}
+
+      {/* RSVP */}
+      <Section id="rsvp" eyebrow="Will you join us?" title="RSVP" surface>
+        <div className="max-w-lg mx-auto">
+          {submitted ? (
+            <div className="text-center bg-white border border-wed-line rounded-2xl p-10">
+              <h3 className="font-display text-3xl">Thank you!</h3>
+              <p className="mt-3 text-wed-muted">Your response has been recorded. We can't wait to celebrate with you.</p>
+            </div>
+          ) : (
+            <form onSubmit={submitRsvp} className="bg-white border border-wed-line rounded-2xl p-8 space-y-5">
+              <div>
+                <Label className="text-xs uppercase tracking-wider text-wed-muted">Full Name</Label>
+                <Input data-testid="rsvp-name-input" required value={rsvp.name} onChange={(e) => setRsvp({ ...rsvp, name: e.target.value })}
+                  className="mt-2 bg-transparent border-0 border-b border-wed-line rounded-none px-0 focus-visible:ring-0 focus-visible:border-wed-accent" />
+              </div>
+              <div>
+                <Label className="text-xs uppercase tracking-wider text-wed-muted">Phone Number</Label>
+                <Input data-testid="rsvp-phone-input" required value={rsvp.phone} onChange={(e) => setRsvp({ ...rsvp, phone: e.target.value })}
+                  className="mt-2 bg-transparent border-0 border-b border-wed-line rounded-none px-0 focus-visible:ring-0 focus-visible:border-wed-accent" />
+              </div>
+              <div>
+                <Label className="text-xs uppercase tracking-wider text-wed-muted">Will you attend?</Label>
+                <div className="mt-3 flex gap-3">
+                  {[{ v: "yes", l: "Joyfully accept" }, { v: "no", l: "Regretfully decline" }].map((o) => (
+                    <button key={o.v} type="button" data-testid={`rsvp-attend-${o.v}`} onClick={() => setRsvp({ ...rsvp, attending: o.v })}
+                      className={`flex-1 rounded-full border px-4 py-2.5 text-sm transition-all ${rsvp.attending === o.v ? "bg-wed-accent text-white border-wed-accent" : "border-wed-line text-wed-muted"}`}>
+                      {o.l}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {rsvp.attending === "yes" && (
+                <div>
+                  <Label className="text-xs uppercase tracking-wider text-wed-muted">Number of Guests</Label>
+                  <Input data-testid="rsvp-guests-input" type="number" min="1" value={rsvp.guests} onChange={(e) => setRsvp({ ...rsvp, guests: e.target.value })}
+                    className="mt-2 bg-transparent border-0 border-b border-wed-line rounded-none px-0 focus-visible:ring-0 focus-visible:border-wed-accent" />
+                </div>
+              )}
+              <Button data-testid="rsvp-submit-btn" type="submit" disabled={submitting} className="w-full rounded-full bg-wed-accent hover:bg-wed-ink text-white h-11">
+                {submitting ? "Sending…" : "Send RSVP"}
+              </Button>
+            </form>
+          )}
+        </div>
+      </Section>
+
+      <footer className="py-14 text-center">
+        <p className="font-accent text-3xl">{hero.bride_name} <span className="text-wed-gold">&</span> {hero.groom_name}</p>
+        <p className="mt-3 text-sm text-wed-muted">Made with love on ForeverWed</p>
+      </footer>
+
+      {music.enabled && music.track_url && <MusicPlayer src={music.track_url} name={music.track_name} />}
+
+      {/* Lightbox */}
+      {lightbox && (
+        <div data-testid="lightbox" onClick={() => setLightbox(null)} className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-6">
+          <button className="absolute top-6 right-6 text-white" onClick={() => setLightbox(null)}><X className="h-8 w-8" /></button>
+          <img src={lightbox} alt="" className="max-h-[90vh] max-w-full rounded-lg object-contain" />
+        </div>
+      )}
+    </div>
+  );
+}

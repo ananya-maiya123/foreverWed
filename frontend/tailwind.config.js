@@ -7,6 +7,23 @@ module.exports = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        display: ['Cormorant Garamond', 'serif'],
+        accent: ['Italiana', 'serif'],
+        body: ['Outfit', 'sans-serif'],
+      },
+      colors: {
+        wed: {
+          bg: '#FAF9F6',
+          surface: '#F4EFEB',
+          ink: '#2C2C2C',
+          muted: '#5C564F',
+          accent: '#C27A7E',
+          gold: '#C8A97E',
+          sage: '#E8EBE6',
+          line: '#E5E0D8',
+        },
+      },
       borderRadius: {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
