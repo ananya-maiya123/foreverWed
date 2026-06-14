@@ -59,6 +59,14 @@ html { scroll-behavior: smooth; }
     --input: 36 22% 87%;
     --ring: 357 38% 62%;
     --radius: 0.75rem;
+    --wed-bg: 40 33% 97%;
+    --wed-surface: 33 24% 94%;
+    --wed-ink: 0 0% 17%;
+    --wed-muted: 32 8% 34%;
+    --wed-accent: 357 37% 62%;
+    --wed-gold: 35 40% 64%;
+    --wed-sage: 96 9% 91%;
+    --wed-line: 37 22% 87%;
   }
 }
 

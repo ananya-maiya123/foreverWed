@@ -14,10 +14,12 @@ import re
 from datetime import datetime, timezone, timedelta
 from typing import List, Optional, Any, Dict
 
+import asyncio
 import jwt
 import bcrypt
 import razorpay
 import requests
+import resend
 from fastapi import FastAPI, APIRouter, HTTPException, Request, Response, UploadFile, File, Depends
 from fastapi.responses import StreamingResponse
 from starlette.middleware.cors import CORSMiddleware
@@ -41,6 +43,37 @@ JWT_ALGORITHM = "HS256"
 WEDDING_PRICE_INR = int(os.environ.get('WEDDING_PRICE_INR', '499'))
 
 razor_client = razorpay.Client(auth=(os.environ['RAZORPAY_KEY_ID'], os.environ['RAZORPAY_KEY_SECRET']))
+
+resend.api_key = os.environ.get('RESEND_API_KEY', '')
+SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
+
+
+def _send_rsvp_email(to_email: str, couple: str, rsvp: dict):
+    attending = "Joyfully Accepts" if rsvp.get("attending") else "Regretfully Declines"
+    html = f"""
+    <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;background:#FAF9F6;border:1px solid #E5E0D8;border-radius:16px;overflow:hidden">
+      <div style="background:#C27A7E;color:#fff;padding:24px 28px">
+        <div style="font-size:13px;letter-spacing:3px;text-transform:uppercase;opacity:.85">New RSVP</div>
+        <div style="font-size:24px;margin-top:6px">{couple}</div>
+      </div>
+      <div style="padding:24px 28px;color:#2C2C2C">
+        <p style="margin:0 0 16px">You have a new RSVP response for your wedding website 🎉</p>
+        <table style="width:100%;border-collapse:collapse;font-size:15px">
+          <tr><td style="padding:8px 0;color:#5C564F">Name</td><td style="padding:8px 0;text-align:right;font-weight:600">{rsvp.get('name')}</td></tr>
+          <tr><td style="padding:8px 0;color:#5C564F">Phone</td><td style="padding:8px 0;text-align:right">{rsvp.get('phone')}</td></tr>
+          <tr><td style="padding:8px 0;color:#5C564F">Response</td><td style="padding:8px 0;text-align:right;font-weight:600">{attending}</td></tr>
+          <tr><td style="padding:8px 0;color:#5C564F">Guests</td><td style="padding:8px 0;text-align:right">{rsvp.get('guests')}</td></tr>
+        </table>
+      </div>
+      <div style="padding:16px 28px;background:#F4EFEB;color:#5C564F;font-size:12px;text-align:center">Sent with love by ForeverWed</div>
+    </div>
+    """
+    resend.Emails.send({
+        "from": f"ForeverWed <{SENDER_EMAIL}>",
+        "to": [to_email],
+        "subject": f"New RSVP: {rsvp.get('name')} {'is coming!' if rsvp.get('attending') else 'can’t make it'}",
+        "html": html,
+    })
 
 app = FastAPI(title="ForeverWed API")
 api_router = APIRouter(prefix="/api")
@@ -165,6 +198,7 @@ def default_content() -> dict:
         "accommodation": [],
         "gifts": {"message": "Your presence is the greatest gift of all. If you wish to bless us further, options are below.", "upi_qr_url": "", "registry_link": ""},
         "music": {"track_url": "", "track_name": "", "enabled": False},
+        "notifications": {"email_enabled": True},
         "theme": "romance",
     }
 
@@ -493,6 +527,20 @@ async def submit_rsvp(slug: str, body: RsvpBody):
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.rsvps.insert_one(dict(doc))
+
+    # Notify owner by email (non-blocking, best-effort)
+    try:
+        content = w.get("content", {})
+        notif = content.get("notifications", {}) or {}
+        if notif.get("email_enabled", True) and resend.api_key:
+            owner = await db.users.find_one({"user_id": w["owner_id"]}, {"_id": 0})
+            if owner and owner.get("email"):
+                hero = content.get("hero", {})
+                couple = f"{hero.get('bride_name', '')} & {hero.get('groom_name', '')}".strip(" &") or "Your Wedding"
+                asyncio.create_task(asyncio.to_thread(_send_rsvp_email, owner["email"], couple, doc))
+    except Exception as e:
+        logger.error(f"RSVP email notify failed: {e}")
+
     return {"success": True, "id": doc["id"]}
 
 

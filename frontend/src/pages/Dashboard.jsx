@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { api, uploadFile, formatApiError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { THEMES } from "@/lib/themes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -101,6 +102,13 @@ const SECTIONS = [
       { key: "enabled", label: "Enable Background Music", type: "switch" },
       { key: "track_name", label: "Track Name", type: "text" },
       { key: "track_url", label: "Music File", type: "audio" },
+    ],
+  },
+  { key: "theme", label: "Theme", type: "theme" },
+  {
+    key: "notifications", label: "Notifications", type: "object",
+    fields: [
+      { key: "email_enabled", label: "Email me when a guest RSVPs", type: "switch" },
     ],
   },
 ];
@@ -373,6 +381,36 @@ export default function Dashboard() {
 
               {sectionCfg.type === "gallery" && (
                 <GalleryEditor items={wedding.content.gallery || []} onItems={(items) => setContent("gallery", items)} />
+              )}
+
+              {sectionCfg.type === "theme" && (
+                <div>
+                  <p className="text-sm text-wed-muted mb-5">Pick a look for your wedding website. Changes apply live once you save and the site is published.</p>
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {THEMES.map((t) => {
+                      const selected = (wedding.content.theme || "romance") === t.key;
+                      return (
+                        <button
+                          key={t.key}
+                          data-testid={`theme-${t.key}`}
+                          onClick={() => setContent("theme", t.key)}
+                          className={`text-left rounded-2xl border-2 overflow-hidden transition-all ${selected ? "border-wed-accent ring-2 ring-wed-accent/30" : "border-wed-line hover:border-wed-accent/50"}`}
+                        >
+                          <div className="h-24 flex items-end p-3" style={{ backgroundColor: t.swatch.bg }}>
+                            <div className="flex gap-2">
+                              <span className="h-7 w-7 rounded-full border border-black/10" style={{ backgroundColor: t.swatch.accent }} />
+                              <span className="h-7 w-7 rounded-full border border-black/10" style={{ backgroundColor: t.swatch.gold }} />
+                            </div>
+                          </div>
+                          <div className="px-4 py-3 flex items-center justify-between bg-white">
+                            <span className="font-display text-xl">{t.name}</span>
+                            {selected && <CheckCircle2 className="h-5 w-5 text-wed-accent" />}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               )}
             </div>
           </div>

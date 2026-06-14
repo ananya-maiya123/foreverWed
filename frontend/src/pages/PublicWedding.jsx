@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import Countdown from "@/components/Countdown";
 import MusicPlayer from "@/components/MusicPlayer";
+import { getThemeVars } from "@/lib/themes";
 
 const reveal = {
   hidden: { opacity: 0, y: 30 },
@@ -87,7 +88,7 @@ export default function PublicWedding() {
   };
 
   return (
-    <div className="bg-wed-bg text-wed-ink font-body">
+    <div className="bg-wed-bg text-wed-ink font-body" style={getThemeVars(content.theme)}>
       {/* HERO */}
       <section className="relative min-h-screen flex flex-col items-center justify-center text-center text-white">
         <div className="absolute inset-0">

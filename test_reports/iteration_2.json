@@ -1,0 +1,48 @@
+{
+  "summary": "Iteration-2: validated new P1 features — Theme chooser (5 themes), Notifications email toggle, and RSVP email notification non-blocking behavior. Backend pytest suite test_theme_notifications.py: 15 passed, 1 skipped (admin wedding already paid). Theme PUT/GET round-trip works for all 5 keys. Notifications {email_enabled} persists. Public site /api/public/wedding/{slug} returns content.theme and PublicWedding root applies the correct --wed-* CSS variables (verified emerald => --wed-accent: 158 55% 27% on ananya-rohan). RSVP submission returns 200 success on both email-disabled (aanya-vihaan, multiple submits) and email-enabled (ananya-rohan, single submit) weddings. Dashboard UI: nav-theme + theme-{key} cards render, save persists; nav-notifications switch toggles and saves.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/wedding (GET) for legacy admin wedding", "issue": "content.notifications returns {} for weddings created before this feature shipped (no auto-migration of default_content into existing docs). RSVP code defaults email_enabled=True when key is missing so functionally harmless, but Dashboard switch will appear off until user saves once."},
+      {"endpoint": "/api/public/wedding/{slug}/rsvp (email-enabled path)", "issue": "_send_rsvp_email is scheduled via asyncio.create_task(asyncio.to_thread(...)) WITHOUT an internal try/except around resend.Emails.send. When Resend rejects (e.g. non-verified recipient on free tier), the background task raises ResendError, producing 'Task exception was never retrieved' tracebacks in backend logs. Endpoint still returns 200 (correct), but log noise should be reduced by wrapping _send_rsvp_email body in try/except and logging warning."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Field switch (Dashboard Notifications + Music)", "issue": "Both the Notifications email_enabled switch and Music enabled switch share the same data-testid='music-enable-switch'. This works for current testing (only one switch is on-screen per section) but is semantically incorrect and will break Playwright selectors if these sections are ever rendered together. Suggest making the testid dynamic, e.g. data-testid={`switch-${cfg.key}`} in Dashboard.jsx Field component (line ~159).", "selector": "[data-testid='music-enable-switch']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/w/ananya-rohan public site (emerald theme)", "issues": ["Hero background_image_url appears broken (top-left broken-image icon visible). This is content/data not theme issue; the emerald palette itself is correctly applied via inline --wed-* CSS vars on the root div."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_theme_notifications.py",
+    "/app/backend/tests/test_foreverwed.py",
+    "/app/test_reports/pytest/iter2_theme_results.xml"
+  ],
+  "action_items": [
+    "(Optional/Low) In /app/backend/server.py _send_rsvp_email: wrap resend.Emails.send(...) in try/except ResendError and log a warning to silence 'Task exception was never retrieved' tracebacks when Resend free-tier rejects non-verified recipients.",
+    "(Optional/Low) /app/frontend/src/pages/Dashboard.jsx Field switch: replace hardcoded data-testid='music-enable-switch' with `switch-${cfg.key}` so notifications and music switches have unique testids.",
+    "(Optional/Low) Consider one-time migration to inject default_content().notifications and default_content().theme into legacy wedding docs missing those keys, so the Dashboard reflects true defaults without requiring a save."
+  ],
+  "critical_code_review_comments": [
+    "submit_rsvp uses asyncio.create_task(asyncio.to_thread(_send_rsvp_email,...)) — correctly non-blocking; the surrounding try/except only guards task creation, NOT the resend call, hence the background traceback when Resend rejects. Confirmed RSVP still returns 200.",
+    "Theme/Notifications persistence reuses generic PUT /api/wedding/content — clean, no separate endpoints needed. Good.",
+    "PublicWedding.jsx applies getThemeVars on inline style of root div — correct approach, no FOUC.",
+    "default_content() now includes theme='romance' and notifications.email_enabled=true — only applied to NEW weddings; pre-existing weddings retain whatever content they had."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_theme_notifications.py (new)"
+  ],
+  "success_rate": {
+    "backend": "100% (15/15 executed, 1 skipped due to already-paid admin wedding)",
+    "frontend": "100% of Theme + Notifications + Public-theme + RSVP flows verified"
+  },
+  "test_credentials": "admin@foreverwed.com / Wedding@499 (works). Seeded public weddings: ananya-rohan (emerald, email-enabled — DO NOT spam RSVP, Resend quota 2/day to ananyamaiya316@gmail.com) and aanya-vihaan (forced email_enabled=false by this test for repeated RSVP).",
+  "seed_data_creation": "Test fixture flipped aanya-vihaan's content.notifications.email_enabled=false in MongoDB to allow repeated RSVPs without exhausting Resend free-tier quota. Several TEST_-prefixed RSVPs created against aanya-vihaan; one TEST_Email_ RSVP submitted against ananya-rohan to exercise the email-enabled path.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Both new features (Theme chooser + Notifications toggle) are fully wired end-to-end (DB <-> API <-> Dashboard UI <-> Public site CSS). aanya-vihaan currently has notifications.email_enabled=False (set by this iteration's fixture). The Resend-error log traceback after RSVP on email-enabled weddings is EXPECTED (free-tier restriction) and harmless. If you re-run, do NOT submit more than 1 RSVP to ananya-rohan per day.",
+  "rca of the issue": "N/A — no critical/blocking issues found. Two minor improvements noted (testid collision on Switch field + missing try/except inside _send_rsvp_email background task)."
+}
