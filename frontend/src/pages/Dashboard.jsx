@@ -262,6 +262,53 @@ export default function Dashboard() {
   const publicUrl = wedding.slug ? `${window.location.origin}/w/${wedding.slug}` : "";
   const sectionCfg = SECTIONS.find((s) => s.key === active);
 
+  // Payment wall — a new/unpaid account must pay ₹499 before building.
+  if (!wedding.is_paid) {
+    return (
+      <div className="min-h-screen bg-wed-bg font-body">
+        <header className="sticky top-0 z-30 bg-white border-b border-wed-line">
+          <div className="max-w-7xl mx-auto px-5 h-16 flex items-center justify-between">
+            <div className="font-accent text-xl">Forever<span className="text-wed-accent">Wed</span></div>
+            <div className="flex items-center gap-3">
+              <span className="hidden sm:block text-sm text-wed-muted">{user?.email}</span>
+              <Button data-testid="logout-btn" variant="outline" size="sm" className="rounded-full border-wed-line gap-2" onClick={() => { logout(); navigate("/"); }}>
+                <LogOut className="h-4 w-4" /> Logout
+              </Button>
+            </div>
+          </div>
+        </header>
+
+        <div className="max-w-xl mx-auto px-5 py-16 md:py-24 text-center">
+          <span className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.3em] text-wed-accent">
+            <Sparkles className="h-4 w-4" /> One last step
+          </span>
+          <h1 className="mt-5 font-display text-4xl md:text-5xl font-light">Unlock your wedding website</h1>
+          <p className="mt-4 text-wed-muted">Make a one-time payment of ₹499 to start building. You'll get unlimited edits and your own unique shareable link the moment you pay.</p>
+
+          <div className="mt-10 bg-white border border-wed-line rounded-3xl p-8 md:p-10 shadow-sm text-left">
+            <div className="flex items-end justify-between">
+              <div>
+                <div className="font-display text-6xl">₹499</div>
+                <div className="mt-1 text-xs uppercase tracking-[0.2em] text-wed-muted">one-time · per wedding</div>
+              </div>
+              <div className="h-12 w-12 rounded-xl bg-wed-sage flex items-center justify-center text-wed-accent"><Lock className="h-5 w-5" /></div>
+            </div>
+            <ul className="mt-8 space-y-3 text-sm text-wed-ink">
+              {["All 13 wedding sections", "Unique shareable link", "Unlimited content edits", "RSVP collection + email alerts", "5 elegant themes to choose from"].map((t) => (
+                <li key={t} className="flex items-center gap-3"><CheckCircle2 className="h-4 w-4 text-wed-accent" /> {t}</li>
+              ))}
+            </ul>
+            <Button data-testid="pay-now-btn" onClick={payNow} disabled={paying}
+              className="mt-9 w-full rounded-full bg-wed-accent hover:bg-wed-ink text-white h-12 text-base">
+              {paying ? <Loader2 className="h-5 w-5 animate-spin" /> : "Pay ₹499 & Start Building"}
+            </Button>
+            <p className="mt-4 text-center text-xs text-wed-muted">Secured by Razorpay · Cards, UPI &amp; Netbanking</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-wed-bg font-body">
       {/* Header */}
@@ -295,37 +342,21 @@ export default function Dashboard() {
           ))}
         </div>
 
-        {/* Publish / Payment banner */}
+        {/* Live link banner (account is paid) */}
         <div className="mt-6">
-          {wedding.is_paid ? (
-            <div data-testid="published-banner" className="bg-wed-ink text-white rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2 text-wed-gold text-xs uppercase tracking-[0.25em]"><Sparkles className="h-4 w-4" /> Your website is live</div>
-                <div className="mt-2 font-display text-2xl break-all">{publicUrl}</div>
-              </div>
-              <div className="flex gap-3">
-                <Button data-testid="copy-link-btn" onClick={() => { navigator.clipboard.writeText(publicUrl); toast.success("Link copied"); }}
-                  className="rounded-full bg-white text-wed-ink hover:bg-wed-gold gap-2"><Copy className="h-4 w-4" /> Copy Link</Button>
-                <a href={publicUrl} target="_blank" rel="noreferrer">
-                  <Button data-testid="view-site-btn" variant="outline" className="rounded-full border-white/40 text-white hover:bg-white/10 gap-2"><ExternalLink className="h-4 w-4" /> View</Button>
-                </a>
-              </div>
+          <div data-testid="published-banner" className="bg-wed-ink text-white rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 text-wed-gold text-xs uppercase tracking-[0.25em]"><Sparkles className="h-4 w-4" /> Your website is live</div>
+              <div className="mt-2 font-display text-2xl break-all">{publicUrl}</div>
             </div>
-          ) : (
-            <div data-testid="payment-banner" className="bg-gradient-to-r from-wed-accent to-[#b86a6e] text-white rounded-2xl p-7 flex flex-col md:flex-row md:items-center justify-between gap-5">
-              <div className="flex items-start gap-4">
-                <div className="h-12 w-12 rounded-xl bg-white/20 flex items-center justify-center"><Lock className="h-5 w-5" /></div>
-                <div>
-                  <div className="font-display text-2xl">Publish & get your shareable link</div>
-                  <p className="mt-1 text-white/85 text-sm max-w-md">Complete a one-time payment of ₹499 to publish your wedding website and unlock your unique link.</p>
-                </div>
-              </div>
-              <Button data-testid="pay-now-btn" onClick={payNow} disabled={paying}
-                className="rounded-full bg-white text-wed-accent hover:bg-wed-ink hover:text-white h-12 px-8 text-base font-medium shrink-0">
-                {paying ? <Loader2 className="h-5 w-5 animate-spin" /> : "Pay ₹499 & Publish"}
-              </Button>
+            <div className="flex gap-3">
+              <Button data-testid="copy-link-btn" onClick={() => { navigator.clipboard.writeText(publicUrl); toast.success("Link copied"); }}
+                className="rounded-full bg-white text-wed-ink hover:bg-wed-gold gap-2"><Copy className="h-4 w-4" /> Copy Link</Button>
+              <a href={publicUrl} target="_blank" rel="noreferrer">
+                <Button data-testid="view-site-btn" variant="outline" className="rounded-full border-white/40 text-white hover:bg-white/10 gap-2"><ExternalLink className="h-4 w-4" /> View</Button>
+              </a>
             </div>
-          )}
+          </div>
         </div>
 
         {/* Tabs */}

@@ -32,7 +32,7 @@ export default function Landing() {
           <div className="font-accent text-xl tracking-wide">Forever<span className="text-wed-accent">Wed</span></div>
           <Button
             data-testid="nav-cta-btn"
-            onClick={() => navigate(user ? "/dashboard" : "/auth")}
+            onClick={() => navigate(user ? "/dashboard" : "/auth?mode=signup")}
             className="rounded-full bg-wed-ink hover:bg-wed-accent text-white px-6"
           >
             {user ? "My Dashboard" : "Get Started"}
@@ -65,7 +65,7 @@ export default function Landing() {
             <div className="mt-9 flex flex-wrap items-center gap-4">
               <Button
                 data-testid="hero-cta-btn"
-                onClick={() => navigate(user ? "/dashboard" : "/auth")}
+                onClick={() => navigate(user ? "/dashboard" : "/auth?mode=signup")}
                 className="rounded-full bg-wed-accent hover:bg-wed-ink text-white px-8 h-12 text-base"
               >
                 Create Your Forever — ₹499
@@ -120,7 +120,7 @@ export default function Landing() {
               </ul>
               <Button
                 data-testid="pricing-cta-btn"
-                onClick={() => navigate(user ? "/dashboard" : "/auth")}
+                onClick={() => navigate(user ? "/dashboard" : "/auth?mode=signup")}
                 className="mt-9 w-full rounded-full bg-wed-accent hover:bg-wed-ink text-white h-12 text-base"
               >
                 Start Building

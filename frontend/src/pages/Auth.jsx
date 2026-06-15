@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,8 @@ import { formatApiError } from "@/lib/api";
 export default function Auth() {
   const navigate = useNavigate();
   const { login, register } = useAuth();
-  const [mode, setMode] = useState("login");
+  const [searchParams] = useSearchParams();
+  const [mode, setMode] = useState(searchParams.get("mode") === "signup" ? "register" : "login");
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [loading, setLoading] = useState(false);
 
@@ -65,7 +66,7 @@ export default function Auth() {
             {mode === "login" ? "Welcome back" : "Create your account"}
           </h1>
           <p className="mt-2 text-wed-muted text-sm">
-            {mode === "login" ? "Sign in to manage your wedding website." : "Start building your wedding website today."}
+            {mode === "login" ? "Sign in to manage your wedding website." : "Create your account, then unlock building for a one-time ₹499."}
           </p>
 
           <form onSubmit={submit} className="mt-8 space-y-5">
