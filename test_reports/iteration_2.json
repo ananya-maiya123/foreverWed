@@ -39,7 +39,7 @@
     "backend": "100% (15/15 executed, 1 skipped due to already-paid admin wedding)",
     "frontend": "100% of Theme + Notifications + Public-theme + RSVP flows verified"
   },
-  "test_credentials": "admin@ForeverBegins.com / Wedding@499 (works). Seeded public weddings: ananya-rohan (emerald, email-enabled — DO NOT spam RSVP, Resend quota 2/day to ananyamaiya316@gmail.com) and aanya-vihaan (forced email_enabled=false by this test for repeated RSVP).",
+  "test_credentials": "admin@ForeverBegins.com / [password removed] (works). Seeded public weddings: ananya-rohan (emerald, email-enabled — DO NOT spam RSVP, Resend quota 2/day to ananyamaiya316@gmail.com) and aanya-vihaan (forced email_enabled=false by this test for repeated RSVP).",
   "seed_data_creation": "Test fixture flipped aanya-vihaan's content.notifications.email_enabled=false in MongoDB to allow repeated RSVPs without exhausting Resend free-tier quota. Several TEST_-prefixed RSVPs created against aanya-vihaan; one TEST_Email_ RSVP submitted against ananya-rohan to exercise the email-enabled path.",
   "retest_needed": false,
   "main_agent_can_self_test": true,

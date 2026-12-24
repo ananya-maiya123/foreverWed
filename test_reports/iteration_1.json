@@ -58,7 +58,7 @@
     "backend": "100% (19/19)",
     "frontend": "Functional flows 100%, but global styling broken due to tailwind config bug"
   },
-  "test_credentials": "Seeded admin admin@ForeverBegins.com / Wedding@499 confirmed working. Random TEST_* users created via register endpoint in tests.",
+  "test_credentials": "Seeded admin admin@ForeverBegins.com / [password removed] confirmed working. Random TEST_* users created via register endpoint in tests.",
   "seed_data_creation": "Backend tests directly flip the admin's wedding doc in db.weddings to is_paid=true, is_published=true, slug='test-wedding-<random>' to exercise public + RSVP flows (since real Razorpay card UI cannot be automated). Created several TEST_ prefixed users and RSVPs.",
   "retest_needed": true,
   "main_agent_can_self_test": true,

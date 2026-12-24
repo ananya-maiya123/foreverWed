@@ -14,7 +14,7 @@ Build a Digital Wedding Invitation Website SaaS where customers create & host pe
 - Design: "Editorial Romance / Quiet Luxury" — Cormorant Garamond + Outfit + Italiana, rose/cream palette.
 
 ## Implemented (2026-06-14)
-- Auth: register/login/me/logout (email+password, bcrypt, JWT 7d) + Google OAuth session flow. Seeded owner admin@ForeverBegins.com / Wedding@499.
+- Auth: register/login/me/logout (email+password, bcrypt, JWT 7d) + Google OAuth session flow. Seeded owner admin@ForeverBegins.com / [password removed].
 - Wedding content CRUD (one site per user, all 13 sections) with section-wise save.
 - File uploads via GridFS (images, UPI QR, music, hero bg/video).
 - Razorpay: create-order (₹1499/149900 paise, verified live in test mode), verify signature → sets is_paid + is_published + unique slug. Public link gated until paid.

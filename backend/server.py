@@ -599,7 +599,7 @@ async def startup():
     await db.user_sessions.create_index("session_token")
     # Seed admin
     admin_email = os.environ.get("ADMIN_EMAIL", "admin@ForeverBegins.com").lower()
-    admin_password = os.environ.get("ADMIN_PASSWORD", "Wedding@499")
+    admin_password = os.environ["ADMIN_PASSWORD"]
     existing = await db.users.find_one({"email": admin_email})
     if not existing:
         await db.users.insert_one({

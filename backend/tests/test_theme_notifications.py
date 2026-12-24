@@ -13,7 +13,7 @@ BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 API = f"{BASE_URL}/api"
 
 ADMIN_EMAIL = "admin@ForeverBegins.com"
-ADMIN_PASSWORD = "Wedding@499"
+ADMIN_PASSWORD = os.environ["ADMIN_PASSWORD"]
 
 # Pre-seeded paid+published weddings (per review_request)
 SEEDED_EMAIL_DISABLED_SLUG = "aanya-vihaan"     # we'll flip email_enabled=false on this one

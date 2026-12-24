@@ -8,7 +8,7 @@ BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://vows-platform-1.prev
 API = f"{BASE_URL}/api"
 
 ADMIN_EMAIL = "admin@ForeverBegins.com"
-ADMIN_PASSWORD = "Wedding@499"
+ADMIN_PASSWORD = os.environ["ADMIN_PASSWORD"]
 
 
 # ---------- Fixtures ----------
