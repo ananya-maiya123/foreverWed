@@ -6,7 +6,8 @@ export default function MusicPlayer({ src, name }) {
   const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
-    return () => { if (audioRef.current) audioRef.current.pause(); };
+    const audio = audioRef.current;
+    return () => { if (audio) audio.pause(); };
   }, []);
 
   if (!src) return null;

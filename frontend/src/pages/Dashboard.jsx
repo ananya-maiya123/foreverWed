@@ -8,6 +8,7 @@ import {
 import { api, uploadFile, formatApiError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { THEMES } from "@/lib/themes";
+import DeleteAccount from "@/components/DeleteAccount";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -178,13 +179,29 @@ export default function Dashboard() {
   const [tab, setTab] = useState("content");
   const [saving, setSaving] = useState(false);
   const [paying, setPaying] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
-    const [{ data: w }, { data: s }, { data: r }] = await Promise.all([
-      api.get("/wedding"), api.get("/wedding/stats"), api.get("/wedding/rsvps"),
-    ]);
-    setWedding(w); setStats(s); setRsvps(r);
+    setLoadFailed(false);
+    try {
+      const [{ data: w }, { data: s }, { data: r }] = await Promise.all([
+        api.get("/wedding"), api.get("/wedding/stats"), api.get("/wedding/rsvps"),
+      ]);
+      setWedding(w); setStats(s); setRsvps(r);
+    } catch {
+      setLoadFailed(true);
+    }
   }, []);
+
+  const deleteRsvp = async (rsvp) => {
+    if (!window.confirm(`Delete the RSVP from ${rsvp.name}?`)) return;
+    try {
+      await api.delete(`/wedding/rsvps/${rsvp.id}`);
+      await load();
+    } catch (err) {
+      toast.error(formatApiError(err.response?.data?.detail));
+    }
+  };
 
   useEffect(() => { load(); }, [load]);
 
@@ -195,7 +212,8 @@ export default function Dashboard() {
     setSaving(true);
     try {
       const { data } = await api.put("/wedding/content", { section, data: wedding.content[section] });
-      setWedding(data);
+      // Take only this section from the reply, so unsaved edits elsewhere are kept.
+      setWedding((w) => ({ ...w, content: { ...w.content, [section]: data.content[section] } }));
       toast.success("Saved");
     } catch (err) {
       toast.error(formatApiError(err.response?.data?.detail));
@@ -222,6 +240,11 @@ export default function Dashboard() {
       const ok = await loadRazorpayScript();
       if (!ok) { toast.error("Failed to load payment gateway"); setPaying(false); return; }
       const { data: order } = await api.post("/payments/create-order");
+      if (order.already_paid) { // an earlier payment went through
+        await load();
+        setPaying(false);
+        return;
+      }
       const rzp = new window.Razorpay({
         key: order.key_id,
         amount: order.amount,
@@ -255,6 +278,14 @@ export default function Dashboard() {
     }
   };
 
+  if (loadFailed && !wedding) {
+    return (
+      <div className="min-h-screen flex flex-col gap-6 items-center justify-center bg-wed-bg text-wed-muted">
+        <p className="font-display text-2xl">We could not load your dashboard.</p>
+        <Button onClick={load} className="rounded-full bg-wed-accent hover:bg-wed-ink text-white">Try again</Button>
+      </div>
+    );
+  }
   if (!wedding) {
     return <div className="min-h-screen flex items-center justify-center bg-wed-bg font-display text-2xl text-wed-muted">Loading…</div>;
   }
@@ -304,6 +335,7 @@ export default function Dashboard() {
             </Button>
             <p className="mt-4 text-center text-xs text-wed-muted">Secured by Razorpay · Cards, UPI &amp; Netbanking</p>
           </div>
+          <div className="mt-8"><DeleteAccount /></div>
         </div>
       </div>
     );
@@ -454,7 +486,7 @@ export default function Dashboard() {
                 <table className="w-full text-sm" data-testid="rsvp-table">
                   <thead className="bg-wed-surface text-wed-muted">
                     <tr>
-                      {["Name", "Phone", "Attending", "Guests", "Date"].map((h) => (
+                      {["Name", "Phone", "Attending", "Guests", "Date", ""].map((h) => (
                         <th key={h} className="text-left font-medium px-5 py-3">{h}</th>
                       ))}
                     </tr>
@@ -471,6 +503,11 @@ export default function Dashboard() {
                         </td>
                         <td className="px-5 py-3">{r.guests}</td>
                         <td className="px-5 py-3 text-wed-muted">{new Date(r.created_at).toLocaleDateString()}</td>
+                        <td className="px-5 py-3">
+                          <button data-testid={`delete-rsvp-${r.id}`} aria-label={`Delete RSVP from ${r.name}`} onClick={() => deleteRsvp(r)} className="text-wed-muted hover:text-red-600">
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -479,6 +516,7 @@ export default function Dashboard() {
             )}
           </div>
         )}
+        <div className="mt-12 text-center"><DeleteAccount /></div>
       </div>
     </div>
   );

@@ -1,0 +1,114 @@
+# Deploying ForeverBegins
+
+One Docker image serves the website and the API from the same address. These steps
+use Render, MongoDB Atlas, Razorpay and Resend. Any host that runs a Dockerfile works.
+
+Never put real keys in this repository. Type them into the host's settings page.
+
+## Before you start
+
+- Merge the change you want to deploy into `main` and check that CI is green.
+- Use **new** values for every password and secret. Do not reuse the ones from development.
+
+## 1. Database (MongoDB Atlas)
+
+1. Create a project used only for production, then a cluster near your users.
+2. Database Access: add a user with a long generated password and the role
+   `readWrite` on the `foreverwed` database only. Do not use an admin role.
+3. Network Access: add your host's outbound IP addresses. Avoid `0.0.0.0/0`; if your
+   plan gives you no fixed address and you must use it, that password is the only lock.
+4. Copy the `mongodb+srv://` connection string. It uses TLS by default.
+5. Check what backups your plan includes. If none, schedule `mongodump` (section 7).
+
+## 2. Email (Resend)
+
+1. Add your domain and create the DNS records Resend shows.
+2. Create an API key with sending access only.
+3. Set `SENDER_EMAIL` to an address on that domain. Without a verified domain, password
+   reset and RSVP emails will not reach customers.
+
+## 3. Web service (Render)
+
+1. New > Blueprint, and pick this repository. `render.yaml` describes the service.
+2. Fill in the values it asks for:
+
+| Name | Value |
+| --- | --- |
+| `MONGO_URL` | Connection string from step 1 |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Demo owner account; 12 or more characters |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Test keys first, live keys in step 6 |
+| `RAZORPAY_WEBHOOK_SECRET` | A new random value: `openssl rand -hex 32` |
+| `RESEND_API_KEY`, `SENDER_EMAIL` | From step 2 |
+| `PUBLIC_APP_URL` | The site address, e.g. `https://example.com`, no trailing slash |
+
+3. Deploy, then open `/api/health`. It should say `{"status":"ok"}`.
+
+The free plan sleeps when idle. Use a paid plan before taking real customers.
+
+## 4. Check the visitor address (important)
+
+Rate limits count requests per visitor, so the app must see real visitor addresses.
+
+1. Open `/api/my-ip` and compare it with your address from any "what is my IP" site.
+2. If they differ, raise `TRUSTED_PROXY_HOPS` by one, redeploy and look again.
+3. Then try to fake it. The answer must not be `1.2.3.4`:
+
+```bash
+curl -H "X-Forwarded-For: 1.2.3.4" https://YOUR-SITE/api/my-ip
+```
+
+Too low, and all visitors share one limit and get blocked together. Too high, and
+attackers can dodge the limits.
+
+## 5. Domain
+
+Add the domain in Render, create the DNS record it shows, and wait for the certificate.
+Update `PUBLIC_APP_URL` to match. Check that `http://` redirects to `https://`.
+
+## 6. Payments (Razorpay)
+
+1. In Test mode, add a webhook to `https://YOUR-SITE/api/payments/webhook` with the
+   events `payment.captured` and `order.paid`, using your `RAZORPAY_WEBHOOK_SECRET`.
+2. Make a test payment. Make a second one and close the tab right after paying; the
+   site should still unlock. Look for blocked requests in the browser console.
+3. Switch to live keys and add the same webhook in Live mode.
+
+**Do not launch with `rzp_test_` keys: anyone could unlock a site with a test card.**
+
+## 7. Backups
+
+```bash
+mongodump --uri "$MONGO_URL" --db foreverwed --gzip --archive=foreverwed-$(date +%F).gz
+```
+
+Store dumps somewhere private and encrypted, delete old ones on a schedule, and practise
+restoring into a separate database:
+
+```bash
+mongorestore --uri "$RESTORE_URL" --gzip --archive=foreverwed-DATE.gz --nsFrom 'foreverwed.*' --nsTo 'restore_test.*'
+```
+
+## 8. Updates and rollback
+
+- Back up first. On start, the app creates its indexes, moves unused duplicate weddings
+  into `weddings_archive`, and copies open orders into `payments`. It deletes nothing else.
+- To roll back, use Rollback on the Render deploy list. Never roll back to a version from
+  before the security audit: it accepts reused payments.
+
+## Moving from the Emergent site
+
+- Everyone has to sign in again once.
+- Google sign-in still goes through Emergent's service. Test it on the new domain. To
+  stop depending on it, replace it with your own Google OAuth client.
+- Copy the data with `mongodump` and `mongorestore`. Photo links adjust themselves.
+- Remove the "Made with Emergent" badge from `frontend/public/index.html` if your
+  Emergent plan allows it.
+
+## Looking after it
+
+Weekly: failed payments and `ERROR` lines in the logs, database size, Resend quota.
+Monthly: dependency updates, a test restore, a test password reset.
+Set an uptime monitor on `/api/health`, and a spending alert on every paid service.
+
+If a secret leaks, replace it at the provider first, then in Render. Changing
+`JWT_SECRET` signs everyone out.

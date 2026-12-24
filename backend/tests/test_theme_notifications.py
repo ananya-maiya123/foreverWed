@@ -4,10 +4,6 @@ import uuid
 import pytest
 import requests
 import pymongo
-from dotenv import load_dotenv
-
-load_dotenv("/app/frontend/.env")
-load_dotenv("/app/backend/.env")
 
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 API = f"{BASE_URL}/api"

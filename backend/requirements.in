@@ -1,0 +1,15 @@
+# Direct dependencies. After editing, regenerate requirements.txt:
+#   pip install -r requirements.in && pip freeze > requirements.txt
+bcrypt
+email-validator
+fastapi
+pillow
+pydantic
+PyJWT
+pymongo
+python-dotenv
+python-multipart
+razorpay
+requests
+resend
+uvicorn

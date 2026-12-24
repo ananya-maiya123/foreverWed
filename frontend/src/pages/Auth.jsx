@@ -79,14 +79,21 @@ export default function Auth() {
             )}
             <div>
               <Label className="text-xs uppercase tracking-wider text-wed-muted">Email</Label>
-              <Input data-testid="auth-email-input" type="email" value={form.email} onChange={change("email")} required
+              <Input data-testid="auth-email-input" type="email" autoComplete="email" value={form.email} onChange={change("email")} required
                 className="mt-2 bg-transparent border-0 border-b border-wed-line rounded-none px-0 focus-visible:ring-0 focus-visible:border-wed-accent" />
             </div>
             <div>
               <Label className="text-xs uppercase tracking-wider text-wed-muted">Password</Label>
               <Input data-testid="auth-password-input" type="password" value={form.password} onChange={change("password")} required
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                minLength={mode === "login" ? undefined : 8} maxLength={mode === "login" ? undefined : 72}
                 className="mt-2 bg-transparent border-0 border-b border-wed-line rounded-none px-0 focus-visible:ring-0 focus-visible:border-wed-accent" />
             </div>
+            {mode === "login" ? (
+              <Link to="/reset-password" data-testid="forgot-password-link" className="block text-sm text-wed-accent">Forgot your password?</Link>
+            ) : (
+              <p className="text-xs text-wed-muted">Use at least 8 characters.</p>
+            )}
             <Button data-testid="auth-submit-btn" type="submit" disabled={loading}
               className="w-full rounded-full bg-wed-accent hover:bg-wed-ink text-white h-11">
               {loading ? "Please wait…" : mode === "login" ? "Sign In" : "Create Account"}

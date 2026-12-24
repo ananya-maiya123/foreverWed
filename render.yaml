@@ -1,0 +1,22 @@
+# Render blueprint. Values marked sync: false are typed into the dashboard, never committed.
+services:
+  - type: web
+    name: foreverwed
+    runtime: docker
+    region: singapore
+    plan: free
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - { key: MONGO_URL, sync: false }
+      - { key: DB_NAME, value: foreverwed }
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: ADMIN_EMAIL, sync: false }
+      - { key: ADMIN_PASSWORD, sync: false }
+      - { key: RAZORPAY_KEY_ID, sync: false }
+      - { key: RAZORPAY_KEY_SECRET, sync: false }
+      - { key: RAZORPAY_WEBHOOK_SECRET, sync: false }
+      - { key: RESEND_API_KEY, sync: false }
+      - { key: SENDER_EMAIL, sync: false }
+      - { key: PUBLIC_APP_URL, sync: false }
+      - { key: TRUSTED_PROXY_HOPS, value: "1" }
