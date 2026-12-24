@@ -226,7 +226,7 @@ export default function Dashboard() {
         key: order.key_id,
         amount: order.amount,
         currency: order.currency,
-        name: "ForeverWed",
+        name: "ForeverBegins",
         description: "Wedding Website — Publish",
         order_id: order.order_id,
         prefill: { name: order.name, email: order.email },
@@ -262,7 +262,7 @@ export default function Dashboard() {
   const publicUrl = wedding.slug ? `${window.location.origin}/w/${wedding.slug}` : "";
   const sectionCfg = SECTIONS.find((s) => s.key === active);
 
-  // Payment wall — a new/unpaid account must pay ₹499 before building.
+  // Payment wall — a new/unpaid account must pay ₹1499 before building.
   if (!wedding.is_paid) {
     return (
       <div className="min-h-screen bg-wed-bg font-body">
@@ -283,12 +283,12 @@ export default function Dashboard() {
             <Sparkles className="h-4 w-4" /> One last step
           </span>
           <h1 className="mt-5 font-display text-4xl md:text-5xl font-light">Unlock your wedding website</h1>
-          <p className="mt-4 text-wed-muted">Make a one-time payment of ₹499 to start building. You'll get unlimited edits and your own unique shareable link the moment you pay.</p>
+          <p className="mt-4 text-wed-muted">Make a one-time payment of ₹1499 to start building. You'll get unlimited edits and your own unique shareable link the moment you pay.</p>
 
           <div className="mt-10 bg-white border border-wed-line rounded-3xl p-8 md:p-10 shadow-sm text-left">
             <div className="flex items-end justify-between">
               <div>
-                <div className="font-display text-6xl">₹499</div>
+                <div className="font-display text-6xl">₹1499</div>
                 <div className="mt-1 text-xs uppercase tracking-[0.2em] text-wed-muted">one-time · per wedding</div>
               </div>
               <div className="h-12 w-12 rounded-xl bg-wed-sage flex items-center justify-center text-wed-accent"><Lock className="h-5 w-5" /></div>
@@ -300,7 +300,7 @@ export default function Dashboard() {
             </ul>
             <Button data-testid="pay-now-btn" onClick={payNow} disabled={paying}
               className="mt-9 w-full rounded-full bg-wed-accent hover:bg-wed-ink text-white h-12 text-base">
-              {paying ? <Loader2 className="h-5 w-5 animate-spin" /> : "Pay ₹499 & Start Building"}
+              {paying ? <Loader2 className="h-5 w-5 animate-spin" /> : "Pay ₹1499 & Start Building"}
             </Button>
             <p className="mt-4 text-center text-xs text-wed-muted">Secured by Razorpay · Cards, UPI &amp; Netbanking</p>
           </div>

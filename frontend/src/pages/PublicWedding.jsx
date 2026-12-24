@@ -267,29 +267,6 @@ export default function PublicWedding() {
         </Section>
       )}
 
-      {/* GIFTS */}
-      {(gifts.message || gifts.upi_qr_url || gifts.registry_link) && (
-        <Section id="gifts" eyebrow="With love" title="Gifts">
-          <div className="max-w-xl mx-auto text-center">
-            <Gift className="h-8 w-8 mx-auto text-wed-accent" />
-            {gifts.message && <p className="mt-5 text-wed-muted leading-relaxed">{gifts.message}</p>}
-            {gifts.upi_qr_url && (
-              <div className="mt-8 inline-block bg-white border border-wed-line rounded-2xl p-5">
-                <img src={gifts.upi_qr_url} alt="UPI QR" className="h-52 w-52 object-contain" />
-                <p className="mt-3 text-xs uppercase tracking-widest text-wed-muted">Scan to bless us</p>
-              </div>
-            )}
-            {gifts.registry_link && (
-              <div className="mt-8">
-                <a href={gifts.registry_link} target="_blank" rel="noreferrer">
-                  <Button variant="outline" className="rounded-full border-wed-line gap-2"><ExternalLink className="h-4 w-4" /> View Gift Registry</Button>
-                </a>
-              </div>
-            )}
-          </div>
-        </Section>
-      )}
-
       {/* RSVP */}
       <Section id="rsvp" eyebrow="Will you join us?" title="RSVP" surface>
         <div className="max-w-lg mx-auto">
@@ -336,9 +313,32 @@ export default function PublicWedding() {
         </div>
       </Section>
 
+      {/* GIFTS */}
+      {(gifts.message || gifts.upi_qr_url || gifts.registry_link) && (
+        <Section id="gifts" eyebrow="With love" title="Gifts">
+          <div className="max-w-xl mx-auto text-center">
+            <Gift className="h-8 w-8 mx-auto text-wed-accent" />
+            {gifts.message && <p className="mt-5 text-wed-muted leading-relaxed">{gifts.message}</p>}
+            {gifts.upi_qr_url && (
+              <div className="mt-8 inline-block bg-white border border-wed-line rounded-2xl p-5">
+                <img src={gifts.upi_qr_url} alt="UPI QR" className="h-52 w-52 object-contain" />
+                <p className="mt-3 text-xs uppercase tracking-widest text-wed-muted">Scan to bless us</p>
+              </div>
+            )}
+            {gifts.registry_link && (
+              <div className="mt-8">
+                <a href={gifts.registry_link} target="_blank" rel="noreferrer">
+                  <Button variant="outline" className="rounded-full border-wed-line gap-2"><ExternalLink className="h-4 w-4" /> View Gift Registry</Button>
+                </a>
+              </div>
+            )}
+          </div>
+        </Section>
+      )}
+
       <footer className="py-14 text-center">
         <p className="font-accent text-3xl">{hero.bride_name} <span className="text-wed-gold">&</span> {hero.groom_name}</p>
-        <p className="mt-3 text-sm text-wed-muted">Made with love on ForeverWed</p>
+        <p className="mt-3 text-sm text-wed-muted">Made with love on ForeverBegins</p>
       </footer>
 
       {music.enabled && music.track_url && <MusicPlayer src={music.track_url} name={music.track_name} />}

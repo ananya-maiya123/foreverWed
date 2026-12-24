@@ -12,7 +12,7 @@ load_dotenv("/app/backend/.env")
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 API = f"{BASE_URL}/api"
 
-ADMIN_EMAIL = "admin@foreverwed.com"
+ADMIN_EMAIL = "admin@ForeverBegins.com"
 ADMIN_PASSWORD = "Wedding@499"
 
 # Pre-seeded paid+published weddings (per review_request)
@@ -191,6 +191,6 @@ class TestCoreRegression:
         data = r.json()
         if data.get("already_paid"):
             pytest.skip("Admin wedding already paid in this DB")
-        assert data["amount"] == 49900
+        assert data["amount"] == 149900
         assert data["currency"] == "INR"
         assert data["key_id"].startswith("rzp_test_")

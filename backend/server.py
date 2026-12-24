@@ -31,7 +31,7 @@ from pydantic import BaseModel, Field, EmailStr
 # Setup
 # ---------------------------------------------------------------------------
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
-logger = logging.getLogger("foreverwed")
+logger = logging.getLogger("ForeverBegins")
 
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
@@ -40,7 +40,7 @@ fs_bucket = AsyncIOMotorGridFSBucket(db)
 
 JWT_SECRET = os.environ['JWT_SECRET']
 JWT_ALGORITHM = "HS256"
-WEDDING_PRICE_INR = int(os.environ.get('WEDDING_PRICE_INR', '499'))
+WEDDING_PRICE_INR = int(os.environ.get('WEDDING_PRICE_INR', '1499'))
 
 razor_client = razorpay.Client(auth=(os.environ['RAZORPAY_KEY_ID'], os.environ['RAZORPAY_KEY_SECRET']))
 
@@ -65,11 +65,11 @@ def _send_rsvp_email(to_email: str, couple: str, rsvp: dict):
           <tr><td style="padding:8px 0;color:#5C564F">Guests</td><td style="padding:8px 0;text-align:right">{rsvp.get('guests')}</td></tr>
         </table>
       </div>
-      <div style="padding:16px 28px;background:#F4EFEB;color:#5C564F;font-size:12px;text-align:center">Sent with love by ForeverWed</div>
+      <div style="padding:16px 28px;background:#F4EFEB;color:#5C564F;font-size:12px;text-align:center">Sent with love by ForeverBegins</div>
     </div>
     """
     resend.Emails.send({
-        "from": f"ForeverWed <{SENDER_EMAIL}>",
+        "from": f"ForeverBegins <{SENDER_EMAIL}>",
         "to": [to_email],
         "subject": f"New RSVP: {rsvp.get('name')} {'is coming!' if rsvp.get('attending') else 'can’t make it'}",
         "html": html,
@@ -82,7 +82,7 @@ def send_rsvp_email_safe(to_email: str, couple: str, rsvp: dict):
     except Exception as e:
         logger.warning(f"RSVP email not sent to {to_email}: {e}")
 
-app = FastAPI(title="ForeverWed API")
+app = FastAPI(title="ForeverBegins API")
 api_router = APIRouter(prefix="/api")
 
 EMERGENT_SESSION_URL = "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data"
@@ -182,7 +182,7 @@ def public_user(user: dict) -> dict:
 # ---------------------------------------------------------------------------
 def default_content() -> dict:
     return {
-        "hero": {
+        "ForeverBegins": {
             "bride_name": "Aanya",
             "groom_name": "Vihaan",
             "wedding_date": "",
@@ -576,7 +576,7 @@ async def wedding_stats(user: dict = Depends(get_current_user)):
 
 @api_router.get("/")
 async def root():
-    return {"message": "ForeverWed API", "price": WEDDING_PRICE_INR}
+    return {"message": "ForeverBegins API", "price": WEDDING_PRICE_INR}
 
 
 # ---------------------------------------------------------------------------
@@ -598,7 +598,7 @@ async def startup():
     await db.weddings.create_index("owner_id")
     await db.user_sessions.create_index("session_token")
     # Seed admin
-    admin_email = os.environ.get("ADMIN_EMAIL", "admin@foreverwed.com").lower()
+    admin_email = os.environ.get("ADMIN_EMAIL", "admin@ForeverBegins.com").lower()
     admin_password = os.environ.get("ADMIN_PASSWORD", "Wedding@499")
     existing = await db.users.find_one({"email": admin_email})
     if not existing:

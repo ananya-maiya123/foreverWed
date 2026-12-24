@@ -24,7 +24,7 @@ export default function Auth() {
     try {
       if (mode === "login") await login(form.email, form.password);
       else await register(form.name, form.email, form.password);
-      toast.success("Welcome to ForeverWed");
+      toast.success("Welcome to ForeverBegins");
       navigate("/dashboard");
     } catch (err) {
       toast.error(formatApiError(err.response?.data?.detail) || "Authentication failed");
@@ -49,7 +49,7 @@ export default function Auth() {
         />
         <div className="absolute inset-0 bg-wed-ink/30" />
         <div className="absolute bottom-12 left-12 right-12 text-white">
-          <div className="font-accent text-2xl">ForeverWed</div>
+          <div className="font-accent text-2xl">ForeverBegins</div>
           <p className="mt-3 font-display text-4xl font-light leading-tight">Begin your forever in just a few moments.</p>
         </div>
       </div>
@@ -66,7 +66,7 @@ export default function Auth() {
             {mode === "login" ? "Welcome back" : "Create your account"}
           </h1>
           <p className="mt-2 text-wed-muted text-sm">
-            {mode === "login" ? "Sign in to manage your wedding website." : "Create your account, then unlock building for a one-time ₹499."}
+            {mode === "login" ? "Sign in to manage your wedding website." : "Create your account, then unlock building for a one-time ₹1499."}
           </p>
 
           <form onSubmit={submit} className="mt-8 space-y-5">

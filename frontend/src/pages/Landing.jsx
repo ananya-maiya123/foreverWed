@@ -68,7 +68,7 @@ export default function Landing() {
                 onClick={() => navigate(user ? "/dashboard" : "/auth?mode=signup")}
                 className="rounded-full bg-wed-accent hover:bg-wed-ink text-white px-8 h-12 text-base"
               >
-                Create Your Forever — ₹499
+                Create Your Forever — ₹1499
               </Button>
               <span className="text-sm text-wed-muted">One-time payment · Unlimited edits</span>
             </div>
@@ -111,7 +111,7 @@ export default function Landing() {
           <motion.div initial="hidden" whileInView="show" viewport={{ once: true }} variants={fade}>
             <h2 className="font-display text-4xl sm:text-5xl font-light">One simple price</h2>
             <div className="mt-10 bg-white border border-wed-line rounded-3xl p-10 max-w-md mx-auto shadow-sm">
-              <div className="font-display text-6xl">₹499</div>
+              <div className="font-display text-6xl">₹1499</div>
               <p className="mt-2 text-wed-muted text-sm uppercase tracking-[0.2em]">per wedding website</p>
               <ul className="mt-8 space-y-3 text-left text-sm text-wed-ink">
                 {["All 13 sections included", "Unique shareable link", "Unlimited content edits", "RSVP collection & dashboard", "Secure Razorpay payment"].map((t) => (

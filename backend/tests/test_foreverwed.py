@@ -1,4 +1,4 @@
-"""ForeverWed backend API tests"""
+"""ForeverBegins backend API tests"""
 import os
 import uuid
 import pytest
@@ -7,7 +7,7 @@ import requests
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://vows-platform-1.preview.emergentagent.com").rstrip("/")
 API = f"{BASE_URL}/api"
 
-ADMIN_EMAIL = "admin@foreverwed.com"
+ADMIN_EMAIL = "admin@ForeverBegins.com"
 ADMIN_PASSWORD = "Wedding@499"
 
 
@@ -39,7 +39,7 @@ def test_root_api():
     r = requests.get(f"{API}/")
     assert r.status_code == 200
     data = r.json()
-    assert data.get("price") == 499
+    assert data.get("price") == 1499
 
 
 # ---------- Auth: register + me + login ----------
@@ -135,7 +135,7 @@ class TestWeddingContent:
 class TestUpload:
     def test_upload_and_serve(self, admin_token):
         # Upload (multipart, not JSON)
-        files = {"file": ("test.txt", b"hello-foreverwed", "text/plain")}
+        files = {"file": ("test.txt", b"hello-ForeverBegins", "text/plain")}
         headers = {"Authorization": f"Bearer {admin_token}"}
         r = requests.post(f"{API}/upload", files=files, headers=headers)
         assert r.status_code == 200, r.text
@@ -146,7 +146,7 @@ class TestUpload:
         # Fetch the file
         r2 = requests.get(f"{BASE_URL}{data['url']}")
         assert r2.status_code == 200
-        assert r2.content == b"hello-foreverwed"
+        assert r2.content == b"hello-ForeverBegins"
 
     def test_upload_requires_auth(self):
         files = {"file": ("x.txt", b"x", "text/plain")}
@@ -168,7 +168,7 @@ class TestPayment:
         if data.get("already_paid"):
             pytest.skip("Wedding already paid in this DB - skipping order assertions")
         assert "order_id" in data
-        assert data["amount"] == 49900
+        assert data["amount"] == 149900
         assert data["currency"] == "INR"
         assert data["key_id"].startswith("rzp_test_")
 

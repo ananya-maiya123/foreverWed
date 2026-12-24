@@ -1,5 +1,5 @@
 {
-  "summary": "End-to-end testing of ForeverWed wedding-invitation SaaS. Backend pytest suite (19 tests) covers auth (register/login/me/duplicate), wedding content CRUD with persistence, GridFS file upload/serve, Razorpay order creation, payment signature rejection, public-site gating, RSVP submission, RSVP listing and stats. All 19 backend tests PASS. Frontend Playwright runs verified: Landing -> Auth -> Register -> Dashboard happy path, payment-banner & pay-now-btn shown for unpaid user (POST /api/payments/create-order returns 200 with order_id, amount=49900, key_id=rzp_test_T1e4pV44WY9D9z), section editing PUT /api/wedding/content returns 200, published-banner correctly absent before payment, Google login button redirects to https://auth.emergentagent.com/?redirect=...dashboard, public wedding page /w/{slug} renders sections and RSVP submission POSTs successfully + Thank-you state shown. One CRITICAL design bug found in tailwind.config.js (duplicate `colors:` key wipes the entire `wed.*` color palette), which makes several buttons/banners essentially invisible (white-on-white).",
+  "summary": "End-to-end testing of ForeverBegins wedding-invitation SaaS. Backend pytest suite (19 tests) covers auth (register/login/me/duplicate), wedding content CRUD with persistence, GridFS file upload/serve, Razorpay order creation, payment signature rejection, public-site gating, RSVP submission, RSVP listing and stats. All 19 backend tests PASS. Frontend Playwright runs verified: Landing -> Auth -> Register -> Dashboard happy path, payment-banner & pay-now-btn shown for unpaid user (POST /api/payments/create-order returns 200 with order_id, amount=149900, key_id=rzp_test_T1e4pV44WY9D9z), section editing PUT /api/wedding/content returns 200, published-banner correctly absent before payment, Google login button redirects to https://auth.emergentagent.com/?redirect=...dashboard, public wedding page /w/{slug} renders sections and RSVP submission POSTs successfully + Thank-you state shown. One CRITICAL design bug found in tailwind.config.js (duplicate `colors:` key wipes the entire `wed.*` color palette), which makes several buttons/banners essentially invisible (white-on-white).",
   "backend_issues": {
     "critical": [],
     "minor": []
@@ -36,7 +36,7 @@
     ]
   },
   "test_report_links": [
-    "/app/backend/tests/test_foreverwed.py",
+    "/app/backend/tests/test_ForeverBegins.py",
     "/app/test_reports/pytest/pytest_results.xml"
   ],
   "action_items": [
@@ -52,13 +52,13 @@
     "JWT secret loaded from env, bcrypt hashing used, admin reseed updates password if changed. Good."
   ],
   "updated_files": [
-    "/app/backend/tests/test_foreverwed.py (new)"
+    "/app/backend/tests/test_ForeverBegins.py (new)"
   ],
   "success_rate": {
     "backend": "100% (19/19)",
     "frontend": "Functional flows 100%, but global styling broken due to tailwind config bug"
   },
-  "test_credentials": "Seeded admin admin@foreverwed.com / Wedding@499 confirmed working. Random TEST_* users created via register endpoint in tests.",
+  "test_credentials": "Seeded admin admin@ForeverBegins.com / Wedding@499 confirmed working. Random TEST_* users created via register endpoint in tests.",
   "seed_data_creation": "Backend tests directly flip the admin's wedding doc in db.weddings to is_paid=true, is_published=true, slug='test-wedding-<random>' to exercise public + RSVP flows (since real Razorpay card UI cannot be automated). Created several TEST_ prefixed users and RSVPs.",
   "retest_needed": true,
   "main_agent_can_self_test": true,
