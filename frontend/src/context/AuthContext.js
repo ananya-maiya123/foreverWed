@@ -19,10 +19,6 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    if (window.location.hash?.includes("session_id=")) {
-      setLoading(false);
-      return;
-    }
     checkAuth();
   }, [checkAuth]);
 
@@ -38,19 +34,13 @@ export function AuthProvider({ children }) {
     return data.user;
   };
 
-  const completeGoogle = async (session_id) => {
-    const { data } = await api.post("/auth/google/session", { session_id });
-    setUser(data.user);
-    return data.user;
-  };
-
   const logout = async () => {
     try { await api.post("/auth/logout"); } catch {}
     setUser(false);
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, completeGoogle, logout, setUser }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, setUser }}>
       {children}
     </AuthContext.Provider>
   );

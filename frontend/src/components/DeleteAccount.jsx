@@ -43,7 +43,7 @@ export default function DeleteAccount() {
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
           <div>
-            <Label htmlFor="delete-password">Password (leave empty if you only use Google sign-in)</Label>
+            <Label htmlFor="delete-password">Password</Label>
             <Input id="delete-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
           <div>

@@ -95,14 +95,10 @@ mongorestore --uri "$RESTORE_URL" --gzip --archive=foreverwed-DATE.gz --nsFrom '
 - To roll back, use Rollback on the Render deploy list. Never roll back to a version from
   before the security audit: it accepts reused payments.
 
-## Moving from the Emergent site
+## Bringing data from an older site
 
-- Everyone has to sign in again once.
-- Google sign-in still goes through Emergent's service. Test it on the new domain. To
-  stop depending on it, replace it with your own Google OAuth client.
-- Copy the data with `mongodump` and `mongorestore`. Photo links adjust themselves.
-- Remove the "Made with Emergent" badge from `frontend/public/index.html` if your
-  Emergent plan allows it.
+Copy it with `mongodump` and `mongorestore`. Photo links adjust themselves. Everyone signs in
+again once. Customers who used Google sign-in choose "Forgot your password?" to set a password.
 
 ## Looking after it
 

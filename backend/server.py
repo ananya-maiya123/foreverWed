@@ -21,7 +21,6 @@ import asyncio
 import jwt
 import bcrypt
 import razorpay
-import requests
 import resend
 from fastapi import APIRouter, BackgroundTasks, Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
@@ -149,8 +148,6 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="ForeverBegins API", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 api_router = APIRouter(prefix="/api")
-
-EMERGENT_SESSION_URL = "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data"
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -375,57 +372,6 @@ async def login(body: LoginBody, request: Request, response: Response):
     password_hash = user.get("password_hash") if user else None
     if not await asyncio.to_thread(verify_password, body.password, password_hash):
         raise HTTPException(status_code=401, detail="Invalid email or password")
-    token = create_access_token(user)
-    set_auth_cookie(response, token)
-    return {"user": public_user(user), "token": token}
-
-
-class GoogleSessionBody(BaseModel):
-    session_id: str = Field(pattern=r"^[A-Za-z0-9._~-]{8,512}$")
-
-
-def fetch_google_profile(session_id: str) -> dict:
-    r = requests.get(EMERGENT_SESSION_URL, headers={"X-Session-ID": session_id}, timeout=15)
-    r.raise_for_status()
-    data = r.json()
-    return {"email": data["email"].lower().strip(), "name": data.get("name"), "picture": data.get("picture")}
-
-
-@api_router.post("/auth/google/session")
-async def google_session(body: GoogleSessionBody, request: Request, response: Response):
-    await limiter.check(f"google:{client_ip(request)}", 30, HOUR)
-    try:
-        profile = await asyncio.to_thread(fetch_google_profile, body.session_id)
-    except Exception as e:
-        logger.error("Google session lookup failed: %s", type(e).__name__)
-        raise HTTPException(status_code=401, detail="Google authentication failed")
-
-    details = {"name": profile["name"], "picture": profile["picture"], "email_verified": True}
-    user = await db.users.find_one({"email": profile["email"]})
-    if not user:
-        try:
-            await db.users.insert_one({
-                "user_id": f"user_{uuid.uuid4().hex}",
-                "email": profile["email"],
-                "auth_provider": "google",
-                "password_hash": None,
-                "token_version": 0,
-                "created_at": now_iso(),
-                **details,
-            })
-        except DuplicateKeyError:
-            pass
-    elif user.get("password_hash") and not user.get("email_verified"):
-        # Whoever set this password never proved they own the address, but the person
-        # signing in with Google just did. Drop the password and end its sessions.
-        await db.users.update_one(
-            {"user_id": user["user_id"]},
-            {"$set": {**details, "password_hash": None, "auth_provider": "google"}, "$inc": {"token_version": 1}},
-        )
-    else:
-        await db.users.update_one({"user_id": user["user_id"]}, {"$set": details})
-
-    user = await db.users.find_one({"email": profile["email"]})
     token = create_access_token(user)
     set_auth_cookie(response, token)
     return {"user": public_user(user), "token": token}

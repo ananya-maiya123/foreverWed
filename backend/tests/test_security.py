@@ -148,17 +148,6 @@ def test_password_reset_does_not_reveal_accounts(emails):
     assert r.status_code == 200 and r.json() == {"ok": True} and not emails
 
 
-def test_google_login_evicts_whoever_registered_the_address_first(monkeypatch):
-    import server
-    attacker = User()
-    monkeypatch.setattr(server, "fetch_google_profile", lambda _: {"email": attacker.email, "name": "Real owner", "picture": None})
-    r = requests.post(f"{API}/auth/google/session", json={"session_id": "abcdefgh1234"}, headers={"X-Forwarded-For": new_ip()})
-    assert r.status_code == 200
-    assert attacker.call("GET", "/auth/me").status_code == 401
-    assert attacker.call("POST", "/auth/login", json={"email": attacker.email, "password": PASSWORD}).status_code == 401
-    assert requests.get(f"{API}/auth/me", headers={"Authorization": "Bearer " + r.json()["token"]}).status_code == 200
-
-
 # ---------- Other websites ----------
 def test_other_sites_cannot_read_or_change_data():
     u = User()

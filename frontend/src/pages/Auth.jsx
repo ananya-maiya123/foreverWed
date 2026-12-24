@@ -33,12 +33,6 @@ export default function Auth() {
     }
   };
 
-  const googleLogin = () => {
-    // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
-    const redirectUrl = window.location.origin + "/dashboard";
-    window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
-  };
-
   return (
     <div className="min-h-screen grid lg:grid-cols-2 bg-wed-bg font-body">
       <div className="relative hidden lg:block">
@@ -99,16 +93,6 @@ export default function Auth() {
               {loading ? "Please wait…" : mode === "login" ? "Sign In" : "Create Account"}
             </Button>
           </form>
-
-          <div className="my-6 flex items-center gap-4 text-xs text-wed-muted">
-            <div className="h-px flex-1 bg-wed-line" /> OR <div className="h-px flex-1 bg-wed-line" />
-          </div>
-
-          <Button data-testid="google-login-btn" onClick={googleLogin} variant="outline"
-            className="w-full rounded-full h-11 border-wed-line gap-3">
-            <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="g" className="h-5 w-5" />
-            Continue with Google
-          </Button>
 
           <p className="mt-8 text-center text-sm text-wed-muted">
             {mode === "login" ? "New here?" : "Already have an account?"}{" "}
