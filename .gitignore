@@ -86,3 +86,7 @@ android-sdk/
 credentials.json
 *.key
 .credentials
+
+# Examples hold no secrets
+!.env.example
+!**/.env.example

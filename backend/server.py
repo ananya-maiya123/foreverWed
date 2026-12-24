@@ -7,25 +7,40 @@ load_dotenv(ROOT_DIR / '.env')
 import os
 import uuid
 import hmac
+import html
+import json
 import hashlib
 import logging
 import secrets
 import re
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone, timedelta
-from typing import List, Optional, Any, Dict
+from typing import Any, Optional
 
 import asyncio
 import jwt
 import bcrypt
 import razorpay
-import requests
 import resend
-from fastapi import FastAPI, APIRouter, HTTPException, Request, Response, UploadFile, File, Depends
-from fastapi.responses import StreamingResponse
+from fastapi import APIRouter, BackgroundTasks, Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
+from fastapi.responses import FileResponse, StreamingResponse
 from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorGridFSBucket
+from starlette.middleware.gzip import GZipMiddleware
+from starlette.staticfiles import StaticFiles
+from gridfs import AsyncGridFSBucket
 from bson import ObjectId
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field, EmailStr, field_validator
+from pymongo import AsyncMongoClient, ReturnDocument
+from pymongo.errors import DuplicateKeyError, OperationFailure
+
+from content import (
+    ContentError, clean_section, default_content, file_ids, normalize_content,
+)
+from media import MediaError, SERVABLE_TYPES, prepare_upload
+from security import (
+    BodyLimitMiddleware, CsrfMiddleware, MAX_UPLOAD_BYTES, RateLimiter,
+    SecurityHeadersMiddleware, client_ip,
+)
 
 # ---------------------------------------------------------------------------
 # Setup
@@ -33,36 +48,61 @@ from pydantic import BaseModel, Field, EmailStr
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger("ForeverBegins")
 
-mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
+client = AsyncMongoClient(os.environ['MONGO_URL'], serverSelectionTimeoutMS=10_000, maxPoolSize=50)
 db = client[os.environ['DB_NAME']]
-fs_bucket = AsyncIOMotorGridFSBucket(db)
+fs_bucket = AsyncGridFSBucket(db)
+limiter = RateLimiter(db.rate_limits)
 
 JWT_SECRET = os.environ['JWT_SECRET']
 JWT_ALGORITHM = "HS256"
-WEDDING_PRICE_INR = int(os.environ.get('WEDDING_PRICE_INR', '1499'))
+SESSION_DAYS = 7
+if len(JWT_SECRET) < 32:
+    raise RuntimeError("JWT_SECRET must be at least 32 characters. Generate one with: openssl rand -hex 32")
 
-razor_client = razorpay.Client(auth=(os.environ['RAZORPAY_KEY_ID'], os.environ['RAZORPAY_KEY_SECRET']))
+WEDDING_PRICE_INR = int(os.environ.get('WEDDING_PRICE_INR', '1499'))
+RAZORPAY_KEY_ID = os.environ['RAZORPAY_KEY_ID']
+RAZORPAY_KEY_SECRET = os.environ['RAZORPAY_KEY_SECRET']
+RAZORPAY_WEBHOOK_SECRET = os.environ.get('RAZORPAY_WEBHOOK_SECRET', '')
+if not RAZORPAY_KEY_SECRET:
+    # An empty key would let anyone forge a payment signature.
+    raise RuntimeError("RAZORPAY_KEY_SECRET must not be empty")
+razor_client = razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET))
 
 resend.api_key = os.environ.get('RESEND_API_KEY', '')
 SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
 
+# Public address of the site, e.g. https://example.com. Used in emailed links.
+PUBLIC_APP_URL = os.environ.get('PUBLIC_APP_URL', '').rstrip('/')
+# Only needed when the frontend is on a different address from the API. "*" is
+# ignored on purpose: with login cookies it would let any website act as the user.
+CORS_ORIGINS = [o.strip().rstrip('/') for o in os.environ.get('CORS_ORIGINS', '').split(',') if o.strip() not in ('', '*')]
+COOKIE_SECURE = os.environ.get('COOKIE_SECURE', 'true').lower() != 'false'
+
+UPLOAD_QUOTA_BYTES = 200 * 1024 * 1024
+MAX_RSVPS_PER_WEDDING = 5000
+HOUR = 3600
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
 
 def _send_rsvp_email(to_email: str, couple: str, rsvp: dict):
     attending = "Joyfully Accepts" if rsvp.get("attending") else "Regretfully Declines"
-    html = f"""
+    esc = lambda value: html.escape(str(value))
+    body = f"""
     <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;background:#FAF9F6;border:1px solid #E5E0D8;border-radius:16px;overflow:hidden">
       <div style="background:#C27A7E;color:#fff;padding:24px 28px">
         <div style="font-size:13px;letter-spacing:3px;text-transform:uppercase;opacity:.85">New RSVP</div>
-        <div style="font-size:24px;margin-top:6px">{couple}</div>
+        <div style="font-size:24px;margin-top:6px">{esc(couple)}</div>
       </div>
       <div style="padding:24px 28px;color:#2C2C2C">
         <p style="margin:0 0 16px">You have a new RSVP response for your wedding website 🎉</p>
         <table style="width:100%;border-collapse:collapse;font-size:15px">
-          <tr><td style="padding:8px 0;color:#5C564F">Name</td><td style="padding:8px 0;text-align:right;font-weight:600">{rsvp.get('name')}</td></tr>
-          <tr><td style="padding:8px 0;color:#5C564F">Phone</td><td style="padding:8px 0;text-align:right">{rsvp.get('phone')}</td></tr>
+          <tr><td style="padding:8px 0;color:#5C564F">Name</td><td style="padding:8px 0;text-align:right;font-weight:600">{esc(rsvp.get('name'))}</td></tr>
+          <tr><td style="padding:8px 0;color:#5C564F">Phone</td><td style="padding:8px 0;text-align:right">{esc(rsvp.get('phone'))}</td></tr>
           <tr><td style="padding:8px 0;color:#5C564F">Response</td><td style="padding:8px 0;text-align:right;font-weight:600">{attending}</td></tr>
-          <tr><td style="padding:8px 0;color:#5C564F">Guests</td><td style="padding:8px 0;text-align:right">{rsvp.get('guests')}</td></tr>
+          <tr><td style="padding:8px 0;color:#5C564F">Guests</td><td style="padding:8px 0;text-align:right">{esc(rsvp.get('guests'))}</td></tr>
         </table>
       </div>
       <div style="padding:16px 28px;background:#F4EFEB;color:#5C564F;font-size:12px;text-align:center">Sent with love by ForeverBegins</div>
@@ -72,7 +112,7 @@ def _send_rsvp_email(to_email: str, couple: str, rsvp: dict):
         "from": f"ForeverBegins <{SENDER_EMAIL}>",
         "to": [to_email],
         "subject": f"New RSVP: {rsvp.get('name')} {'is coming!' if rsvp.get('attending') else 'can’t make it'}",
-        "html": html,
+        "html": body,
     })
 
 
@@ -80,41 +120,83 @@ def send_rsvp_email_safe(to_email: str, couple: str, rsvp: dict):
     try:
         _send_rsvp_email(to_email, couple, rsvp)
     except Exception as e:
-        logger.warning(f"RSVP email not sent to {to_email}: {e}")
+        logger.warning("RSVP email not sent for wedding %s: %s", rsvp.get("wedding_id"), type(e).__name__)
 
-app = FastAPI(title="ForeverBegins API")
+
+def send_reset_email_safe(to_email: str, link: str):
+    try:
+        resend.Emails.send({
+            "from": f"ForeverBegins <{SENDER_EMAIL}>",
+            "to": [to_email],
+            "subject": "Reset your ForeverBegins password",
+            "html": (
+                "<p>Someone asked to reset the password for this ForeverBegins account.</p>"
+                f'<p><a href="{html.escape(link)}">Choose a new password</a></p>'
+                "<p>The link works once and expires in 30 minutes. If this was not you, ignore this email.</p>"
+            ),
+        })
+    except Exception as e:
+        logger.error("Password reset email not sent: %s", type(e).__name__)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    await prepare_database()
+    yield
+    await client.close()
+
+
+app = FastAPI(title="ForeverBegins API", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 api_router = APIRouter(prefix="/api")
-
-EMERGENT_SESSION_URL = "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data"
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+MAX_PASSWORD_BYTES = 72  # bcrypt ignores anything after this
+
+
 def hash_password(password: str) -> str:
-    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+    return bcrypt.hashpw(password.encode("utf-8")[:MAX_PASSWORD_BYTES], bcrypt.gensalt()).decode("utf-8")
 
 
-def verify_password(plain: str, hashed: str) -> bool:
+# Checked when the account does not exist, so both cases take the same time.
+_DUMMY_HASH = hash_password(secrets.token_hex(16))
+
+
+def verify_password(plain: str, hashed: Optional[str]) -> bool:
     try:
-        return bcrypt.checkpw(plain.encode("utf-8"), hashed.encode("utf-8"))
-    except Exception:
+        ok = bcrypt.checkpw(plain.encode("utf-8")[:MAX_PASSWORD_BYTES], (hashed or _DUMMY_HASH).encode("utf-8"))
+        return ok and bool(hashed)
+    except ValueError:
         return False
 
 
-def create_access_token(user_id: str, email: str) -> str:
+def create_access_token(user: dict) -> str:
+    now = datetime.now(timezone.utc)
     payload = {
-        "sub": user_id,
-        "email": email,
-        "exp": datetime.now(timezone.utc) + timedelta(days=7),
+        "sub": user["user_id"],
+        "iat": now,
+        "exp": now + timedelta(days=SESSION_DAYS),
+        "jti": secrets.token_hex(16),
+        # Raised when the password changes, which ends every older session.
+        "ver": user.get("token_version", 0),
         "type": "access",
     }
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
 
-def set_auth_cookie(response: Response, token: str, name: str = "access_token"):
+def decode_access_token(token: str) -> Optional[dict]:
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM], options={"require": ["exp", "sub", "jti"]})
+    except jwt.InvalidTokenError:
+        return None
+    return payload if payload.get("type") == "access" else None
+
+
+def set_auth_cookie(response: Response, token: str):
     response.set_cookie(
-        key=name, value=token, httponly=True, secure=True, samesite="none",
-        max_age=7 * 24 * 3600, path="/",
+        key="access_token", value=token, httponly=True, secure=COOKIE_SECURE, samesite="lax",
+        max_age=SESSION_DAYS * 24 * 3600, path="/",
     )
 
 
@@ -123,44 +205,28 @@ def slugify(text: str) -> str:
     return base or "wedding"
 
 
-async def get_token_from_request(request: Request) -> Optional[str]:
-    token = request.cookies.get("access_token") or request.cookies.get("session_token")
-    if not token:
-        auth_header = request.headers.get("Authorization", "")
-        if auth_header.startswith("Bearer "):
-            token = auth_header[7:]
-    return token
+def get_token_from_request(request: Request) -> Optional[str]:
+    auth_header = request.headers.get("Authorization", "")
+    if auth_header.startswith("Bearer "):
+        return auth_header[7:]
+    return request.cookies.get("access_token")
 
 
 async def resolve_user(token: str) -> Optional[dict]:
-    if not token:
+    payload = decode_access_token(token)
+    if not payload:
         return None
-    # Try JWT first
-    try:
-        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-        if payload.get("type") == "access":
-            user = await db.users.find_one({"user_id": payload["sub"]}, {"_id": 0, "password_hash": 0})
-            if user:
-                return user
-    except jwt.InvalidTokenError:
-        pass
-    # Try Emergent session token
-    session = await db.user_sessions.find_one({"session_token": token}, {"_id": 0})
-    if session:
-        expires_at = session.get("expires_at")
-        if isinstance(expires_at, str):
-            expires_at = datetime.fromisoformat(expires_at)
-        if expires_at and expires_at.tzinfo is None:
-            expires_at = expires_at.replace(tzinfo=timezone.utc)
-        if expires_at and expires_at >= datetime.now(timezone.utc):
-            user = await db.users.find_one({"user_id": session["user_id"]}, {"_id": 0, "password_hash": 0})
-            if user:
-                return user
-    return None
+    user, revoked = await asyncio.gather(
+        db.users.find_one({"user_id": payload["sub"]}, {"_id": 0, "password_hash": 0}),
+        db.revoked_tokens.find_one({"_id": payload["jti"]}),
+    )
+    if not user or revoked or payload.get("ver", 0) != user.get("token_version", 0):
+        return None
+    return user
 
 
 async def get_current_user(request: Request) -> dict:
-    token = await get_token_from_request(request)
+    token = get_token_from_request(request)
     user = await resolve_user(token) if token else None
     if not user:
         raise HTTPException(status_code=401, detail="Not authenticated")
@@ -177,46 +243,13 @@ def public_user(user: dict) -> dict:
     }
 
 
-# ---------------------------------------------------------------------------
-# Default wedding content
-# ---------------------------------------------------------------------------
-def default_content() -> dict:
-    return {
-        "ForeverBegins": {
-            "bride_name": "Aanya",
-            "groom_name": "Vihaan",
-            "wedding_date": "",
-            "welcome_message": "Together with our families, we joyfully invite you to celebrate our wedding.",
-            "background_image_url": "https://images.unsplash.com/photo-1764499892443-90404cde4cdc?crop=entropy&cs=srgb&fm=jpg&q=85&w=1600",
-            "background_type": "image",
-        },
-        "story": [],
-        "gallery": [],
-        "events": [],
-        "venue": {"name": "", "address": "", "map_embed_url": "", "map_link": ""},
-        "family": {
-            "bride_title": "Bride's Family",
-            "bride_description": "",
-            "groom_title": "Groom's Family",
-            "groom_description": "",
-        },
-        "schedule": [],
-        "dress_code": [],
-        "accommodation": [],
-        "gifts": {"message": "Your presence is the greatest gift of all. If you wish to bless us further, options are below.", "upi_qr_url": "", "registry_link": ""},
-        "music": {"track_url": "", "track_name": "", "enabled": False},
-        "notifications": {"email_enabled": True},
-        "theme": "romance",
-    }
-
-
 def serialize_wedding(w: dict, include_private: bool = False) -> dict:
     data = {
         "id": w["id"],
         "slug": w.get("slug"),
         "is_paid": w.get("is_paid", False),
         "is_published": w.get("is_published", False),
-        "content": w.get("content", default_content()),
+        "content": normalize_content(w.get("content")),
         "created_at": w.get("created_at"),
         "updated_at": w.get("updated_at"),
     }
@@ -227,117 +260,171 @@ def serialize_wedding(w: dict, include_private: bool = False) -> dict:
     return data
 
 
+async def find_owner_wedding(user: dict) -> Optional[dict]:
+    return await db.weddings.find_one({"owner_id": user["user_id"]}, {"_id": 0}, sort=[("is_paid", -1), ("updated_at", -1)])
+
+
 async def get_owner_wedding(user: dict) -> dict:
-    w = await db.weddings.find_one({"owner_id": user["user_id"]}, {"_id": 0})
-    if not w:
-        w = {
-            "id": str(uuid.uuid4()),
-            "owner_id": user["user_id"],
-            "slug": None,
-            "is_paid": False,
-            "is_published": False,
-            "visitor_count": 0,
-            "payment": {},
-            "content": default_content(),
-            "created_at": datetime.now(timezone.utc).isoformat(),
-            "updated_at": datetime.now(timezone.utc).isoformat(),
-        }
-        await db.weddings.insert_one(dict(w))
-    return w
+    w = await find_owner_wedding(user)
+    if w:
+        return w
+    now = now_iso()
+    new = {
+        "id": str(uuid.uuid4()),
+        "slug": None,
+        "is_paid": False,
+        "is_published": False,
+        "visitor_count": 0,
+        "payment": {},
+        "content": default_content(),
+        "created_at": now,
+        "updated_at": now,
+    }
+    try:
+        return await db.weddings.find_one_and_update(
+            {"owner_id": user["user_id"]}, {"$setOnInsert": new},
+            upsert=True, projection={"_id": 0}, return_document=ReturnDocument.AFTER,
+        )
+    except DuplicateKeyError:  # a parallel request created it first
+        return await find_owner_wedding(user)
+
+
+def new_slug(w: dict) -> str:
+    hero = normalize_content(w.get("content"))["hero"]
+    sample = default_content()["hero"]
+    names = (hero.get("bride_name"), hero.get("groom_name"))
+    # Sites are paid for before they are filled in; never use the sample couple's names.
+    if names == (sample["bride_name"], sample["groom_name"]):
+        base = "wedding"
+    else:
+        base = slugify(f"{names[0] or ''}-{names[1] or ''}")[:60].strip("-")
+    return f"{base}-{secrets.token_hex(5)}"
+
+
+async def publish(w: dict) -> dict:
+    await db.weddings.update_one({"id": w["id"], "slug": None}, {"$set": {"slug": new_slug(w)}})
+    return await db.weddings.find_one_and_update(
+        {"id": w["id"]}, {"$set": {"is_published": True, "updated_at": now_iso()}},
+        projection={"_id": 0}, return_document=ReturnDocument.AFTER,
+    )
 
 
 # ===========================================================================
 # AUTH ROUTES
 # ===========================================================================
+def check_new_password(value: str) -> str:
+    if len(value.encode("utf-8")) > MAX_PASSWORD_BYTES:
+        raise ValueError("Password is too long")
+    return value
+
+
 class RegisterBody(BaseModel):
-    name: str
+    name: str = Field(min_length=1, max_length=100)
     email: EmailStr
-    password: str = Field(min_length=6)
+    password: str = Field(min_length=8, max_length=72)
+
+    _password = field_validator("password")(check_new_password)
 
 
 class LoginBody(BaseModel):
     email: EmailStr
-    password: str
+    password: str = Field(max_length=1024)
 
 
 @api_router.post("/auth/register")
-async def register(body: RegisterBody, response: Response):
+async def register(body: RegisterBody, request: Request, response: Response):
+    await limiter.check(f"register:{client_ip(request)}", 20, HOUR)
     email = body.email.lower().strip()
     if await db.users.find_one({"email": email}):
         raise HTTPException(status_code=400, detail="Email already registered")
-    user_id = f"user_{uuid.uuid4().hex[:12]}"
     doc = {
-        "user_id": user_id,
+        "user_id": f"user_{uuid.uuid4().hex}",
         "email": email,
         "name": body.name.strip(),
-        "password_hash": hash_password(body.password),
+        "password_hash": await asyncio.to_thread(hash_password, body.password),
         "auth_provider": "email",
+        "email_verified": False,
+        "token_version": 0,
         "picture": None,
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": now_iso(),
     }
-    await db.users.insert_one(doc)
-    token = create_access_token(user_id, email)
+    try:
+        await db.users.insert_one(doc)
+    except DuplicateKeyError:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    token = create_access_token(doc)
     set_auth_cookie(response, token)
     return {"user": public_user(doc), "token": token}
 
 
+async def check_login_limits(request: Request, email: str):
+    ip = client_ip(request)
+    await limiter.check(f"login-ip:{ip}", 60, HOUR // 4)
+    await limiter.check(f"login:{ip}:{email}", 10, HOUR // 4)
+    await limiter.check(f"login-email:{email}", 100, HOUR)
+
+
 @api_router.post("/auth/login")
-async def login(body: LoginBody, response: Response):
+async def login(body: LoginBody, request: Request, response: Response):
     email = body.email.lower().strip()
+    await check_login_limits(request, email)
     user = await db.users.find_one({"email": email})
-    if not user or not user.get("password_hash") or not verify_password(body.password, user["password_hash"]):
+    password_hash = user.get("password_hash") if user else None
+    if not await asyncio.to_thread(verify_password, body.password, password_hash):
         raise HTTPException(status_code=401, detail="Invalid email or password")
-    token = create_access_token(user["user_id"], email)
+    token = create_access_token(user)
     set_auth_cookie(response, token)
     return {"user": public_user(user), "token": token}
 
 
-@api_router.post("/auth/google/session")
-async def google_session(request: Request, response: Response):
-    body = await request.json()
-    session_id = body.get("session_id")
-    if not session_id:
-        raise HTTPException(status_code=400, detail="session_id required")
-    try:
-        r = requests.get(EMERGENT_SESSION_URL, headers={"X-Session-ID": session_id}, timeout=30)
-        r.raise_for_status()
-        data = r.json()
-    except Exception as e:
-        logger.error(f"Emergent session fetch failed: {e}")
-        raise HTTPException(status_code=401, detail="Google authentication failed")
+class ForgotPasswordBody(BaseModel):
+    email: EmailStr
 
-    email = data["email"].lower()
-    existing = await db.users.find_one({"email": email})
-    if existing:
-        user_id = existing["user_id"]
-        await db.users.update_one({"user_id": user_id}, {"$set": {"name": data.get("name"), "picture": data.get("picture")}})
-        user_doc = await db.users.find_one({"user_id": user_id}, {"_id": 0})
-    else:
-        user_id = f"user_{uuid.uuid4().hex[:12]}"
-        user_doc = {
-            "user_id": user_id,
-            "email": email,
-            "name": data.get("name"),
-            "picture": data.get("picture"),
-            "auth_provider": "google",
-            "password_hash": None,
-            "created_at": datetime.now(timezone.utc).isoformat(),
-        }
-        await db.users.insert_one(dict(user_doc))
 
-    session_token = data["session_token"]
-    await db.user_sessions.update_one(
-        {"session_token": session_token},
-        {"$set": {
-            "user_id": user_id,
-            "session_token": session_token,
-            "expires_at": (datetime.now(timezone.utc) + timedelta(days=7)).isoformat(),
-            "created_at": datetime.now(timezone.utc).isoformat(),
-        }},
-        upsert=True,
+@api_router.post("/auth/forgot-password")
+async def forgot_password(body: ForgotPasswordBody, request: Request, background: BackgroundTasks):
+    if not (resend.api_key and PUBLIC_APP_URL):
+        raise HTTPException(status_code=503, detail="Password reset emails are not available yet")
+    email = body.email.lower().strip()
+    await limiter.check(f"forgot-ip:{client_ip(request)}", 20, HOUR)
+    if await limiter.allow(f"forgot:{email}", 3, HOUR):
+        user = await db.users.find_one({"email": email})
+        if user:
+            token = secrets.token_urlsafe(32)
+            await db.password_resets.insert_one({
+                "_id": hashlib.sha256(token.encode()).hexdigest(),
+                "user_id": user["user_id"],
+                "expires_at": datetime.now(timezone.utc) + timedelta(minutes=30),
+            })
+            # After "#" so the token never reaches server or proxy logs.
+            background.add_task(send_reset_email_safe, email, f"{PUBLIC_APP_URL}/reset-password#token={token}")
+    # Same answer either way, so this cannot be used to find out who has an account.
+    return {"ok": True}
+
+
+class ResetPasswordBody(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+    password: str = Field(min_length=8, max_length=72)
+
+    _password = field_validator("password")(check_new_password)
+
+
+@api_router.post("/auth/reset-password")
+async def reset_password(body: ResetPasswordBody, request: Request):
+    await limiter.check(f"reset:{client_ip(request)}", 20, HOUR)
+    reset = await db.password_resets.find_one_and_delete({
+        "_id": hashlib.sha256(body.token.encode()).hexdigest(),
+        "expires_at": {"$gt": datetime.now(timezone.utc)},
+    })
+    if not reset:
+        raise HTTPException(status_code=400, detail="This reset link has expired or was already used")
+    password_hash = await asyncio.to_thread(hash_password, body.password)
+    await db.users.update_one(
+        {"user_id": reset["user_id"]},
+        {"$set": {"password_hash": password_hash, "email_verified": True}, "$inc": {"token_version": 1}},
     )
-    set_auth_cookie(response, session_token, name="session_token")
-    return {"user": public_user(user_doc), "token": session_token}
+    await db.password_resets.delete_many({"user_id": reset["user_id"]})
+    return {"ok": True}
 
 
 @api_router.get("/auth/me")
@@ -347,45 +434,148 @@ async def auth_me(user: dict = Depends(get_current_user)):
 
 @api_router.post("/auth/logout")
 async def logout(request: Request, response: Response):
-    token = await get_token_from_request(request)
-    if token:
-        await db.user_sessions.delete_one({"session_token": token})
+    payload = decode_access_token(get_token_from_request(request) or "")
+    if payload:
+        await db.revoked_tokens.update_one(
+            {"_id": payload["jti"]},
+            {"$set": {"expires_at": datetime.fromtimestamp(payload["exp"], timezone.utc)}},
+            upsert=True,
+        )
     response.delete_cookie("access_token", path="/")
     response.delete_cookie("session_token", path="/")
+    return {"ok": True}
+
+
+class DeleteAccountBody(BaseModel):
+    confirm: str = Field(pattern="^DELETE$")
+    password: Optional[str] = Field(default=None, max_length=1024)
+
+
+@api_router.delete("/account")
+async def delete_account(body: DeleteAccountBody, request: Request, response: Response, user: dict = Depends(get_current_user)):
+    """Erase the account, its site, guest replies and uploads. Payment records stay for accounting."""
+    stored = await db.users.find_one({"user_id": user["user_id"]})
+    if stored and stored.get("password_hash"):
+        await check_login_limits(request, user["email"])
+        if not await asyncio.to_thread(verify_password, body.password or "", stored["password_hash"]):
+            raise HTTPException(status_code=403, detail="Password is incorrect")
+    async for w in db.weddings.find({"owner_id": user["user_id"]}, {"id": 1}):
+        await db.rsvps.delete_many({"wedding_id": w["id"]})
+    await db.weddings.delete_many({"owner_id": user["user_id"]})
+    await delete_files([f["_id"] async for f in db["fs.files"].find({"metadata.owner_id": user["user_id"]}, {"_id": 1})])
+    await db.password_resets.delete_many({"user_id": user["user_id"]})
+    await db.users.delete_one({"user_id": user["user_id"]})
+    response.delete_cookie("access_token", path="/")
     return {"ok": True}
 
 
 # ===========================================================================
 # FILE UPLOAD (GridFS)
 # ===========================================================================
+_image_slots = asyncio.Semaphore(2)  # photo processing is memory-hungry
+
+
+async def delete_files(ids) -> None:
+    for file_id in ids:
+        await db["fs.files"].delete_one({"_id": file_id})
+        await db["fs.chunks"].delete_many({"files_id": file_id})
+
+
+async def storage_used(user_id: str) -> int:
+    cursor = await db["fs.files"].aggregate([
+        {"$match": {"metadata.owner_id": user_id}},
+        {"$group": {"_id": None, "bytes": {"$sum": "$length"}}},
+    ])
+    rows = await cursor.to_list(1)
+    return rows[0]["bytes"] if rows else 0
+
+
+async def delete_abandoned_uploads(w: dict) -> None:
+    """Files uploaded over a day ago that were never saved into the site."""
+    in_use = file_ids(normalize_content(w.get("content")))
+    cutoff = datetime.now(timezone.utc) - timedelta(days=1)
+    old = db["fs.files"].find({"metadata.owner_id": w["owner_id"], "uploadDate": {"$lt": cutoff}}, {"_id": 1})
+    await delete_files([f["_id"] async for f in old if str(f["_id"]) not in in_use])
+
+
 @api_router.post("/upload")
 async def upload_file(file: UploadFile = File(...), user: dict = Depends(get_current_user)):
-    data = await file.read()
-    file_id = await fs_bucket.upload_from_stream(
-        file.filename or "file",
-        data,
-        metadata={"content_type": file.content_type or "application/octet-stream", "owner_id": user["user_id"]},
+    w = await get_owner_wedding(user)
+    if not w.get("is_paid"):
+        raise HTTPException(status_code=402, detail="Payment required before uploading files")
+    await limiter.check(f"upload:{user['user_id']}", 200, HOUR)
+    data = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="File is too large (maximum 25 MB)")
+    try:
+        async with _image_slots:
+            data, content_type = await asyncio.to_thread(prepare_upload, data)
+    except MediaError as e:
+        raise HTTPException(status_code=415, detail=str(e))
+    if await storage_used(user["user_id"]) + len(data) > UPLOAD_QUOTA_BYTES:
+        await delete_abandoned_uploads(w)
+        if await storage_used(user["user_id"]) + len(data) > UPLOAD_QUOTA_BYTES:
+            raise HTTPException(status_code=413, detail="Your 200 MB of storage is full. Remove some photos or videos first.")
+    file_id = uuid.uuid4().hex  # random: ObjectIds can be guessed from one another
+    await fs_bucket.upload_from_stream_with_id(
+        file_id, "upload", data,
+        metadata={"content_type": content_type, "owner_id": user["user_id"]},
     )
-    return {"url": f"/api/files/{str(file_id)}", "id": str(file_id)}
+    return {"url": f"/api/files/{file_id}", "id": file_id}
+
+
+def parse_range(header: Optional[str], size: int) -> Optional[tuple]:
+    """One "bytes=start-end" range, which Safari needs to play audio and video."""
+    match = re.fullmatch(r"bytes=(\d{0,15})-(\d{0,15})", header or "")
+    if not match or not any(match.groups()):
+        return None
+    first, last = match.groups()
+    if first:
+        start, end = int(first), min(int(last), size - 1) if last else size - 1
+    else:
+        start, end = max(0, size - int(last)), size - 1
+    if start >= size or start > end:
+        raise HTTPException(status_code=416, detail="Range not satisfiable", headers={"Content-Range": f"bytes */{size}"})
+    return start, end
 
 
 @api_router.get("/files/{file_id}")
-async def get_file(file_id: str):
-    try:
-        oid = ObjectId(file_id)
-    except Exception:
+async def get_file(file_id: str, request: Request):
+    if re.fullmatch(r"[0-9a-f]{32}", file_id):
+        key = file_id
+    elif ObjectId.is_valid(file_id):
+        key = ObjectId(file_id)  # uploaded by an earlier version
+    else:
         raise HTTPException(status_code=400, detail="Invalid file id")
-    try:
-        stream = await fs_bucket.open_download_stream(oid)
-    except Exception:
+    info = await db["fs.files"].find_one({"_id": key})
+    if not info:
         raise HTTPException(status_code=404, detail="File not found")
-    content_type = (stream.metadata or {}).get("content_type", "application/octet-stream")
-    data = await stream.read()
 
-    def iterator():
-        yield data
+    size = info["length"]
+    span = parse_range(request.headers.get("range"), size)
+    start, end = span or (0, size - 1)
+    chunk_size = info["chunkSize"]
 
-    return StreamingResponse(iterator(), media_type=content_type, headers={"Cache-Control": "public, max-age=86400"})
+    async def body():
+        chunks = db["fs.chunks"].find({
+            "files_id": key, "n": {"$gte": start // chunk_size, "$lte": end // chunk_size},
+        }).sort("n", 1).batch_size(4)
+        async for chunk in chunks:
+            offset = chunk["n"] * chunk_size
+            yield chunk["data"][max(0, start - offset):end + 1 - offset]
+
+    content_type = (info.get("metadata") or {}).get("content_type")
+    headers = {
+        "Accept-Ranges": "bytes",
+        "Cache-Control": "public, max-age=86400",
+        "Content-Length": str(max(0, end - start + 1)),
+    }
+    if content_type not in SERVABLE_TYPES:  # old uploads may be anything, even a web page
+        content_type = "application/octet-stream"
+        headers["Content-Disposition"] = "attachment"
+    if span:
+        headers["Content-Range"] = f"bytes {start}-{end}/{size}"
+    return StreamingResponse(body(), status_code=206 if span else 200, media_type=content_type, headers=headers)
 
 
 # ===========================================================================
@@ -398,20 +588,29 @@ async def my_wedding(user: dict = Depends(get_current_user)):
 
 
 class ContentUpdate(BaseModel):
-    section: str
+    section: str = Field(max_length=40)
     data: Any
 
 
 @api_router.put("/wedding/content")
 async def update_content(body: ContentUpdate, user: dict = Depends(get_current_user)):
+    await limiter.check(f"content:{user['user_id']}", 600, HOUR)
+    try:
+        data = clean_section(body.section, body.data)
+    except (ContentError, TypeError) as e:
+        raise HTTPException(status_code=422, detail=str(e))
     w = await get_owner_wedding(user)
-    content = w.get("content", default_content())
-    content[body.section] = body.data
-    await db.weddings.update_one(
+    # Only this section is written, so saving two sections at once loses neither.
+    updated = await db.weddings.find_one_and_update(
         {"id": w["id"]},
-        {"$set": {"content": content, "updated_at": datetime.now(timezone.utc).isoformat()}},
+        {"$set": {f"content.{body.section}": data, "updated_at": now_iso()}},
+        projection={"_id": 0}, return_document=ReturnDocument.AFTER,
     )
-    updated = await db.weddings.find_one({"id": w["id"]}, {"_id": 0})
+    removed = file_ids(normalize_content(w.get("content"))) - file_ids(normalize_content(updated["content"]))
+    if removed:
+        keys = [f if len(f) == 32 else ObjectId(f) for f in removed]
+        owned = db["fs.files"].find({"_id": {"$in": keys}, "metadata.owner_id": user["user_id"]}, {"_id": 1})
+        await delete_files([f["_id"] async for f in owned])
     return serialize_wedding(updated, include_private=True)
 
 
@@ -420,133 +619,212 @@ async def publish_wedding(user: dict = Depends(get_current_user)):
     w = await get_owner_wedding(user)
     if not w.get("is_paid"):
         raise HTTPException(status_code=402, detail="Payment required before publishing")
-    if not w.get("slug"):
-        c = w.get("content", {}).get("hero", {})
-        base = slugify(f"{c.get('bride_name','')}-{c.get('groom_name','')}")
-        slug = f"{base}-{uuid.uuid4().hex[:6]}"
-    else:
-        slug = w["slug"]
-    await db.weddings.update_one({"id": w["id"]}, {"$set": {"is_published": True, "slug": slug, "updated_at": datetime.now(timezone.utc).isoformat()}})
-    updated = await db.weddings.find_one({"id": w["id"]}, {"_id": 0})
-    return serialize_wedding(updated, include_private=True)
+    return serialize_wedding(await publish(w), include_private=True)
 
 
 # ===========================================================================
 # PAYMENT (Razorpay)
 # ===========================================================================
+async def mark_paid(order: dict, payment_id: str) -> dict:
+    """Unlock the wedding an order was created for. Safe to call more than once."""
+    paid_at = now_iso()
+    await db.payments.update_one(
+        {"_id": order["_id"], "status": {"$ne": "paid"}},
+        {"$set": {"status": "paid", "payment_id": payment_id, "paid_at": paid_at}},
+    )
+    w = await db.weddings.find_one_and_update(
+        {"id": order["wedding_id"], "is_paid": {"$ne": True}},
+        {"$set": {
+            "is_paid": True,
+            "payment": {
+                "order_id": order["_id"], "payment_id": payment_id, "status": "paid",
+                "amount": order["amount"] // 100, "paid_at": paid_at,
+            },
+        }},
+        projection={"_id": 0}, return_document=ReturnDocument.AFTER,
+    )
+    if w:
+        return await publish(w)
+    w = await db.weddings.find_one({"id": order["wedding_id"]}, {"_id": 0})
+    if not w:
+        logger.error("Payment received for order %s but its wedding no longer exists", order["_id"])
+    elif w.get("payment", {}).get("order_id") != order["_id"]:
+        logger.error("Order %s was paid for a wedding that was already paid; refund may be due", order["_id"])
+    elif not w.get("slug"):  # an earlier attempt stopped halfway
+        return await publish(w)
+    return w
+
+
+async def razorpay_call(func, *args):
+    try:
+        return await asyncio.to_thread(func, *args, timeout=15)
+    except Exception as e:
+        logger.error("Razorpay request failed: %s", type(e).__name__)
+        raise HTTPException(status_code=502, detail="The payment service is not responding. Please try again.")
+
+
 @api_router.post("/payments/create-order")
 async def create_order(user: dict = Depends(get_current_user)):
+    await limiter.check(f"order:{user['user_id']}", 20, HOUR)
     w = await get_owner_wedding(user)
     if w.get("is_paid"):
         return {"already_paid": True}
     amount = WEDDING_PRICE_INR * 100  # paise
-    order = razor_client.order.create({
-        "amount": amount,
-        "currency": "INR",
-        "payment_capture": 1,
-        "receipt": f"wed_{w['id'][:20]}",
-        "notes": {"wedding_id": w["id"], "owner_id": user["user_id"]},
-    })
-    await db.weddings.update_one({"id": w["id"]}, {"$set": {"payment.order_id": order["id"], "payment.status": "created"}})
+
+    # Reuse an open order, so a retry cannot charge twice. If it was in fact paid
+    # (say the browser closed too early), unlock the site instead.
+    existing = await db.payments.find_one(
+        {"wedding_id": w["id"], "status": "created", "amount": amount, "key_id": RAZORPAY_KEY_ID},
+        sort=[("created_at", -1)],
+    )
+    order_id = None
+    if existing:
+        remote = await razorpay_call(razor_client.order.fetch, existing["_id"])
+        if remote.get("status") == "paid":
+            await mark_paid(existing, "")
+            return {"already_paid": True}
+        order_id = existing["_id"]
+    if not order_id:
+        order = await razorpay_call(razor_client.order.create, {
+            "amount": amount,
+            "currency": "INR",
+            "payment_capture": 1,
+            "receipt": f"wed_{w['id'][:20]}",
+            "notes": {"wedding_id": w["id"], "owner_id": user["user_id"]},
+        })
+        order_id = order["id"]
+        await db.payments.insert_one({
+            "_id": order_id, "wedding_id": w["id"], "owner_id": user["user_id"], "amount": amount,
+            "currency": "INR", "key_id": RAZORPAY_KEY_ID, "status": "created", "created_at": now_iso(),
+        })
     return {
-        "order_id": order["id"],
+        "order_id": order_id,
         "amount": amount,
         "currency": "INR",
-        "key_id": os.environ['RAZORPAY_KEY_ID'],
+        "key_id": RAZORPAY_KEY_ID,
         "name": user.get("name"),
         "email": user.get("email"),
     }
 
 
 class VerifyBody(BaseModel):
-    razorpay_order_id: str
-    razorpay_payment_id: str
-    razorpay_signature: str
+    razorpay_order_id: str = Field(max_length=100)
+    razorpay_payment_id: str = Field(max_length=100)
+    razorpay_signature: str = Field(max_length=200)
+
+
+def signature_ok(secret: str, message: bytes, signature: str) -> bool:
+    expected = hmac.new(secret.encode(), message, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected.encode(), signature.encode())
 
 
 @api_router.post("/payments/verify")
 async def verify_payment(body: VerifyBody, user: dict = Depends(get_current_user)):
-    w = await get_owner_wedding(user)
-    expected = hmac.new(
-        os.environ['RAZORPAY_KEY_SECRET'].encode(),
-        f"{body.razorpay_order_id}|{body.razorpay_payment_id}".encode(),
-        hashlib.sha256,
-    ).hexdigest()
-    if not hmac.compare_digest(expected, body.razorpay_signature):
+    message = f"{body.razorpay_order_id}|{body.razorpay_payment_id}".encode()
+    # The signature proves the order was paid; the lookup proves it is this user's order.
+    order = await db.payments.find_one({"_id": body.razorpay_order_id, "owner_id": user["user_id"]})
+    if not signature_ok(RAZORPAY_KEY_SECRET, message, body.razorpay_signature) or not order:
         raise HTTPException(status_code=400, detail="Payment verification failed")
+    w = await mark_paid(order, body.razorpay_payment_id)
+    if not w:
+        raise HTTPException(status_code=404, detail="Wedding not found")
+    return {"success": True, "slug": w["slug"], "wedding": serialize_wedding(w, include_private=True)}
 
-    # Generate slug + publish on successful payment
-    c = w.get("content", {}).get("hero", {})
-    names = f"{c.get('bride_name', '')}-{c.get('groom_name', '')}"
-    slug = w.get("slug") or f"{slugify(names)}-{uuid.uuid4().hex[:6]}"
-    await db.weddings.update_one(
-        {"id": w["id"]},
-        {"$set": {
-            "is_paid": True,
-            "is_published": True,
-            "slug": slug,
-            "payment.payment_id": body.razorpay_payment_id,
-            "payment.order_id": body.razorpay_order_id,
-            "payment.status": "paid",
-            "payment.amount": WEDDING_PRICE_INR,
-            "payment.paid_at": datetime.now(timezone.utc).isoformat(),
-            "updated_at": datetime.now(timezone.utc).isoformat(),
-        }},
-    )
-    updated = await db.weddings.find_one({"id": w["id"]}, {"_id": 0})
-    return {"success": True, "slug": slug, "wedding": serialize_wedding(updated, include_private=True)}
+
+@api_router.post("/payments/webhook")
+async def razorpay_webhook(request: Request):
+    """Razorpay calls this itself, so a payment counts even if the browser closed."""
+    if not RAZORPAY_WEBHOOK_SECRET:
+        raise HTTPException(status_code=404, detail="Not found")
+    raw = await request.body()
+    if not signature_ok(RAZORPAY_WEBHOOK_SECRET, raw, request.headers.get("x-razorpay-signature", "")):
+        raise HTTPException(status_code=400, detail="Invalid signature")
+    try:
+        event = json.loads(raw)
+        if event["event"] not in ("payment.captured", "order.paid"):
+            return {"ok": True}
+        payment = event["payload"]["payment"]["entity"]
+        order_id, payment_id, amount = payment["order_id"], payment["id"], payment["amount"]
+    except (ValueError, KeyError, TypeError):
+        raise HTTPException(status_code=400, detail="Unexpected payload")
+    order = await db.payments.find_one({"_id": str(order_id)})
+    if order and amount >= order["amount"]:
+        await mark_paid(order, str(payment_id))
+    elif order:
+        logger.error("Webhook amount does not match order %s", order["_id"])
+    return {"ok": True}
 
 
 # ===========================================================================
 # PUBLIC WEDDING SITE
 # ===========================================================================
-@api_router.get("/public/wedding/{slug}")
-async def public_wedding(slug: str):
+async def find_public_wedding(slug: str) -> dict:
     w = await db.weddings.find_one({"slug": slug, "is_published": True, "is_paid": True}, {"_id": 0})
     if not w:
         raise HTTPException(status_code=404, detail="Wedding website not found")
-    await db.weddings.update_one({"id": w["id"]}, {"$inc": {"visitor_count": 1}})
-    return {"slug": w["slug"], "content": w.get("content", default_content())}
+    return w
+
+
+@api_router.get("/public/wedding/{slug}")
+async def public_wedding(slug: str, request: Request):
+    ip = client_ip(request)
+    await limiter.check(f"view:{ip}", 300, 300)
+    w = await find_public_wedding(slug)
+    # Count each visitor once an hour, so refreshing does not inflate the number.
+    if await limiter.allow(f"visit:{w['id']}:{ip}", 1, HOUR):
+        await db.weddings.update_one({"id": w["id"]}, {"$inc": {"visitor_count": 1}})
+    content = normalize_content(w.get("content"))
+    content.pop("notifications")
+    return {"slug": w["slug"], "content": content}
 
 
 # ===========================================================================
 # RSVP
 # ===========================================================================
 class RsvpBody(BaseModel):
-    name: str
-    phone: str
+    name: str = Field(min_length=1, max_length=100)
+    phone: str = Field(pattern=r"^[0-9+()\-. ]{3,25}$")
     attending: bool
-    guests: int = 1
+    guests: int = Field(default=1, ge=0, le=20)
+
+    @field_validator("name")
+    @classmethod
+    def clean_name(cls, value: str) -> str:
+        value = " ".join(value.split())
+        if not value:
+            raise ValueError("Please enter your name")
+        return value
 
 
 @api_router.post("/public/wedding/{slug}/rsvp")
-async def submit_rsvp(slug: str, body: RsvpBody):
-    w = await db.weddings.find_one({"slug": slug, "is_published": True}, {"_id": 0})
-    if not w:
-        raise HTTPException(status_code=404, detail="Wedding website not found")
+async def submit_rsvp(slug: str, body: RsvpBody, request: Request, background: BackgroundTasks):
+    # Generous, because a whole family may share one connection.
+    await limiter.check(f"rsvp:{client_ip(request)}", 30, HOUR)
+    w = await find_public_wedding(slug)
+    if await db.rsvps.count_documents({"wedding_id": w["id"]}, limit=MAX_RSVPS_PER_WEDDING) >= MAX_RSVPS_PER_WEDDING:
+        raise HTTPException(status_code=409, detail="This wedding is no longer accepting RSVPs online")
     doc = {
         "id": str(uuid.uuid4()),
         "wedding_id": w["id"],
-        "name": body.name.strip(),
+        "name": body.name,
         "phone": body.phone.strip(),
         "attending": body.attending,
         "guests": max(1, body.guests) if body.attending else 0,
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": now_iso(),
     }
     await db.rsvps.insert_one(dict(doc))
 
-    # Notify owner by email (non-blocking, best-effort)
+    # The RSVP is saved; a problem with the email must not make the guest see an error.
     try:
-        content = w.get("content", {})
-        notif = content.get("notifications", {}) or {}
-        if notif.get("email_enabled", True) and resend.api_key:
-            owner = await db.users.find_one({"user_id": w["owner_id"]}, {"_id": 0})
-            if owner and owner.get("email"):
-                hero = content.get("hero", {})
-                couple = f"{hero.get('bride_name', '')} & {hero.get('groom_name', '')}".strip(" &") or "Your Wedding"
-                asyncio.create_task(asyncio.to_thread(send_rsvp_email_safe, owner["email"], couple, doc))
-    except Exception as e:
-        logger.error(f"RSVP email notify failed: {e}")
+        content = normalize_content(w.get("content"))
+        if content["notifications"].get("email_enabled", True) and resend.api_key:
+            owner = await db.users.find_one({"user_id": w["owner_id"]}, {"email": 1})
+            if owner and owner.get("email") and await limiter.allow(f"rsvp-mail:{w['id']}", 30, HOUR):
+                hero = content["hero"]
+                couple = f"{hero.get('bride_name') or ''} & {hero.get('groom_name') or ''}".strip(" &") or "Your Wedding"
+                background.add_task(send_rsvp_email_safe, owner["email"], couple, doc)
+    except Exception:
+        logger.exception("RSVP email could not be queued")
 
     return {"success": True, "id": doc["id"]}
 
@@ -554,23 +832,34 @@ async def submit_rsvp(slug: str, body: RsvpBody):
 @api_router.get("/wedding/rsvps")
 async def list_rsvps(user: dict = Depends(get_current_user)):
     w = await get_owner_wedding(user)
-    rsvps = await db.rsvps.find({"wedding_id": w["id"]}, {"_id": 0}).sort("created_at", -1).to_list(2000)
-    return rsvps
+    return await db.rsvps.find({"wedding_id": w["id"]}, {"_id": 0}).sort("created_at", -1).to_list(MAX_RSVPS_PER_WEDDING)
+
+
+@api_router.delete("/wedding/rsvps/{rsvp_id}")
+async def delete_rsvp(rsvp_id: str, user: dict = Depends(get_current_user)):
+    w = await get_owner_wedding(user)
+    result = await db.rsvps.delete_one({"id": rsvp_id, "wedding_id": w["id"]})
+    if not result.deleted_count:
+        raise HTTPException(status_code=404, detail="RSVP not found")
+    return {"ok": True}
 
 
 @api_router.get("/wedding/stats")
 async def wedding_stats(user: dict = Depends(get_current_user)):
     w = await get_owner_wedding(user)
-    rsvps = await db.rsvps.find({"wedding_id": w["id"]}, {"_id": 0}).to_list(5000)
-    total_rsvps = len(rsvps)
-    confirmed_guests = sum(r.get("guests", 0) for r in rsvps if r.get("attending"))
-    attending_count = sum(1 for r in rsvps if r.get("attending"))
+    cursor = await db.rsvps.aggregate([
+        {"$match": {"wedding_id": w["id"]}},
+        {"$group": {"_id": "$attending", "count": {"$sum": 1}, "guests": {"$sum": "$guests"}}},
+    ])
+    rows = await cursor.to_list(10)
+    yes = next((r for r in rows if r["_id"]), {"count": 0, "guests": 0})
+    total = sum(r["count"] for r in rows)
     return {
         "visitors": w.get("visitor_count", 0),
-        "total_rsvps": total_rsvps,
-        "confirmed_guests": confirmed_guests,
-        "attending_count": attending_count,
-        "declined_count": total_rsvps - attending_count,
+        "total_rsvps": total,
+        "confirmed_guests": yes["guests"],
+        "attending_count": yes["count"],
+        "declined_count": total - yes["count"],
     }
 
 
@@ -579,43 +868,142 @@ async def root():
     return {"message": "ForeverBegins API", "price": WEDDING_PRICE_INR}
 
 
-# ---------------------------------------------------------------------------
+@api_router.get("/health")
+async def health():
+    try:
+        await asyncio.wait_for(db.command("ping"), timeout=5)
+    except Exception:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+    return {"status": "ok"}
+
+
+@api_router.get("/my-ip")
+async def my_ip(request: Request):
+    """The address rate limits apply to. Used once after deploying to check TRUSTED_PROXY_HOPS."""
+    return {"ip": client_ip(request)}
+
+
+@api_router.api_route("/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"], include_in_schema=False)
+async def unknown_api_route(path: str):
+    raise HTTPException(status_code=404, detail="Not found")
+
+
 app.include_router(api_router)
-app.add_middleware(
-    CORSMiddleware,
-    allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+
+# ---------------------------------------------------------------------------
+# Built frontend. Serving it from the same address as the API keeps login
+# cookies first-party. Skipped when the folder is absent (local development).
+# ---------------------------------------------------------------------------
+FRONTEND_DIR = Path(os.environ.get('FRONTEND_DIR', ROOT_DIR / 'static')).resolve()
+if (FRONTEND_DIR / 'index.html').is_file():
+    class ImmutableFiles(StaticFiles):
+        def file_response(self, *args, **kwargs):
+            response = super().file_response(*args, **kwargs)
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+            return response
+
+    app.mount("/static", GZipMiddleware(ImmutableFiles(directory=FRONTEND_DIR / 'static')))
+
+    @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
+    async def frontend(path: str):
+        target = (FRONTEND_DIR / path).resolve()
+        if path and target.is_relative_to(FRONTEND_DIR) and target.is_file():
+            return FileResponse(target)
+        return FileResponse(FRONTEND_DIR / 'index.html', headers={"Cache-Control": "no-cache"})
 
 
-@app.on_event("startup")
-async def startup():
+# The last one added runs first.
+app.add_middleware(BodyLimitMiddleware)
+app.add_middleware(CsrfMiddleware, allowed_origins=[PUBLIC_APP_URL, *CORS_ORIGINS])
+if CORS_ORIGINS:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_credentials=True,
+        allow_origins=CORS_ORIGINS,
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+app.add_middleware(SecurityHeadersMiddleware)
+
+
+# ---------------------------------------------------------------------------
+# Startup
+# ---------------------------------------------------------------------------
+async def archive_duplicate_weddings():
+    """Earlier versions could create several weddings per user. Keep the one in use."""
+    groups = await db.weddings.aggregate([
+        {"$group": {"_id": "$owner_id", "n": {"$sum": 1}}}, {"$match": {"n": {"$gt": 1}}},
+    ])
+    async for group in groups:
+        docs = await db.weddings.find({"owner_id": group["_id"]}).sort([("is_paid", -1), ("updated_at", -1)]).to_list(100)
+        for extra in docs[1:]:
+            if extra.get("is_paid"):
+                logger.error("User %s has two paid weddings; resolve this by hand", group["_id"])
+                continue
+            await db.weddings_archive.replace_one({"_id": extra["_id"]}, extra, upsert=True)
+            await db.weddings.delete_one({"_id": extra["_id"]})
+
+
+async def import_open_orders():
+    """Orders created before the payments collection existed."""
+    async for w in db.weddings.find({"payment.order_id": {"$exists": True}}, {"id": 1, "owner_id": 1, "payment": 1}):
+        p = w["payment"]
+        await db.payments.update_one({"_id": p["order_id"]}, {"$setOnInsert": {
+            "wedding_id": w["id"], "owner_id": w["owner_id"], "amount": int(p.get("amount", WEDDING_PRICE_INR)) * 100,
+            "currency": "INR", "status": p.get("status", "created"), "payment_id": p.get("payment_id"),
+            "created_at": p.get("paid_at") or now_iso(),
+        }}, upsert=True)
+
+
+async def prepare_database():
     await db.users.create_index("email", unique=True)
     await db.users.create_index("user_id", unique=True)
-    await db.weddings.create_index("slug")
-    await db.weddings.create_index("owner_id")
-    await db.user_sessions.create_index("session_token")
-    # Seed admin
-    admin_email = os.environ.get("ADMIN_EMAIL", "admin@ForeverBegins.com").lower()
-    admin_password = os.environ["ADMIN_PASSWORD"]
-    existing = await db.users.find_one({"email": admin_email})
+    await archive_duplicate_weddings()
+    try:
+        await db.weddings.create_index("owner_id", unique=True, name="owner_unique")
+        await db.weddings.create_index("slug", unique=True, name="slug_unique", partialFilterExpression={"slug": {"$type": "string"}})
+    except (DuplicateKeyError, OperationFailure) as e:
+        logger.error("Could not add unique wedding indexes: %s", e)
+    await db.weddings.create_index("id")
+    await db.rsvps.create_index([("wedding_id", 1), ("created_at", -1)])
+    await db.payments.create_index("wedding_id")
+    await db["fs.files"].create_index("metadata.owner_id")
+    await db["fs.chunks"].create_index([("files_id", 1), ("n", 1)], unique=True)
+    for name in ("rate_limits", "revoked_tokens", "password_resets"):
+        await db[name].create_index("expires_at", expireAfterSeconds=0)
+    await import_open_orders()
+    await seed_admin()
+    if RAZORPAY_KEY_ID.startswith("rzp_test_"):
+        logger.warning("Razorpay is in TEST mode: anyone can unlock a site with a test card")
+    if not RAZORPAY_WEBHOOK_SECRET:
+        logger.warning("RAZORPAY_WEBHOOK_SECRET is not set: payments are missed if the browser closes early")
+
+
+async def seed_admin():
+    """Demo owner account. It has no special powers over other accounts."""
+    email = os.environ.get("ADMIN_EMAIL", "admin@ForeverBegins.com").lower()
+    password = os.environ["ADMIN_PASSWORD"]
+    if len(password) < 12:
+        raise RuntimeError("ADMIN_PASSWORD must be at least 12 characters")
+    existing = await db.users.find_one({"email": email})
     if not existing:
-        await db.users.insert_one({
-            "user_id": f"user_{uuid.uuid4().hex[:12]}",
-            "email": admin_email,
-            "name": "Demo Owner",
-            "password_hash": hash_password(admin_password),
-            "auth_provider": "email",
-            "picture": None,
-            "created_at": datetime.now(timezone.utc).isoformat(),
-        })
-        logger.info("Seeded admin user")
-    elif not verify_password(admin_password, existing.get("password_hash", "")):
-        await db.users.update_one({"email": admin_email}, {"$set": {"password_hash": hash_password(admin_password)}})
-
-
-@app.on_event("shutdown")
-async def shutdown():
-    client.close()
+        try:
+            await db.users.insert_one({
+                "user_id": f"user_{uuid.uuid4().hex}",
+                "email": email,
+                "name": "Demo Owner",
+                "password_hash": hash_password(password),
+                "auth_provider": "email",
+                "email_verified": True,
+                "token_version": 0,
+                "picture": None,
+                "created_at": now_iso(),
+            })
+            logger.info("Seeded admin user")
+        except DuplicateKeyError:  # another worker did it
+            pass
+    elif not verify_password(password, existing.get("password_hash")):
+        await db.users.update_one(
+            {"email": email},
+            {"$set": {"password_hash": hash_password(password), "email_verified": True}, "$inc": {"token_version": 1}},
+        )

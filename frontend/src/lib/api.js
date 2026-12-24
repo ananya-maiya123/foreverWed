@@ -1,6 +1,7 @@
 import axios from "axios";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+// Empty means "same address as this page", which is how production runs.
+const BACKEND_URL = (process.env.REACT_APP_BACKEND_URL || "").replace(/\/$/, "");
 export const API_BASE = `${BACKEND_URL}/api`;
 
 export const api = axios.create({
@@ -8,24 +9,14 @@ export const api = axios.create({
   withCredentials: true,
 });
 
-// Attach bearer token (fallback to cookies) for reliability across environments
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("fw_token");
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
-});
-
-export function setToken(token) {
-  if (token) localStorage.setItem("fw_token", token);
-  else localStorage.removeItem("fw_token");
-}
+// The login lives in an HttpOnly cookie that scripts cannot read. Earlier versions
+// also kept a copy in localStorage, so clear any that is left behind.
+localStorage.removeItem("fw_token");
 
 export async function uploadFile(file) {
   const fd = new FormData();
   fd.append("file", file);
-  const { data } = await api.post("/upload", fd, {
-    headers: { "Content-Type": "multipart/form-data" },
-  });
+  const { data } = await api.post("/upload", fd);
   return `${BACKEND_URL}${data.url}`;
 }
 

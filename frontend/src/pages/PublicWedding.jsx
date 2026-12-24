@@ -7,7 +7,6 @@ import { api, formatApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import Countdown from "@/components/Countdown";
 import MusicPlayer from "@/components/MusicPlayer";
 import { getThemeVars } from "@/lib/themes";
@@ -279,12 +278,12 @@ export default function PublicWedding() {
             <form onSubmit={submitRsvp} className="bg-white border border-wed-line rounded-2xl p-8 space-y-5">
               <div>
                 <Label className="text-xs uppercase tracking-wider text-wed-muted">Full Name</Label>
-                <Input data-testid="rsvp-name-input" required value={rsvp.name} onChange={(e) => setRsvp({ ...rsvp, name: e.target.value })}
+                <Input data-testid="rsvp-name-input" required maxLength={100} autoComplete="name" value={rsvp.name} onChange={(e) => setRsvp({ ...rsvp, name: e.target.value })}
                   className="mt-2 bg-transparent border-0 border-b border-wed-line rounded-none px-0 focus-visible:ring-0 focus-visible:border-wed-accent" />
               </div>
               <div>
                 <Label className="text-xs uppercase tracking-wider text-wed-muted">Phone Number</Label>
-                <Input data-testid="rsvp-phone-input" required value={rsvp.phone} onChange={(e) => setRsvp({ ...rsvp, phone: e.target.value })}
+                <Input data-testid="rsvp-phone-input" required type="tel" autoComplete="tel" pattern="[0-9+\(\)\-\. ]{3,25}" title="Digits, spaces and + only" value={rsvp.phone} onChange={(e) => setRsvp({ ...rsvp, phone: e.target.value })}
                   className="mt-2 bg-transparent border-0 border-b border-wed-line rounded-none px-0 focus-visible:ring-0 focus-visible:border-wed-accent" />
               </div>
               <div>
@@ -301,7 +300,7 @@ export default function PublicWedding() {
               {rsvp.attending === "yes" && (
                 <div>
                   <Label className="text-xs uppercase tracking-wider text-wed-muted">Number of Guests</Label>
-                  <Input data-testid="rsvp-guests-input" type="number" min="1" value={rsvp.guests} onChange={(e) => setRsvp({ ...rsvp, guests: e.target.value })}
+                  <Input data-testid="rsvp-guests-input" type="number" min="1" max="20" value={rsvp.guests} onChange={(e) => setRsvp({ ...rsvp, guests: e.target.value })}
                     className="mt-2 bg-transparent border-0 border-b border-wed-line rounded-none px-0 focus-visible:ring-0 focus-visible:border-wed-accent" />
                 </div>
               )}

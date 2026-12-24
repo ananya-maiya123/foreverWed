@@ -1,0 +1,9 @@
+**/.env
+**/.env.*
+**/node_modules
+**/build
+**/__pycache__
+.git
+backend/tests
+test_reports
+memory

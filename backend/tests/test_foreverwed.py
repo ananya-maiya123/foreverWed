@@ -4,10 +4,10 @@ import uuid
 import pytest
 import requests
 
-BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://vows-platform-1.preview.emergentagent.com").rstrip("/")
+BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")  # set by conftest.py
 API = f"{BASE_URL}/api"
 
-ADMIN_EMAIL = "admin@ForeverBegins.com"
+ADMIN_EMAIL = "admin@foreverbegins.com"
 ADMIN_PASSWORD = os.environ["ADMIN_PASSWORD"]
 
 
@@ -133,9 +133,13 @@ class TestWeddingContent:
 
 # ---------- File upload ----------
 class TestUpload:
-    def test_upload_and_serve(self, admin_token):
-        # Upload (multipart, not JSON)
-        files = {"file": ("test.txt", b"hello-ForeverBegins", "text/plain")}
+    def test_upload_and_serve(self, admin_token, database):
+        # Uploads are for paid sites, so mark this one paid while testing
+        user = database.users.find_one({"email": ADMIN_EMAIL})
+        requests.get(f"{API}/wedding", headers={"Authorization": f"Bearer {admin_token}"})
+        database.weddings.update_one({"owner_id": user["user_id"]}, {"$set": {"is_paid": True}})
+        gif = b"GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;"
+        files = {"file": ("test.gif", gif, "image/gif")}
         headers = {"Authorization": f"Bearer {admin_token}"}
         r = requests.post(f"{API}/upload", files=files, headers=headers)
         assert r.status_code == 200, r.text
@@ -146,7 +150,8 @@ class TestUpload:
         # Fetch the file
         r2 = requests.get(f"{BASE_URL}{data['url']}")
         assert r2.status_code == 200
-        assert r2.content == b"hello-ForeverBegins"
+        assert r2.content == gif
+        database.weddings.update_one({"owner_id": user["user_id"]}, {"$set": {"is_paid": False}})
 
     def test_upload_requires_auth(self):
         files = {"file": ("x.txt", b"x", "text/plain")}
