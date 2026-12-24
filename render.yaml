@@ -19,4 +19,4 @@ services:
       - { key: RESEND_API_KEY, sync: false }
       - { key: SENDER_EMAIL, sync: false }
       - { key: PUBLIC_APP_URL, sync: false }
-      - { key: TRUSTED_PROXY_HOPS, value: "1" }
+      - { key: TRUSTED_PROXY_HOPS, value: "2" }
