@@ -3,9 +3,11 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
   ChevronLeft, ChevronRight, LogOut, Plus, Trash2, Upload, Copy, ExternalLink, Eye, Users, Heart,
-  CheckCircle2, Loader2, Sparkles, ImagePlus, Music as MusicIcon,
+  CheckCircle2, Download, Loader2, Sparkles, ImagePlus, Music as MusicIcon,
 } from "lucide-react";
-import { api, uploadFile, formatApiError } from "@/lib/api";
+import { api, API_BASE, uploadFile, formatApiError } from "@/lib/api";
+import { PLANS } from "@/lib/plans";
+import PlanPicker from "@/components/PlanPicker";
 import { useAuth } from "@/context/AuthContext";
 import { THEMES } from "@/lib/themes";
 import DeleteAccount from "@/components/DeleteAccount";
@@ -15,9 +17,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 
-const PRICE = "₹1499";
 const SAMPLE_NAMES = ["Aanya", "Vihaan"]; // what a new draft starts with
 
+const planInfo = ({ plan, offers, offline_at, is_live }) => ({ plan, offers, offline_at, is_live });
 const filled = (...values) => values.some((v) => typeof v === "string" && v.trim());
 const isSample = (hero) => hero.bride_name === SAMPLE_NAMES[0] && hero.groom_name === SAMPLE_NAMES[1];
 
@@ -236,6 +238,7 @@ export default function Dashboard() {
   const [tab, setTab] = useState("content");
   const [saving, setSaving] = useState(false);
   const [paying, setPaying] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [unsaved, setUnsaved] = useState([]);
 
@@ -303,7 +306,7 @@ export default function Dashboard() {
     try {
       const { data } = await putSection(section);
       // Take only this section from the reply, so unsaved edits elsewhere are kept.
-      setWedding((w) => ({ ...w, content: { ...w.content, [section]: data.content[section] } }));
+      setWedding((w) => ({ ...w, ...planInfo(data), content: { ...w.content, [section]: data.content[section] } }));
       toast.success("Saved");
     } catch (err) {
       toast.error(formatApiError(err.response?.data?.detail));
@@ -322,7 +325,8 @@ export default function Dashboard() {
       document.body.appendChild(s);
     });
 
-  const payNow = async () => {
+  // Save first, so the plan choices are checked against what is really there.
+  const openPlans = async () => {
     const { bride_name: bride, groom_name: groom } = wedding.content.hero;
     if (!bride?.trim() || !groom?.trim() || isSample(wedding.content.hero)) {
       setTab("content");
@@ -330,12 +334,47 @@ export default function Dashboard() {
       toast.error("Add both names first. They become part of your link.");
       return;
     }
+    if (!wedding.is_paid && !wedding.plan && !wedding.content.hero.wedding_date) {
+      setTab("content");
+      setActive("hero");
+      toast.error("Add your wedding date first. It decides how long your invitation stays online.");
+      return;
+    }
     setPaying(true);
     try {
       await saveAll();
+      const { data } = await api.get("/wedding");
+      setWedding(data);
+      setChoosing(true);
+    } catch (err) {
+      setTab("content");
+      toast.error(formatApiError(err.response?.data?.detail));
+    } finally {
+      setPaying(false);
+    }
+  };
+
+  const choosePlan = async (plan) => {
+    setChoosing(false); // an open dialog would block the payment window
+    if (plan !== "free") return payFor(plan);
+    setPaying(true);
+    try {
+      const { data } = await api.post("/wedding/publish", { plan });
+      setWedding(data);
+      toast.success("Your invitation is live 🎉");
+    } catch (err) {
+      toast.error(formatApiError(err.response?.data?.detail));
+    } finally {
+      setPaying(false);
+    }
+  };
+
+  const payFor = async (plan) => {
+    setPaying(true);
+    try {
       const ok = await loadRazorpayScript();
       if (!ok) { toast.error("Failed to load payment gateway"); setPaying(false); return; }
-      const { data: order } = await api.post("/payments/create-order");
+      const { data: order } = await api.post("/payments/create-order", { plan });
       if (order.already_paid) { // an earlier payment went through
         await load();
         setPaying(false);
@@ -346,7 +385,7 @@ export default function Dashboard() {
         amount: order.amount,
         currency: order.currency,
         name: "ForeverBegins",
-        description: "Wedding Website — Publish",
+        description: `Wedding website: ${order.plan}`,
         order_id: order.order_id,
         prefill: { name: order.name, email: order.email },
         theme: { color: "#C27A7E" },
@@ -358,6 +397,7 @@ export default function Dashboard() {
               razorpay_signature: resp.razorpay_signature,
             });
             setWedding(data.wedding);
+            load(); // replies that were waiting can now be shown
             toast.success("Payment successful! Your website is live 🎉");
           } catch (err) {
             toast.error(formatApiError(err.response?.data?.detail) || "Verification failed");
@@ -388,6 +428,10 @@ export default function Dashboard() {
 
   const publicUrl = wedding.slug ? `${window.location.origin}/w/${wedding.slug}` : "";
   const sectionCfg = SECTIONS.find((s) => s.key === active);
+  const planName = PLANS.find((p) => p.key === wedding.plan)?.name;
+  const onlineUntil = wedding.offline_at && new Date(new Date(wedding.offline_at) - 24 * 3600 * 1000)
+    .toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const waiting = stats?.waiting_rsvps || 0;
   const isDone = (s) => !!s.done?.(wedding.content) && !unsaved.includes(s.key);
   const ready = ESSENTIALS.filter(isDone).length;
 
@@ -410,7 +454,7 @@ export default function Dashboard() {
         {/* On a phone, an open section has the screen to itself */}
         <div className={formOpen && tab === "content" ? "hidden lg:block" : ""}>
         {/* Stats */}
-        {wedding.is_paid && <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {wedding.plan && <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {[
             { icon: Eye, label: "Website Visitors", value: stats?.visitors ?? 0, tid: "stat-visitors" },
             { icon: Users, label: "Total RSVPs", value: stats?.total_rsvps ?? 0, tid: "stat-rsvps" },
@@ -426,14 +470,25 @@ export default function Dashboard() {
           ))}
         </div>}
 
-        {wedding.is_paid ? (
+        {wedding.plan ? (
         <div className="mt-6">
           <div data-testid="published-banner" className="bg-wed-ink text-white rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2 text-wed-gold text-xs uppercase tracking-[0.25em]"><Sparkles className="h-4 w-4" /> Your website is live</div>
+              <div className="flex items-center gap-2 text-wed-gold text-xs uppercase tracking-[0.25em]"><Sparkles className="h-4 w-4" /> {wedding.is_live ? "Your website is live" : "Your website is offline"}</div>
               <div className="mt-2 font-display text-2xl break-all">{publicUrl}</div>
+              <p data-testid="plan-status" className="mt-1 text-sm text-white/75">
+                {planName} plan. {wedding.is_live
+                  ? onlineUntil && `Online until ${onlineUntil}.`
+                  : wedding.offers.some((o) => !o.problems.length) ? "Your event has passed. Upgrade to bring it back, or correct the date." : "Your event has passed. If the date is wrong, correct it in Names & Date."}
+              </p>
             </div>
-            <div className="flex gap-3">
+            <div className="flex flex-wrap gap-3 shrink-0">
+              {wedding.offers.length > 0 && (
+                <Button data-testid="upgrade-btn" onClick={openPlans} disabled={saving || paying}
+                  className="rounded-full bg-wed-accent hover:bg-white hover:text-wed-ink text-white gap-2">
+                  {paying && <Loader2 className="h-4 w-4 animate-spin" />} Upgrade
+                </Button>
+              )}
               <Button data-testid="copy-link-btn" onClick={() => { navigator.clipboard.writeText(publicUrl); toast.success("Link copied"); }}
                 className="rounded-full bg-white text-wed-ink hover:bg-wed-gold gap-2"><Copy className="h-4 w-4" /> Copy Link</Button>
               <a href={publicUrl} target="_blank" rel="noreferrer">
@@ -447,14 +502,14 @@ export default function Dashboard() {
             <div>
               <div className="flex items-center gap-2 text-wed-gold text-xs uppercase tracking-[0.25em]"><Sparkles className="h-4 w-4" /> Free to design</div>
               <div className="mt-2 font-display text-2xl">Only you can see this draft</div>
-              <p className="mt-1 text-sm text-white/75">Publish when you love it. One payment of {PRICE} gives you a link to share, guest RSVPs, music and video, and unlimited edits.</p>
+              <p className="mt-1 text-sm text-white/75">Publish when you love it. You will get a link to share and can collect RSVPs. There is a free plan, and you can keep editing afterwards.</p>
             </div>
             <div className="flex flex-wrap gap-3 shrink-0">
               <Button data-testid="preview-btn" onClick={openPreview} disabled={saving || paying}
                 className="rounded-full bg-white text-wed-ink hover:bg-wed-gold gap-2"><Eye className="h-4 w-4" /> Preview</Button>
-              <Button data-testid="pay-now-btn" onClick={payNow} disabled={saving || paying}
+              <Button data-testid="publish-btn" onClick={openPlans} disabled={saving || paying}
                 className="rounded-full bg-wed-accent hover:bg-white hover:text-wed-ink text-white gap-2">
-                {paying && <Loader2 className="h-4 w-4 animate-spin" />} Publish for {PRICE}
+                {paying && <Loader2 className="h-4 w-4 animate-spin" />} Publish
               </Button>
             </div>
           </div>
@@ -462,7 +517,7 @@ export default function Dashboard() {
 
         {/* Tabs */}
         <div className="mt-8 flex gap-2 border-b border-wed-line">
-          {[{ k: "content", l: "Content" }, { k: "rsvp", l: `RSVPs (${rsvps.length})` }].map((t) => (
+          {[{ k: "content", l: "Content" }, { k: "rsvp", l: `RSVPs (${rsvps.length + waiting})` }].map((t) => (
             <button key={t.k} data-testid={`tab-${t.k}`} onClick={() => setTab(t.k)}
               className={`px-5 py-3 text-sm font-medium border-b-2 -mb-px transition-colors ${tab === t.k ? "border-wed-accent text-wed-ink" : "border-transparent text-wed-muted"}`}>
               {t.l}
@@ -572,9 +627,25 @@ export default function Dashboard() {
             </div>
           </div>
         ) : (
-          <div className="mt-6 bg-white border border-wed-line rounded-2xl overflow-hidden">
+          <div className="mt-6 space-y-4">
+          {waiting > 0 && (
+            <div data-testid="waiting-rsvps" className="rounded-2xl border border-wed-accent/40 bg-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <p className="text-sm text-wed-ink">
+                <strong>{waiting} more {waiting === 1 ? "reply is" : "replies are"} waiting.</strong> The {planName} plan shows your first {rsvps.length}. Upgrade to see everyone.
+              </p>
+              <Button data-testid="upgrade-rsvps-btn" onClick={openPlans} disabled={saving || paying} className="rounded-full bg-wed-accent hover:bg-wed-ink text-white shrink-0">Upgrade</Button>
+            </div>
+          )}
+          {wedding.plan === "premium" && rsvps.length > 0 && (
+            <div className="flex justify-end">
+              <a data-testid="download-guests" href={`${API_BASE}/wedding/guest-list.csv`} className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-wed-accent underline underline-offset-4">
+                <Download aria-hidden="true" className="h-4 w-4" /> Download guest list
+              </a>
+            </div>
+          )}
+          <div className="bg-white border border-wed-line rounded-2xl overflow-hidden">
             {rsvps.length === 0 ? (
-              <div className="p-12 text-center text-wed-muted">{wedding.is_paid ? "No RSVPs yet. Share your link to start collecting responses." : "Guest replies will appear here after you publish."}</div>
+              <div className="p-12 text-center text-wed-muted">{wedding.plan ? "No RSVPs yet. Share your link to start collecting responses." : "Guest replies will appear here after you publish."}</div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm" data-testid="rsvp-table">
@@ -609,8 +680,10 @@ export default function Dashboard() {
               </div>
             )}
           </div>
+          </div>
         )}
         <div className="mt-12 text-center"><DeleteAccount /></div>
+        <PlanPicker open={choosing} onOpenChange={setChoosing} offers={wedding.offers} upgrading={!!wedding.plan} onChoose={choosePlan} />
       </div>
     </div>
   );

@@ -110,6 +110,13 @@ change that with `STORAGE_LIMIT_GB`.
 `mongodump` does not include files in R2: copy the bucket separately. Once files have moved,
 do not remove the `R2_` values or roll back to a version without them, or photos stop loading.
 
+## 10. Plans and prices
+
+`backend/plans.py` holds the prices and limits; `frontend/src/lib/plans.js` describes them to
+visitors, so change both. `CLASSIC_PRICE_INR` and `WEDDING_PRICE_INR` (Premium) override prices.
+Set `FREE_PLAN_OPEN` to `false` to stop new free sites at once if someone abuses them. Look
+for "refund may be due" in the logs: it means one site was paid for twice.
+
 ## Bringing data from an older site
 
 Copy it with `mongodump` and `mongorestore`. Photo links adjust themselves. Everyone signs in

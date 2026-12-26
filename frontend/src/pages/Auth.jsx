@@ -60,7 +60,7 @@ export default function Auth() {
             {mode === "login" ? "Welcome back" : "Create your account"}
           </h1>
           <p className="mt-2 text-wed-muted text-sm">
-            {mode === "login" ? "Sign in to manage your wedding website." : "Design your website for free. Pay ₹1499 once, only when you publish it."}
+            {mode === "login" ? "Sign in to manage your wedding website." : "Design your website for free. Choose a plan only when you publish."}
           </p>
 
           <form onSubmit={submit} className="mt-8 space-y-5">
