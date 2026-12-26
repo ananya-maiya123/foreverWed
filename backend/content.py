@@ -3,9 +3,10 @@ import re
 from typing import Any, Iterable, Set
 from urllib.parse import urlsplit
 
+from events import ALL_THEMES, EVENTS
+
 OBJECT_SECTIONS = {"hero", "venue", "family", "gifts", "music", "notifications"}
 LIST_SECTIONS = {"story", "gallery", "events", "schedule", "dress_code", "accommodation"}
-THEMES = {"romance", "emerald", "midnight", "coastal", "blush"}
 
 MAX_ITEMS = 200
 MAX_FIELDS = 20
@@ -25,13 +26,15 @@ class ContentError(ValueError):
     pass
 
 
-def default_content() -> dict:
+def default_content(event_type: str = "wedding") -> dict:
+    event = EVENTS[event_type]
     return {
+        "event_type": event_type,
         "hero": {
-            "bride_name": "Aanya",
-            "groom_name": "Vihaan",
+            "bride_name": event["names"][0],
+            "groom_name": event["names"][1],
             "wedding_date": "",
-            "welcome_message": "Together with our families, we joyfully invite you to celebrate our wedding.",
+            "welcome_message": event["welcome"],
             "background_image_url": "",
             "background_type": "image",
         },
@@ -40,19 +43,39 @@ def default_content() -> dict:
         "events": [],
         "venue": {"name": "", "address": "", "map_embed_url": "", "map_link": ""},
         "family": {
-            "bride_title": "Bride's Family",
+            "bride_title": event["family"][0],
             "bride_description": "",
-            "groom_title": "Groom's Family",
+            "groom_title": event["family"][1],
             "groom_description": "",
         },
         "schedule": [],
         "dress_code": [],
         "accommodation": [],
-        "gifts": {"message": "Your presence is the greatest gift of all. If you wish to bless us further, options are below.", "upi_qr_url": "", "registry_link": ""},
+        "gifts": {"message": event["gifts"], "upi_qr_url": "", "registry_link": ""},
         "music": {"track_url": "", "track_name": "", "enabled": False},
         "notifications": {"email_enabled": True},
-        "theme": "romance",
+        "theme": event["theme"],
     }
+
+
+def switch_event(content: dict, event_type: str) -> dict:
+    """The sections to store when a draft becomes another kind of event.
+
+    Sample wording is swapped for the new event's. Anything the owner wrote is kept.
+    """
+    old, new = default_content(content["event_type"]), default_content(event_type)
+    changed = {"event_type": event_type, "theme": new["theme"]}
+    for section in ("hero", "family", "gifts"):
+        changed[section] = {
+            k: new[section].get(k, v) if v == old[section].get(k) else v for k, v in content[section].items()
+        }
+    names = ("bride_name", "groom_name")
+    if any(content["hero"].get(k) != old["hero"][k] for k in names):
+        # Real names are in use, so a sample must not end up beside them.
+        for k in names:
+            changed["hero"][k] = "" if content["hero"].get(k) == old["hero"][k] else content["hero"].get(k)
+    changed["hero"].pop("number", None)  # an age is not a number of years together
+    return changed
 
 
 def _clean_url(field: str, value: str) -> str:
@@ -118,8 +141,12 @@ def clean_section(section: str, data: Any) -> Any:
             raise ContentError(f"Too many items (maximum {MAX_ITEMS})")
         return [_clean_object(item) for item in data]
     if section == "theme":
-        if data not in THEMES:
+        if data not in ALL_THEMES:
             raise ContentError("Unknown theme")
+        return data
+    if section == "event_type":
+        if data not in EVENTS:
+            raise ContentError("Unknown event")
         return data
     raise ContentError("Unknown section")
 
@@ -127,7 +154,8 @@ def clean_section(section: str, data: Any) -> Any:
 def normalize_content(stored: Any) -> dict:
     """Return complete, safe content for any stored document, including older ones."""
     stored = stored if isinstance(stored, dict) else {}
-    result = default_content()
+    event_type = stored.get("event_type")
+    result = default_content(event_type if isinstance(event_type, str) and event_type in EVENTS else "wedding")
     for section, default in result.items():
         value = stored.get(section)
         if section == "hero" and value is None:

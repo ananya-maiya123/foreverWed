@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Scene, { Pavilion } from "@/components/Scene";
 import { BRAND_SCENE } from "@/lib/themes";
+import { EVENTS } from "@/lib/events";
 import { useAuth } from "@/context/AuthContext";
 import { formatApiError } from "@/lib/api";
 
@@ -14,6 +15,7 @@ export default function Auth() {
   const navigate = useNavigate();
   const { login, register } = useAuth();
   const [searchParams] = useSearchParams();
+  const event = EVENTS.find((e) => e.key === searchParams.get("event"));
   const [mode, setMode] = useState(searchParams.get("mode") === "signup" ? "register" : "login");
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [loading, setLoading] = useState(false);
@@ -27,7 +29,7 @@ export default function Auth() {
       if (mode === "login") await login(form.email, form.password);
       else await register(form.name, form.email, form.password);
       toast.success("Welcome to ForeverWed");
-      navigate("/dashboard");
+      navigate(event ? `/dashboard?event=${event.key}` : "/dashboard");
     } catch (err) {
       toast.error(formatApiError(err.response?.data?.detail) || "Authentication failed");
     } finally {
@@ -56,7 +58,7 @@ export default function Auth() {
             {mode === "login" ? "Welcome back" : "Create your account"}
           </h1>
           <p className="mt-2 text-wed-muted text-sm">
-            {mode === "login" ? "Sign in to manage your wedding website." : "Design your website for free. Choose a plan only when you publish."}
+            {mode === "login" ? "Sign in to manage your invitation." : `Design your ${event ? `${event.one} ` : ""}invitation for free. Choose a plan only when you publish.`}
           </p>
 
           <form onSubmit={submit} className="mt-8 space-y-5">

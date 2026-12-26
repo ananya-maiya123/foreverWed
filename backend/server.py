@@ -37,8 +37,9 @@ from pymongo.errors import DuplicateKeyError, OperationFailure
 from botocore.exceptions import BotoCoreError, ClientError
 
 from content import (
-    ContentError, clean_section, default_content, file_ids, normalize_content,
+    ContentError, clean_section, default_content, file_ids, normalize_content, switch_event,
 )
+from events import themes_for, title_of
 from media import MediaError, SERVABLE_TYPES, prepare_upload
 from security import (
     BodyLimitMiddleware, CsrfMiddleware, MAX_UPLOAD_BYTES, RateLimiter,
@@ -107,12 +108,12 @@ def _send_rsvp_email(to_email: str, couple: str, rsvp: dict):
     esc = lambda value: html.escape(str(value))
     body = f"""
     <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;background:#FAF9F6;border:1px solid #E5E0D8;border-radius:16px;overflow:hidden">
-      <div style="background:#C27A7E;color:#fff;padding:24px 28px">
+      <div style="background:#5A0A1E;color:#fff;padding:24px 28px">
         <div style="font-size:13px;letter-spacing:3px;text-transform:uppercase;opacity:.85">New RSVP</div>
         <div style="font-size:24px;margin-top:6px">{esc(couple)}</div>
       </div>
       <div style="padding:24px 28px;color:#2C2C2C">
-        <p style="margin:0 0 16px">You have a new RSVP response for your wedding website 🎉</p>
+        <p style="margin:0 0 16px">You have a new RSVP response for your invitation 🎉</p>
         <table style="width:100%;border-collapse:collapse;font-size:15px">
           <tr><td style="padding:8px 0;color:#5C564F">Name</td><td style="padding:8px 0;text-align:right;font-weight:600">{esc(rsvp.get('name'))}</td></tr>
           <tr><td style="padding:8px 0;color:#5C564F">Phone</td><td style="padding:8px 0;text-align:right">{esc(rsvp.get('phone'))}</td></tr>
@@ -120,11 +121,11 @@ def _send_rsvp_email(to_email: str, couple: str, rsvp: dict):
           <tr><td style="padding:8px 0;color:#5C564F">Guests</td><td style="padding:8px 0;text-align:right">{esc(rsvp.get('guests'))}</td></tr>
         </table>
       </div>
-      <div style="padding:16px 28px;background:#F4EFEB;color:#5C564F;font-size:12px;text-align:center">Sent with love by ForeverBegins</div>
+      <div style="padding:16px 28px;background:#F4EFEB;color:#5C564F;font-size:12px;text-align:center">Sent with love by ForeverWed</div>
     </div>
     """
     resend.Emails.send({
-        "from": f"ForeverBegins <{SENDER_EMAIL}>",
+        "from": f"ForeverWed <{SENDER_EMAIL}>",
         "to": [to_email],
         "subject": f"New RSVP: {rsvp.get('name')} {'is coming!' if rsvp.get('attending') else 'can’t make it'}",
         "html": body,
@@ -141,11 +142,11 @@ def send_rsvp_email_safe(to_email: str, couple: str, rsvp: dict):
 def send_reset_email_safe(to_email: str, link: str):
     try:
         resend.Emails.send({
-            "from": f"ForeverBegins <{SENDER_EMAIL}>",
+            "from": f"ForeverWed <{SENDER_EMAIL}>",
             "to": [to_email],
-            "subject": "Reset your ForeverBegins password",
+            "subject": "Reset your ForeverWed password",
             "html": (
-                "<p>Someone asked to reset the password for this ForeverBegins account.</p>"
+                "<p>Someone asked to reset the password for this ForeverWed account.</p>"
                 f'<p><a href="{html.escape(link)}">Choose a new password</a></p>'
                 "<p>The link works once and expires in 30 minutes. If this was not you, ignore this email.</p>"
             ),
@@ -333,14 +334,13 @@ async def get_owner_wedding(user: dict) -> dict:
 
 
 def new_slug(w: dict) -> str:
-    hero = normalize_content(w.get("content"))["hero"]
-    sample = default_content()["hero"]
-    names = (hero.get("bride_name"), hero.get("groom_name"))
-    # Never use the sample couple's names.
-    if names == (sample["bride_name"], sample["groom_name"]):
-        base = "wedding"
+    content = normalize_content(w.get("content"))
+    title = title_of(content)
+    # Never use the sample names.
+    if title == title_of(default_content(content["event_type"])):
+        base = content["event_type"]
     else:
-        base = slugify(f"{names[0] or ''}-{names[1] or ''}")[:60].strip("-")
+        base = slugify(title.replace(" & ", "-"))[:60].strip("-")
     return f"{base}-{secrets.token_hex(5)}"
 
 
@@ -756,8 +756,15 @@ async def update_content(body: ContentUpdate, user: dict = Depends(get_current_u
     for _ in range(10):
         w = await get_owner_wedding(user)
         plan = plan_of(w)
+        before = normalize_content(w.get("content"))
+        changes = {body.section: data}
+        if body.section == "event_type":
+            if plan and data != before["event_type"]:
+                raise HTTPException(status_code=409, detail="A published invitation keeps its event type")
+            changes = switch_event(before, data) if data != before["event_type"] else {}
+        elif body.section == "theme" and data not in themes_for(before["event_type"]):
+            raise HTTPException(status_code=422, detail="That theme is made for another kind of event")
         if plan:
-            before = normalize_content(w.get("content"))
             problem = new_problem(before, normalize_content({**before, body.section: data}), plan)
             if problem:
                 raise HTTPException(status_code=402, detail=f"{problem} You can upgrade at the top of your dashboard.")
@@ -765,7 +772,7 @@ async def update_content(body: ContentUpdate, user: dict = Depends(get_current_u
         # anything changed since the check above, check again: the limits cover them all.
         updated = await db.weddings.find_one_and_update(
             {"id": w["id"], "updated_at": w.get("updated_at"), "plan": w.get("plan")},
-            {"$set": {f"content.{body.section}": data, "updated_at": now_iso()}},
+            {"$set": {**{f"content.{k}": v for k, v in changes.items()}, "updated_at": now_iso()}},
             projection={"_id": 0}, return_document=ReturnDocument.AFTER,
         )
         if updated:
@@ -971,7 +978,7 @@ async def razorpay_webhook(request: Request):
 async def find_public_wedding(slug: str) -> dict:
     w = await db.weddings.find_one({"slug": slug, "is_published": True}, {"_id": 0})
     if not w or not plan_of(w):
-        raise HTTPException(status_code=404, detail="Wedding website not found")
+        raise HTTPException(status_code=404, detail="Invitation not found")
     if has_ended(normalize_content(w.get("content")), plan_of(w)):
         raise HTTPException(status_code=410, detail="This celebration has ended")
     return w
@@ -1014,7 +1021,7 @@ async def submit_rsvp(slug: str, body: RsvpBody, request: Request, background: B
     await limiter.check(f"rsvp:{client_ip(request)}", 30, HOUR)
     w = await find_public_wedding(slug)
     if await db.rsvps.count_documents({"wedding_id": w["id"]}, limit=MAX_RSVPS_PER_WEDDING) >= MAX_RSVPS_PER_WEDDING:
-        raise HTTPException(status_code=409, detail="This wedding is no longer accepting RSVPs online")
+        raise HTTPException(status_code=409, detail="This event is no longer accepting RSVPs online")
     doc = {
         "id": str(uuid.uuid4()),
         "wedding_id": w["id"],
@@ -1036,9 +1043,7 @@ async def submit_rsvp(slug: str, body: RsvpBody, request: Request, background: B
         if content["notifications"].get("email_enabled", True) and resend.api_key:
             owner = await db.users.find_one({"user_id": w["owner_id"]}, {"email": 1})
             if owner and owner.get("email") and await limiter.allow(f"rsvp-mail:{w['id']}", 30, HOUR):
-                hero = content["hero"]
-                couple = f"{hero.get('bride_name') or ''} & {hero.get('groom_name') or ''}".strip(" &") or "Your Wedding"
-                background.add_task(send_rsvp_email_safe, owner["email"], couple, doc)
+                background.add_task(send_rsvp_email_safe, owner["email"], title_of(content) or "Your event", doc)
     except Exception:
         logger.exception("RSVP email could not be queued")
 

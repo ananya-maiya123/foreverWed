@@ -12,6 +12,13 @@ import "@fontsource/cormorant-garamond/400.css";
 import "@fontsource/limelight/400.css";
 import "@fontsource/italiana/400.css";
 import "@fontsource/cormorant-upright/600.css";
+import "@fontsource/parisienne/400.css";
+import "@fontsource/shrikhand/400.css";
+import "@fontsource/delius-swash-caps/400.css";
+import "@fontsource/berkshire-swash/400.css";
+import "@fontsource/yatra-one/400.css";
+import "@fontsource/pinyon-script/400.css";
+import "@fontsource/rakkas/400.css";
 import "@/index.css";
 import App from "@/App";
 

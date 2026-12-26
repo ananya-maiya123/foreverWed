@@ -1365,6 +1365,11 @@
   resolved "https://registry.yarnpkg.com/@floating-ui/utils/-/utils-0.2.13.tgz#ddb77625ae341489dbb7ec477889fe340974fbbb"
   integrity sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==
 
+"@fontsource/berkshire-swash@5.3.1":
+  version "5.3.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/berkshire-swash/-/berkshire-swash-5.3.1.tgz#930247a1995e246c5c4ed7571e0f11cccfc16ba8"
+  integrity sha512-3eQplt7TIrc4UKjYGoVjSb8awpvGUva1aYCBmrWa9bJSycS+ZZ3Zkgar7+bySG6UWwKy/EQr3eRSJ7WipyTjrw==
+
 "@fontsource/cinzel-decorative@5.3.1":
   version "5.3.1"
   resolved "https://registry.yarnpkg.com/@fontsource/cinzel-decorative/-/cinzel-decorative-5.3.1.tgz#acb0a78329b49f0a9acad1649bef371cd1dcb62a"
@@ -1385,6 +1390,11 @@
   resolved "https://registry.yarnpkg.com/@fontsource/cormorant-upright/-/cormorant-upright-5.3.1.tgz#529b8d6779eaac8397aafa53f27a184847a1df88"
   integrity sha512-lfn5HO9A9+OhxPWSytGpJmjQJoY84a8RkAGnPLV3I/SmaGnDF0xjQ3tA0kDILE8FbkyVZaB4i2Y6jhL25CjdYw==
 
+"@fontsource/delius-swash-caps@5.3.1":
+  version "5.3.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/delius-swash-caps/-/delius-swash-caps-5.3.1.tgz#77684440fee3afcdf133580834c56a7b43afa134"
+  integrity sha512-ersogcpLPDaizNWuhANYU9mSY2/Z81Gyp1lq0F+/SEGW1iQyAuSFHIAmwgENi9xeEh9UVQE0JCmX3o1vGn5y+A==
+
 "@fontsource/great-vibes@5.3.1":
   version "5.3.1"
   resolved "https://registry.yarnpkg.com/@fontsource/great-vibes/-/great-vibes-5.3.1.tgz#4afafb04cc68f9628cbc630800aa5db4cc3a1133"
@@ -1404,6 +1414,31 @@
   version "5.3.1"
   resolved "https://registry.yarnpkg.com/@fontsource/marcellus/-/marcellus-5.3.1.tgz#12fa5e46078db562f7df51b24bb5c8a011dec13d"
   integrity sha512-Fb/9aP5tbrWsHyv7NtNsxFsISNGzYqDREtQgB3OXTT//gtr6tZoNl9+PD0keraTcuQfClmKYypz56MDn3PZMTg==
+
+"@fontsource/parisienne@5.3.1":
+  version "5.3.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/parisienne/-/parisienne-5.3.1.tgz#6004e203a7d49c37cb1360301b66b863abe8d6d1"
+  integrity sha512-lm7z2NgPRtfe0N9MqkNQ76kGYuDq00EX3nwshHtevJ0e0IQGh1sxWDzx95RVMPrfp9Wn6Mob1xf71DQidcSj0w==
+
+"@fontsource/pinyon-script@5.3.1":
+  version "5.3.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/pinyon-script/-/pinyon-script-5.3.1.tgz#7827b0da117a9959b25d111b56c8af02dfd021f4"
+  integrity sha512-lvUyvf5/mXGIUbzA2qxtnXT2o8scyLDXfpP0Fa3mbLQE0/qwg13KZSW+A2rwMWjSXNOXGbfkfJmMcwpCXuWX1g==
+
+"@fontsource/rakkas@5.3.1":
+  version "5.3.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/rakkas/-/rakkas-5.3.1.tgz#0da1d174d40b8d649e4a74e650efa25bdaa02f6b"
+  integrity sha512-ZKBu8oEhwU9sdfpmiBI7K7w32W9njF1//BQoDMvX/mrmwFyhtbbfxXBnPpuX0uryxyW4FjT7hi1ImDjUTl06zQ==
+
+"@fontsource/shrikhand@5.3.1":
+  version "5.3.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/shrikhand/-/shrikhand-5.3.1.tgz#247d90c82740eb0956f73d9036e28c29aeb80903"
+  integrity sha512-tla7NqpUaY+IwHzmMsNksON8L8f3UTpcr5MRYxDQxZjd0g7undU801m8SYndk+g9lDUBvkUp5yjDj9iA95BvBw==
+
+"@fontsource/yatra-one@5.3.1":
+  version "5.3.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/yatra-one/-/yatra-one-5.3.1.tgz#27a836cd750aa1f9090cfa333f8a83a4752d7c50"
+  integrity sha512-j8EdEUzTxSxuNRWZ5a+s+LyLZb6gTW3N1QaYvnCPr16NEiACcLUDp6wQODeSlBmwCMmBDVsYfGXJ6pbqYGBLxw==
 
 "@humanfs/core@^0.19.2":
   version "0.19.2"

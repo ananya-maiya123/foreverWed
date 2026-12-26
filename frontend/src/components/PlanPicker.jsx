@@ -1,11 +1,11 @@
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { PLANS, rupees } from "@/lib/plans";
+import { plansFor, rupees } from "@/lib/plans";
 
 // `offers` comes from the server: what this owner can choose, what it costs them now,
 // and anything in the invitation that does not fit.
-export default function PlanPicker({ open, onOpenChange, offers, upgrading, onChoose }) {
+export default function PlanPicker({ eventType, open, onOpenChange, offers, upgrading, onChoose }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-5xl max-h-[92dvh] overflow-y-auto bg-wed-bg text-wed-ink">
@@ -17,7 +17,7 @@ export default function PlanPicker({ open, onOpenChange, offers, upgrading, onCh
         </DialogHeader>
         <div className={`mt-2 grid gap-4 ${offers.length === 3 ? "lg:grid-cols-3" : offers.length === 2 ? "sm:grid-cols-2" : ""}`}>
           {offers.map((offer) => {
-            const info = PLANS.find((p) => p.key === offer.plan);
+            const info = plansFor(eventType).find((p) => p.key === offer.plan);
             const blocked = offer.problems.length > 0;
             return (
               <section key={offer.plan} data-testid={`plan-${offer.plan}`} aria-label={offer.name} className="flex flex-col rounded-2xl border border-wed-line bg-white p-6">

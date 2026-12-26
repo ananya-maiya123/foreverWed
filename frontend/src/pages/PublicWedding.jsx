@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import Countdown from "@/components/Countdown";
 import MusicPlayer from "@/components/MusicPlayer";
 import ThemeScene, { ThemeCrest } from "@/components/ThemeScenes";
+import { eventOf, namesOf } from "@/lib/events";
 import { getThemeVars, ownBackground, themeOf } from "@/lib/themes";
 
 const reveal = {
@@ -84,7 +85,7 @@ export default function PublicWedding({ preview = false }) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-wed-bg text-center px-6">
         <h1 className="font-display text-5xl ">{preview ? "We could not load your preview" : "Invitation not found"}</h1>
-        <p className="mt-4 text-wed-muted">{preview ? "Check your connection and try again." : "This wedding website may not be published yet."}</p>
+        <p className="mt-4 text-wed-muted">{preview ? "Check your connection and try again." : "This invitation may not be published yet."}</p>
       </div>
     );
   }
@@ -120,6 +121,10 @@ export default function PublicWedding({ preview = false }) {
 
   const background = ownBackground(hero);
   const theme = themeOf(content.theme).key;
+  const event = eventOf(content.event_type);
+  const words = event.invite;
+  const names = namesOf(event, hero);
+  const number = words.number && String(hero.number || "").trim();
 
   return (
     <div className="bg-wed-bg text-wed-ink font-body" style={getThemeVars(content.theme)}>
@@ -137,10 +142,11 @@ export default function PublicWedding({ preview = false }) {
           {background && <div className="absolute inset-0 hero-overlay" />}
         </div>
         <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="relative px-10">
-          <p className="text-lg">We're getting married</p>
+          <p className="text-lg">{words.intro}</p>
           <h1 className="mt-6 font-brand text-[calc(clamp(1.7rem,7.2vw,4rem)*var(--name-scale))] max-w-4xl mx-auto leading-[1.15] text-balance [overflow-wrap:anywhere]">
-            {hero.bride_name} <span>&amp;</span> {hero.groom_name}
+            {names[0]}{names[1] && <> <span>&amp;</span> {names[1]}</>}
           </h1>
+          {number && <p data-testid="number" className="mt-3 font-display text-2xl sm:text-3xl">{words.number(number)}</p>}
           <p className="mt-6 text-base sm:text-lg max-w-xl mx-auto font-body">{hero.welcome_message}</p>
           {hero.wedding_date && <p className="mt-6 font-display text-xl sm:text-3xl">{formatDate(hero.wedding_date)}</p>}
         </motion.div>
@@ -153,7 +159,7 @@ export default function PublicWedding({ preview = false }) {
 
       {/* OUR STORY */}
       {story.length > 0 && (
-        <Section theme={theme} id="story" eyebrow="How it began" title="Our Story">
+        <Section theme={theme} id="story" eyebrow={words.story[0]} title={words.story[1]}>
           <div className="space-y-16">
             {story.map((s, i) => (
               <div key={s.id || i} className={`flex flex-col md:flex-row gap-8 items-center ${i % 2 ? "md:flex-row-reverse" : ""}`}>
@@ -195,8 +201,8 @@ export default function PublicWedding({ preview = false }) {
 
       {/* EVENTS */}
       {events.length > 0 && (
-        <Section theme={theme} id="events" eyebrow="Join the celebration" title="Wedding Events">
-          <div className="grid sm:grid-cols-2 gap-6">
+        <Section theme={theme} id="events" eyebrow="Join the celebration" title={words.events}>
+          <div className={events.length > 1 ? "grid sm:grid-cols-2 gap-6" : "max-w-xl mx-auto"}>
             {events.map((ev, i) => (
               <div key={ev.id || i} className="bg-wed-card border border-wed-line rounded-[var(--wed-radius)] overflow-hidden">
                 <div aria-hidden="true" className="h-1.5 bg-wed-gold" />
@@ -261,14 +267,14 @@ export default function PublicWedding({ preview = false }) {
       )}
 
       {/* FAMILY */}
-      {(family.bride_description || family.groom_description) && (
-        <Section theme={theme} id="family" eyebrow="With blessings from" title="Our Families" surface>
-          <div className="grid md:grid-cols-2 gap-8">
-            {[{ t: family.bride_title || "Bride's Family", d: family.bride_description }, { t: family.groom_title || "Groom's Family", d: family.groom_description }].map((f, i) => (
+      {(family.bride_description || (words.families[1] && family.groom_description)) && (
+        <Section theme={theme} id="family" eyebrow={words.family[0]} title={words.family[1]} surface>
+          <div className={words.families[1] ? "grid md:grid-cols-2 gap-8" : "max-w-xl mx-auto"}>
+            {[{ t: family.bride_title || words.families[0], d: family.bride_description }, { t: family.groom_title || words.families[1], d: words.families[1] && family.groom_description }].map((f, i) => (
               f.d ? (
                 <div key={i} className="bg-wed-card border border-wed-line rounded-[var(--wed-radius)] p-8 text-center">
-                  <h3 className="font-display text-3xl text-wed-accent">{f.t}</h3>
-                  <p className="mt-4 text-wed-muted leading-relaxed whitespace-pre-line">{f.d}</p>
+                  {f.t !== words.family[1] && <h3 className="mb-4 font-display text-3xl text-wed-accent">{f.t}</h3>}
+                  <p className="text-wed-muted leading-relaxed whitespace-pre-line">{f.d}</p>
                 </div>
               ) : null
             ))}
@@ -378,7 +384,7 @@ export default function PublicWedding({ preview = false }) {
 
       <footer className="relative isolate pt-48 pb-72 px-6 text-center text-[color:var(--s-text)]">
         <ThemeScene theme={theme} className="-z-10" />
-        <p className="font-brand text-[calc(clamp(1.5rem,5vw,2.25rem)*var(--name-scale))] leading-tight">{hero.bride_name} <span>&amp;</span> {hero.groom_name}</p>
+        <p className="font-brand text-[calc(clamp(1.5rem,5vw,2.25rem)*var(--name-scale))] leading-tight">{names[0]}{names[1] && <> <span>&amp;</span> {names[1]}</>}</p>
         {branding && <p className="mt-3 text-base">Made with <Link to="/" data-testid="branding" className="underline underline-offset-4">ForeverWed</Link></p>}
       </footer>
 
