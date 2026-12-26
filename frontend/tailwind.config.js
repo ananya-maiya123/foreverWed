@@ -8,9 +8,8 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        display: ['Cormorant Garamond', 'serif'],
-        accent: ['Italiana', 'serif'],
-        body: ['Outfit', 'sans-serif'],
+        display: ['Cinzel', 'Georgia', 'serif'],
+        body: ['Marcellus', 'Georgia', 'serif'],
       },
       colors: {
         wed: {
@@ -22,6 +21,8 @@ module.exports = {
           gold: 'hsl(var(--wed-gold) / <alpha-value>)',
           sage: 'hsl(var(--wed-sage) / <alpha-value>)',
           line: 'hsl(var(--wed-line) / <alpha-value>)',
+          card: 'hsl(var(--wed-card) / <alpha-value>)',
+          'on-accent': 'hsl(var(--wed-on-accent) / <alpha-value>)',
         },
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
@@ -93,5 +94,9 @@ module.exports = {
       }
     }
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [
+    require("tailwindcss-animate"),
+    // @wide: the surrounding picture is wider than it is tall
+    ({ addVariant }) => addVariant("@wide", "@container (min-aspect-ratio: 1/1)"),
+  ],
 };

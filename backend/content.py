@@ -32,7 +32,7 @@ def default_content() -> dict:
             "groom_name": "Vihaan",
             "wedding_date": "",
             "welcome_message": "Together with our families, we joyfully invite you to celebrate our wedding.",
-            "background_image_url": "https://images.unsplash.com/photo-1764499892443-90404cde4cdc?crop=entropy&cs=srgb&fm=jpg&q=85&w=1600",
+            "background_image_url": "",
             "background_type": "image",
         },
         "story": [],

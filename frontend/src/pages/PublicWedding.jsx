@@ -9,20 +9,22 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Countdown from "@/components/Countdown";
 import MusicPlayer from "@/components/MusicPlayer";
-import { getThemeVars } from "@/lib/themes";
+import ThemeScene, { ThemeCrest } from "@/components/ThemeScenes";
+import { getThemeVars, ownBackground, themeOf } from "@/lib/themes";
 
 const reveal = {
   hidden: { opacity: 0, y: 30 },
   show: { opacity: 1, y: 0, transition: { duration: 0.8 } },
 };
 
-function Section({ id, eyebrow, title, children, surface }) {
+function Section({ theme, id, eyebrow, title, children, surface }) {
   return (
     <section id={id} className={`py-20 md:py-28 ${surface ? "bg-wed-surface" : ""}`}>
       <div className="max-w-5xl mx-auto px-6">
         <motion.div initial="hidden" whileInView="show" viewport={{ once: true, margin: "-80px" }} variants={reveal}>
-          {eyebrow && <p className="text-center text-xs uppercase tracking-[0.3em] text-wed-accent">{eyebrow}</p>}
-          {title && <h2 className="mt-3 text-center font-display text-4xl md:text-5xl font-light">{title}</h2>}
+          {title && <ThemeCrest theme={theme} className="mx-auto" />}
+          {eyebrow && <p className="mt-4 text-center text-base text-wed-accent">{eyebrow}</p>}
+          {title && <h2 className="mt-1 text-center font-brand text-4xl md:text-5xl ">{title}</h2>}
           <div className="mt-12">{children}</div>
         </motion.div>
       </div>
@@ -33,7 +35,7 @@ function Section({ id, eyebrow, title, children, surface }) {
 function PreviewFrame() {
   return (
     <>
-      <div className="fixed top-0 inset-x-0 z-50 bg-wed-ink text-white text-sm px-4 py-2 flex items-center justify-between gap-3">
+      <div className="fixed top-0 inset-x-0 z-50 bg-wed-ink text-wed-bg text-sm px-4 py-2 flex items-center justify-between gap-3">
         <span>Preview. Only you can see this.</span>
         <Link to="/dashboard" data-testid="back-to-editor" className="shrink-0 underline underline-offset-4">Back to editor</Link>
       </div>
@@ -73,7 +75,7 @@ export default function PublicWedding({ preview = false }) {
   if (error === 410) {
     return (
       <div data-testid="ended" className="min-h-screen flex flex-col items-center justify-center bg-wed-bg text-center px-6">
-        <h1 className="font-display text-5xl font-light">This celebration has ended</h1>
+        <h1 className="font-display text-5xl ">This celebration has ended</h1>
         <p className="mt-4 text-wed-muted">Thank you for being part of it.</p>
       </div>
     );
@@ -81,7 +83,7 @@ export default function PublicWedding({ preview = false }) {
   if (error !== null) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-wed-bg text-center px-6">
-        <h1 className="font-display text-5xl font-light">{preview ? "We could not load your preview" : "Invitation not found"}</h1>
+        <h1 className="font-display text-5xl ">{preview ? "We could not load your preview" : "Invitation not found"}</h1>
         <p className="mt-4 text-wed-muted">{preview ? "Check your connection and try again." : "This wedding website may not be published yet."}</p>
       </div>
     );
@@ -116,29 +118,34 @@ export default function PublicWedding({ preview = false }) {
     }
   };
 
+  const background = ownBackground(hero);
+  const theme = themeOf(content.theme).key;
+
   return (
     <div className="bg-wed-bg text-wed-ink font-body" style={getThemeVars(content.theme)}>
       {preview && <PreviewFrame />}
       {/* HERO */}
-      <section className="relative min-h-screen flex flex-col items-center justify-center text-center text-white">
+      <section className={`relative min-h-screen flex flex-col items-center justify-center text-center ${background ? "text-white" : "pt-32 pb-[33vh] text-[color:var(--s-text)]"}`}>
         <div className="absolute inset-0">
-          {hero.background_type === "video" && hero.background_image_url ? (
-            <video src={hero.background_image_url} autoPlay muted loop playsInline className="h-full w-full object-cover" />
+          {!background ? (
+            <ThemeScene theme={theme} frame />
+          ) : hero.background_type === "video" ? (
+            <video src={background} autoPlay muted loop playsInline className="h-full w-full object-cover" />
           ) : (
-            <img src={hero.background_image_url} alt="hero" className="h-full w-full object-cover" />
+            <img src={background} alt="" className="h-full w-full object-cover" />
           )}
-          <div className="absolute inset-0 hero-overlay" />
+          {background && <div className="absolute inset-0 hero-overlay" />}
         </div>
-        <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.1 }} className="relative px-6">
-          <p className="text-xs sm:text-sm uppercase tracking-[0.4em] text-white/80">We're getting married</p>
-          <h1 className="mt-6 font-accent text-5xl sm:text-7xl lg:text-8xl leading-none">
-            {hero.bride_name} <span className="text-wed-gold">&</span> {hero.groom_name}
+        <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="relative px-10">
+          <p className="text-lg">We're getting married</p>
+          <h1 className="mt-6 font-brand text-[calc(clamp(1.7rem,7.2vw,4rem)*var(--name-scale))] max-w-4xl mx-auto leading-[1.15] text-balance [overflow-wrap:anywhere]">
+            {hero.bride_name} <span>&amp;</span> {hero.groom_name}
           </h1>
-          <p className="mt-6 text-base sm:text-lg max-w-xl mx-auto text-white/85 font-body">{hero.welcome_message}</p>
-          {hero.wedding_date && <p className="mt-6 font-display text-2xl sm:text-3xl">{formatDate(hero.wedding_date)}</p>}
+          <p className="mt-6 text-base sm:text-lg max-w-xl mx-auto font-body">{hero.welcome_message}</p>
+          {hero.wedding_date && <p className="mt-6 font-display text-xl sm:text-3xl">{formatDate(hero.wedding_date)}</p>}
         </motion.div>
         {hero.wedding_date && (
-          <div className="relative mt-12 px-6">
+          <div className="relative mt-8 px-6">
             <Countdown date={hero.wedding_date} light />
           </div>
         )}
@@ -146,7 +153,7 @@ export default function PublicWedding({ preview = false }) {
 
       {/* OUR STORY */}
       {story.length > 0 && (
-        <Section id="story" eyebrow="How it began" title="Our Story">
+        <Section theme={theme} id="story" eyebrow="How it began" title="Our Story">
           <div className="space-y-16">
             {story.map((s, i) => (
               <div key={s.id || i} className={`flex flex-col md:flex-row gap-8 items-center ${i % 2 ? "md:flex-row-reverse" : ""}`}>
@@ -170,14 +177,14 @@ export default function PublicWedding({ preview = false }) {
 
       {/* GALLERY */}
       {gallery.length > 0 && (
-        <Section id="gallery" eyebrow="Memories" title="Photo Gallery" surface>
+        <Section theme={theme} id="gallery" eyebrow="Memories" title="Photo Gallery" surface>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
             {gallery.map((g, i) => (
               <button
                 key={g.id || i}
                 data-testid={`gallery-img-${i}`}
                 onClick={() => setLightbox(g.image || g.url)}
-                className={`overflow-hidden rounded-2xl border border-wed-line ${i % 5 === 0 ? "row-span-2 col-span-2 md:col-span-1 md:row-span-2" : ""}`}
+                className={`overflow-hidden rounded-[var(--wed-radius)] border border-wed-line ${i % 5 === 0 ? "row-span-2 col-span-2 md:col-span-1 md:row-span-2" : ""}`}
               >
                 <img src={g.image || g.url} alt="" className="h-full w-full object-cover aspect-square transition-transform duration-500 hover:scale-105" />
               </button>
@@ -188,17 +195,20 @@ export default function PublicWedding({ preview = false }) {
 
       {/* EVENTS */}
       {events.length > 0 && (
-        <Section id="events" eyebrow="Join the celebration" title="Wedding Events">
+        <Section theme={theme} id="events" eyebrow="Join the celebration" title="Wedding Events">
           <div className="grid sm:grid-cols-2 gap-6">
             {events.map((ev, i) => (
-              <div key={ev.id || i} className="bg-white border border-wed-line rounded-2xl p-7 hover:shadow-md transition-all">
-                <h3 className="font-display text-3xl text-wed-accent">{ev.name}</h3>
+              <div key={ev.id || i} className="bg-wed-card border border-wed-line rounded-[var(--wed-radius)] overflow-hidden">
+                <div aria-hidden="true" className="h-1.5 bg-wed-gold" />
+                <div className="p-7">
+                <h3 className="font-display text-4xl text-wed-accent">{ev.name}</h3>
                 <div className="mt-4 space-y-2 text-sm text-wed-muted">
                   {ev.date && <div className="flex items-center gap-2"><Calendar className="h-4 w-4" /> {formatDate(ev.date)}</div>}
                   {ev.time && <div className="flex items-center gap-2"><Clock className="h-4 w-4" /> {ev.time}</div>}
                   {ev.venue && <div className="flex items-center gap-2"><MapPin className="h-4 w-4" /> {ev.venue}</div>}
                 </div>
                 {ev.description && <p className="mt-4 text-sm text-wed-muted leading-relaxed">{ev.description}</p>}
+                </div>
               </div>
             ))}
           </div>
@@ -207,7 +217,7 @@ export default function PublicWedding({ preview = false }) {
 
       {/* SCHEDULE */}
       {schedule.length > 0 && (
-        <Section id="schedule" eyebrow="The big day" title="Schedule" surface>
+        <Section theme={theme} id="schedule" eyebrow="The big day" title="Schedule" surface>
           <div className="max-w-2xl mx-auto">
             {schedule.map((s, i) => (
               <div key={s.id || i} className="flex gap-6 pb-8">
@@ -225,9 +235,9 @@ export default function PublicWedding({ preview = false }) {
 
       {/* VENUE */}
       {(venue.name || venue.address) && (
-        <Section id="venue" eyebrow="Where" title="The Venue">
+        <Section theme={theme} id="venue" eyebrow="Where" title="The Venue">
           <div className="bg-wed-sage rounded-3xl p-3 border border-wed-line">
-            <div className="rounded-2xl overflow-hidden bg-white">
+            <div className="rounded-[var(--wed-radius)] overflow-hidden bg-white">
               {venue.map_embed_url ? (
                 <iframe title="map" src={venue.map_embed_url} className="w-full h-72 md:h-96 border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
               ) : venue.address ? (
@@ -241,7 +251,7 @@ export default function PublicWedding({ preview = false }) {
             <p className="mt-2 text-wed-muted">{venue.address}</p>
             {mapsLink && (
               <a href={mapsLink} target="_blank" rel="noreferrer">
-                <Button data-testid="open-maps-btn" className="mt-6 rounded-full bg-wed-ink hover:bg-wed-accent text-white gap-2">
+                <Button data-testid="open-maps-btn" className="mt-6 rounded-full bg-wed-ink hover:bg-wed-accent text-wed-bg hover:text-wed-on-accent gap-2">
                   <MapPin className="h-4 w-4" /> Open in Google Maps
                 </Button>
               </a>
@@ -252,11 +262,11 @@ export default function PublicWedding({ preview = false }) {
 
       {/* FAMILY */}
       {(family.bride_description || family.groom_description) && (
-        <Section id="family" eyebrow="With blessings from" title="Our Families" surface>
+        <Section theme={theme} id="family" eyebrow="With blessings from" title="Our Families" surface>
           <div className="grid md:grid-cols-2 gap-8">
             {[{ t: family.bride_title || "Bride's Family", d: family.bride_description }, { t: family.groom_title || "Groom's Family", d: family.groom_description }].map((f, i) => (
               f.d ? (
-                <div key={i} className="bg-white border border-wed-line rounded-2xl p-8 text-center">
+                <div key={i} className="bg-wed-card border border-wed-line rounded-[var(--wed-radius)] p-8 text-center">
                   <h3 className="font-display text-3xl text-wed-accent">{f.t}</h3>
                   <p className="mt-4 text-wed-muted leading-relaxed whitespace-pre-line">{f.d}</p>
                 </div>
@@ -268,10 +278,10 @@ export default function PublicWedding({ preview = false }) {
 
       {/* DRESS CODE */}
       {dress_code.length > 0 && (
-        <Section id="dresscode" eyebrow="What to wear" title="Dress Code">
+        <Section theme={theme} id="dresscode" eyebrow="What to wear" title="Dress Code">
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {dress_code.map((d, i) => (
-              <div key={d.id || i} className="bg-white border border-wed-line rounded-2xl p-6 text-center">
+              <div key={d.id || i} className="bg-wed-card border border-wed-line rounded-[var(--wed-radius)] p-6 text-center">
                 <Shirt className="h-6 w-6 mx-auto text-wed-accent" />
                 <h3 className="mt-3 font-display text-2xl">{d.event_name}</h3>
                 <p className="mt-2 text-sm text-wed-muted">{d.description}</p>
@@ -283,10 +293,10 @@ export default function PublicWedding({ preview = false }) {
 
       {/* ACCOMMODATION */}
       {accommodation.length > 0 && (
-        <Section id="stay" eyebrow="Where to stay" title="Accommodation" surface>
+        <Section theme={theme} id="stay" eyebrow="Where to stay" title="Accommodation" surface>
           <div className="grid sm:grid-cols-2 gap-6">
             {accommodation.map((a, i) => (
-              <div key={a.id || i} className="bg-white border border-wed-line rounded-2xl p-7">
+              <div key={a.id || i} className="bg-wed-card border border-wed-line rounded-[var(--wed-radius)] p-7">
                 <div className="flex items-center gap-2 text-wed-accent"><Hotel className="h-5 w-5" /><h3 className="font-display text-2xl">{a.hotel_name}</h3></div>
                 {a.address && <p className="mt-3 text-sm text-wed-muted flex items-start gap-2"><MapPin className="h-4 w-4 mt-0.5" /> {a.address}</p>}
                 {a.contact && <p className="mt-1 text-sm text-wed-muted flex items-center gap-2"><Phone className="h-4 w-4" /> {a.contact}</p>}
@@ -298,31 +308,31 @@ export default function PublicWedding({ preview = false }) {
       )}
 
       {/* RSVP */}
-      <Section id="rsvp" eyebrow="Will you join us?" title="RSVP" surface>
+      <Section theme={theme} id="rsvp" eyebrow="Will you join us?" title="RSVP" surface>
         <div className="max-w-lg mx-auto">
           {submitted ? (
-            <div className="text-center bg-white border border-wed-line rounded-2xl p-10">
+            <div className="text-center bg-wed-card border border-wed-line rounded-[var(--wed-radius)] p-10">
               <h3 className="font-display text-3xl">Thank you!</h3>
               <p className="mt-3 text-wed-muted">Your response has been recorded. We can't wait to celebrate with you.</p>
             </div>
           ) : (
-            <form onSubmit={submitRsvp} className="bg-white border border-wed-line rounded-2xl p-8 space-y-5">
+            <form onSubmit={submitRsvp} className="bg-wed-card border border-wed-line rounded-[var(--wed-radius)] p-8 space-y-5">
               <div>
-                <Label className="text-xs uppercase tracking-wider text-wed-muted">Full Name</Label>
+                <Label className="text-base text-wed-ink">Full Name</Label>
                 <Input data-testid="rsvp-name-input" required maxLength={100} autoComplete="name" value={rsvp.name} onChange={(e) => setRsvp({ ...rsvp, name: e.target.value })}
                   className="mt-2 bg-transparent border-0 border-b border-wed-line rounded-none px-0 focus-visible:ring-0 focus-visible:border-wed-accent" />
               </div>
               <div>
-                <Label className="text-xs uppercase tracking-wider text-wed-muted">Phone Number</Label>
+                <Label className="text-base text-wed-ink">Phone Number</Label>
                 <Input data-testid="rsvp-phone-input" required type="tel" autoComplete="tel" pattern="[0-9+\(\)\-\. ]{3,25}" title="Digits, spaces and + only" value={rsvp.phone} onChange={(e) => setRsvp({ ...rsvp, phone: e.target.value })}
                   className="mt-2 bg-transparent border-0 border-b border-wed-line rounded-none px-0 focus-visible:ring-0 focus-visible:border-wed-accent" />
               </div>
               <div>
-                <Label className="text-xs uppercase tracking-wider text-wed-muted">Will you attend?</Label>
+                <Label className="text-base text-wed-ink">Will you attend?</Label>
                 <div className="mt-3 flex gap-3">
                   {[{ v: "yes", l: "Joyfully accept" }, { v: "no", l: "Regretfully decline" }].map((o) => (
                     <button key={o.v} type="button" data-testid={`rsvp-attend-${o.v}`} onClick={() => setRsvp({ ...rsvp, attending: o.v })}
-                      className={`flex-1 rounded-full border px-4 py-2.5 text-sm transition-all ${rsvp.attending === o.v ? "bg-wed-accent text-white border-wed-accent" : "border-wed-line text-wed-muted"}`}>
+                      className={`flex-1 rounded-full border px-4 py-2.5 text-sm transition-all ${rsvp.attending === o.v ? "bg-wed-accent text-wed-on-accent border-wed-accent" : "border-wed-line text-wed-muted"}`}>
                       {o.l}
                     </button>
                   ))}
@@ -330,12 +340,12 @@ export default function PublicWedding({ preview = false }) {
               </div>
               {rsvp.attending === "yes" && (
                 <div>
-                  <Label className="text-xs uppercase tracking-wider text-wed-muted">Number of Guests</Label>
+                  <Label className="text-base text-wed-ink">Number of Guests</Label>
                   <Input data-testid="rsvp-guests-input" type="number" min="1" max="20" value={rsvp.guests} onChange={(e) => setRsvp({ ...rsvp, guests: e.target.value })}
                     className="mt-2 bg-transparent border-0 border-b border-wed-line rounded-none px-0 focus-visible:ring-0 focus-visible:border-wed-accent" />
                 </div>
               )}
-              <Button data-testid="rsvp-submit-btn" type="submit" disabled={submitting} className="w-full rounded-full bg-wed-accent hover:bg-wed-ink text-white h-11">
+              <Button data-testid="rsvp-submit-btn" type="submit" disabled={submitting} className="w-full rounded-full bg-wed-accent hover:bg-wed-ink text-wed-on-accent hover:text-wed-bg h-11">
                 {submitting ? "Sending…" : "Send RSVP"}
               </Button>
             </form>
@@ -345,20 +355,20 @@ export default function PublicWedding({ preview = false }) {
 
       {/* GIFTS */}
       {(gifts.message || gifts.upi_qr_url || gifts.registry_link) && (
-        <Section id="gifts" eyebrow="With love" title="Gifts">
+        <Section theme={theme} id="gifts" eyebrow="With love" title="Gifts">
           <div className="max-w-xl mx-auto text-center">
             <Gift className="h-8 w-8 mx-auto text-wed-accent" />
             {gifts.message && <p className="mt-5 text-wed-muted leading-relaxed">{gifts.message}</p>}
             {gifts.upi_qr_url && (
-              <div className="mt-8 inline-block bg-white border border-wed-line rounded-2xl p-5">
+              <div className="mt-8 inline-block bg-white border border-wed-line rounded-[var(--wed-radius)] p-5">
                 <img src={gifts.upi_qr_url} alt="UPI QR" className="h-52 w-52 object-contain" />
-                <p className="mt-3 text-xs uppercase tracking-widest text-wed-muted">Scan to bless us</p>
+                <p className="mt-3 text-sm text-black/70">Scan to bless us</p>
               </div>
             )}
             {gifts.registry_link && (
               <div className="mt-8">
                 <a href={gifts.registry_link} target="_blank" rel="noreferrer">
-                  <Button variant="outline" className="rounded-full border-wed-line gap-2"><ExternalLink className="h-4 w-4" /> View Gift Registry</Button>
+                  <Button variant="outline" className="rounded-full border-wed-line bg-wed-card gap-2"><ExternalLink className="h-4 w-4" /> View Gift Registry</Button>
                 </a>
               </div>
             )}
@@ -366,9 +376,10 @@ export default function PublicWedding({ preview = false }) {
         </Section>
       )}
 
-      <footer className="py-14 text-center">
-        <p className="font-accent text-3xl">{hero.bride_name} <span className="text-wed-gold">&</span> {hero.groom_name}</p>
-        {branding && <p className="mt-3 text-sm text-wed-muted">Made with <Link to="/" data-testid="branding" className="underline underline-offset-4">ForeverWed</Link></p>}
+      <footer className="relative isolate pt-48 pb-72 px-6 text-center text-[color:var(--s-text)]">
+        <ThemeScene theme={theme} className="-z-10" />
+        <p className="font-brand text-[calc(clamp(1.5rem,5vw,2.25rem)*var(--name-scale))] leading-tight">{hero.bride_name} <span>&amp;</span> {hero.groom_name}</p>
+        {branding && <p className="mt-3 text-base">Made with <Link to="/" data-testid="branding" className="underline underline-offset-4">ForeverWed</Link></p>}
       </footer>
 
       {music.enabled && music.track_url && <MusicPlayer src={music.track_url} name={music.track_name} />}
