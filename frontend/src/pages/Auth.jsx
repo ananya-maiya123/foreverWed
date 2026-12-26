@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import Scene, { Mandap } from "@/components/Scene";
+import { BRAND_SCENE } from "@/lib/themes";
 import { useAuth } from "@/context/AuthContext";
 import { formatApiError } from "@/lib/api";
 
@@ -24,7 +26,7 @@ export default function Auth() {
     try {
       if (mode === "login") await login(form.email, form.password);
       else await register(form.name, form.email, form.password);
-      toast.success("Welcome to ForeverBegins");
+      toast.success("Welcome to ForeverWed");
       navigate("/dashboard");
     } catch (err) {
       toast.error(formatApiError(err.response?.data?.detail) || "Authentication failed");
@@ -34,18 +36,12 @@ export default function Auth() {
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-wed-bg font-body">
-      <div className="relative hidden lg:block">
-        <img
-          src="https://images.unsplash.com/photo-1769812344142-00c7f6584885?crop=entropy&cs=srgb&fm=jpg&q=85&w=1400"
-          alt="wedding venue"
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-        <div className="absolute inset-0 bg-wed-ink/30" />
-        <div className="absolute bottom-12 left-12 right-12 text-white">
-          <div className="font-accent text-2xl">ForeverBegins</div>
-          <p className="mt-3 font-display text-4xl font-light leading-tight">Begin your forever in just a few moments.</p>
-        </div>
+    <div className="min-h-screen grid grid-rows-[auto_1fr] lg:grid-rows-1 lg:grid-cols-2 bg-wed-bg font-body">
+      <div className="relative isolate h-44 sm:h-56 lg:h-auto text-white">
+        <Scene colors={BRAND_SCENE} className="-z-10">
+          <Mandap className="hidden lg:block absolute bottom-[-1%] left-1/2 -translate-x-1/2 h-[60%]" />
+        </Scene>
+        <p className="hidden lg:block absolute top-[21%] inset-x-12 text-center font-brand text-5xl leading-[1.05] text-balance">It all begins with an invitation</p>
       </div>
 
       <div className="flex items-center justify-center p-6">
@@ -55,8 +51,8 @@ export default function Auth() {
           transition={{ duration: 0.6 }}
           className="w-full max-w-md"
         >
-          <Link to="/" className="font-accent text-xl">Forever<span className="text-wed-accent">Wed</span></Link>
-          <h1 className="mt-8 font-display text-4xl font-light">
+          <Link to="/" className="font-brand text-2xl text-wed-accent">ForeverWed</Link>
+          <h1 className="mt-8 font-brand text-4xl">
             {mode === "login" ? "Welcome back" : "Create your account"}
           </h1>
           <p className="mt-2 text-wed-muted text-sm">
@@ -66,22 +62,22 @@ export default function Auth() {
           <form onSubmit={submit} className="mt-8 space-y-5">
             {mode === "register" && (
               <div>
-                <Label className="text-xs uppercase tracking-wider text-wed-muted">Your Name</Label>
+                <Label className="text-sm text-wed-ink">Your Name</Label>
                 <Input data-testid="auth-name-input" value={form.name} onChange={change("name")} required
-                  className="mt-2 bg-transparent border-0 border-b border-wed-line rounded-none px-0 focus-visible:ring-0 focus-visible:border-wed-accent" />
+                  className="mt-2 h-12 rounded-xl border-wed-line bg-white px-4 text-base" />
               </div>
             )}
             <div>
-              <Label className="text-xs uppercase tracking-wider text-wed-muted">Email</Label>
+              <Label className="text-sm text-wed-ink">Email</Label>
               <Input data-testid="auth-email-input" type="email" autoComplete="email" value={form.email} onChange={change("email")} required
-                className="mt-2 bg-transparent border-0 border-b border-wed-line rounded-none px-0 focus-visible:ring-0 focus-visible:border-wed-accent" />
+                className="mt-2 h-12 rounded-xl border-wed-line bg-white px-4 text-base" />
             </div>
             <div>
-              <Label className="text-xs uppercase tracking-wider text-wed-muted">Password</Label>
+              <Label className="text-sm text-wed-ink">Password</Label>
               <Input data-testid="auth-password-input" type="password" value={form.password} onChange={change("password")} required
                 autoComplete={mode === "login" ? "current-password" : "new-password"}
                 minLength={mode === "login" ? undefined : 8} maxLength={mode === "login" ? undefined : 72}
-                className="mt-2 bg-transparent border-0 border-b border-wed-line rounded-none px-0 focus-visible:ring-0 focus-visible:border-wed-accent" />
+                className="mt-2 h-12 rounded-xl border-wed-line bg-white px-4 text-base" />
             </div>
             {mode === "login" ? (
               <Link to="/reset-password" data-testid="forgot-password-link" className="block text-sm text-wed-accent">Forgot your password?</Link>
@@ -89,7 +85,7 @@ export default function Auth() {
               <p className="text-xs text-wed-muted">Use at least 8 characters.</p>
             )}
             <Button data-testid="auth-submit-btn" type="submit" disabled={loading}
-              className="w-full rounded-full bg-wed-accent hover:bg-wed-ink text-white h-11">
+              className="w-full rounded-full bg-wed-accent hover:bg-wed-ink text-white h-12 text-base">
               {loading ? "Please wait…" : mode === "login" ? "Sign In" : "Create Account"}
             </Button>
           </form>

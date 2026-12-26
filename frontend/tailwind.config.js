@@ -22,6 +22,8 @@ module.exports = {
           gold: 'hsl(var(--wed-gold) / <alpha-value>)',
           sage: 'hsl(var(--wed-sage) / <alpha-value>)',
           line: 'hsl(var(--wed-line) / <alpha-value>)',
+          card: 'hsl(var(--wed-card) / <alpha-value>)',
+          'on-accent': 'hsl(var(--wed-on-accent) / <alpha-value>)',
         },
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',

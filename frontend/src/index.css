@@ -1,14 +1,13 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400;1,500&family=Italiana&family=Outfit:wght@200;300;400;500;600&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --bg-primary: #FAF9F6;
-  --bg-secondary: #F4EFEB;
+  --bg-primary: #FFFAFB;
+  --bg-secondary: #FFEEF2;
   --text-primary: #2C2C2C;
   --text-secondary: #5C564F;
-  --accent: #C27A7E;
+  --accent: #B3204F;
   --gold: #C8A97E;
   --sage: #E8EBE6;
   --border: #E5E0D8;
@@ -25,7 +24,9 @@ body {
 }
 
 html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
+.font-brand { font-family: 'Rozha One', Georgia, serif; font-weight: 400; }
 .font-display { font-family: 'Cormorant Garamond', serif; }
 .font-accent { font-family: 'Italiana', serif; }
 .font-body { font-family: 'Outfit', sans-serif; }
@@ -35,7 +36,7 @@ html { scroll-behavior: smooth; }
 /* elegant thin scrollbar */
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-track { background: var(--bg-secondary); }
-::-webkit-scrollbar-thumb { background: #d8cfc4; border-radius: 4px; }
+::-webkit-scrollbar-thumb { background: #e3b3c1; border-radius: 4px; }
 
 @layer base {
   :root {
@@ -45,7 +46,7 @@ html { scroll-behavior: smooth; }
     --card-foreground: 0 0% 17%;
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 17%;
-    --primary: 357 38% 62%;
+    --primary: 341 70% 41%;
     --primary-foreground: 0 0% 100%;
     --secondary: 33 24% 94%;
     --secondary-foreground: 0 0% 17%;
@@ -57,16 +58,18 @@ html { scroll-behavior: smooth; }
     --destructive-foreground: 0 0% 100%;
     --border: 36 22% 87%;
     --input: 36 22% 87%;
-    --ring: 357 38% 62%;
+    --ring: 341 70% 41%;
     --radius: 0.75rem;
-    --wed-bg: 40 33% 97%;
-    --wed-surface: 33 24% 94%;
-    --wed-ink: 0 0% 17%;
-    --wed-muted: 32 8% 34%;
-    --wed-accent: 357 37% 62%;
-    --wed-gold: 35 40% 64%;
-    --wed-sage: 96 9% 91%;
-    --wed-line: 37 22% 87%;
+    --wed-bg: 345 100% 99%;
+    --wed-surface: 346 100% 96%;
+    --wed-ink: 326 60% 15%;
+    --wed-muted: 328 16% 36%;
+    --wed-accent: 341 70% 41%;
+    --wed-gold: 42 100% 59%;
+    --wed-sage: 346 100% 93%;
+    --wed-line: 343 45% 88%;
+    --wed-card: 0 0% 100%;
+    --wed-on-accent: 0 0% 100%;
   }
 }
 
