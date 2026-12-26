@@ -44,7 +44,8 @@ function AppRouter() {
 
 function App() {
   return (
-    <BrowserRouter>
+    // Switch screens at once, so fast typing never lands in the previous section.
+    <BrowserRouter useTransitions={false}>
       <AuthProvider>
         <AppRouter />
         <Toaster position="top-center" />
