@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Countdown from "@/components/Countdown";
 import MusicPlayer from "@/components/MusicPlayer";
-import Scene, { Sprig } from "@/components/Scene";
+import Scene, { Crest } from "@/components/Scene";
 import { getThemeVars, ownBackground } from "@/lib/themes";
 
 const reveal = {
@@ -22,9 +22,9 @@ function Section({ id, eyebrow, title, children, surface }) {
     <section id={id} className={`py-20 md:py-28 ${surface ? "bg-wed-surface" : ""}`}>
       <div className="max-w-5xl mx-auto px-6">
         <motion.div initial="hidden" whileInView="show" viewport={{ once: true, margin: "-80px" }} variants={reveal}>
-          {title && <Sprig className="mx-auto" />}
+          {title && <Crest className="mx-auto" />}
           {eyebrow && <p className="mt-4 text-center text-base text-wed-accent">{eyebrow}</p>}
-          {title && <h2 className="mt-1 text-center font-display text-4xl md:text-5xl font-light">{title}</h2>}
+          {title && <h2 className="mt-1 text-center font-display text-4xl md:text-5xl ">{title}</h2>}
           <div className="mt-12">{children}</div>
         </motion.div>
       </div>
@@ -75,7 +75,7 @@ export default function PublicWedding({ preview = false }) {
   if (error === 410) {
     return (
       <div data-testid="ended" className="min-h-screen flex flex-col items-center justify-center bg-wed-bg text-center px-6">
-        <h1 className="font-display text-5xl font-light">This celebration has ended</h1>
+        <h1 className="font-display text-5xl ">This celebration has ended</h1>
         <p className="mt-4 text-wed-muted">Thank you for being part of it.</p>
       </div>
     );
@@ -83,7 +83,7 @@ export default function PublicWedding({ preview = false }) {
   if (error !== null) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-wed-bg text-center px-6">
-        <h1 className="font-display text-5xl font-light">{preview ? "We could not load your preview" : "Invitation not found"}</h1>
+        <h1 className="font-display text-5xl ">{preview ? "We could not load your preview" : "Invitation not found"}</h1>
         <p className="mt-4 text-wed-muted">{preview ? "Check your connection and try again." : "This wedding website may not be published yet."}</p>
       </div>
     );
@@ -124,10 +124,10 @@ export default function PublicWedding({ preview = false }) {
     <div className="bg-wed-bg text-wed-ink font-body" style={getThemeVars(content.theme)}>
       {preview && <PreviewFrame />}
       {/* HERO */}
-      <section className="relative min-h-screen flex flex-col items-center justify-center text-center text-white">
+      <section className={`relative min-h-screen flex flex-col items-center justify-center text-center text-white ${background ? "" : "pt-32 pb-[31vh]"}`}>
         <div className="absolute inset-0">
           {!background ? (
-            <Scene />
+            <Scene arch />
           ) : hero.background_type === "video" ? (
             <video src={background} autoPlay muted loop playsInline className="h-full w-full object-cover" />
           ) : (
@@ -135,16 +135,16 @@ export default function PublicWedding({ preview = false }) {
           )}
           {background && <div className="absolute inset-0 hero-overlay" />}
         </div>
-        <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.1 }} className="relative px-6">
+        <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="relative px-6">
           <p className="text-lg">We're getting married</p>
-          <h1 className="mt-6 font-brand text-5xl sm:text-7xl lg:text-8xl leading-none text-balance [overflow-wrap:anywhere]">
+          <h1 className="mt-6 font-brand text-[clamp(1.7rem,7.2vw,4rem)] max-w-4xl mx-auto leading-[1.15] text-balance [overflow-wrap:anywhere]">
             {hero.bride_name} <span>&amp;</span> {hero.groom_name}
           </h1>
           <p className="mt-6 text-base sm:text-lg max-w-xl mx-auto font-body">{hero.welcome_message}</p>
           {hero.wedding_date && <p className="mt-6 font-display text-2xl sm:text-3xl">{formatDate(hero.wedding_date)}</p>}
         </motion.div>
         {hero.wedding_date && (
-          <div className="relative mt-12 px-6">
+          <div className="relative mt-8 px-6">
             <Countdown date={hero.wedding_date} light />
           </div>
         )}
@@ -198,7 +198,7 @@ export default function PublicWedding({ preview = false }) {
           <div className="grid sm:grid-cols-2 gap-6">
             {events.map((ev, i) => (
               <div key={ev.id || i} className="bg-wed-card border border-wed-line rounded-2xl overflow-hidden">
-                <div className="relative h-32"><Scene /></div>
+                <div aria-hidden="true" className="h-1.5 bg-wed-gold" />
                 <div className="p-7">
                 <h3 className="font-display text-4xl text-wed-accent">{ev.name}</h3>
                 <div className="mt-4 space-y-2 text-sm text-wed-muted">
@@ -377,7 +377,7 @@ export default function PublicWedding({ preview = false }) {
 
       <footer className="relative isolate pt-48 pb-72 px-6 text-center text-white">
         <Scene className="-z-10" />
-        <p className="font-brand text-4xl sm:text-5xl">{hero.bride_name} <span>&amp;</span> {hero.groom_name}</p>
+        <p className="font-brand text-2xl sm:text-4xl">{hero.bride_name} <span>&amp;</span> {hero.groom_name}</p>
         {branding && <p className="mt-3 text-base">Made with <Link to="/" data-testid="branding" className="underline underline-offset-4">ForeverWed</Link></p>}
       </footer>
 

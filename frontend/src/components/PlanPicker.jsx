@@ -10,7 +10,7 @@ export default function PlanPicker({ open, onOpenChange, offers, upgrading, onCh
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-5xl max-h-[92dvh] overflow-y-auto bg-wed-bg text-wed-ink">
         <DialogHeader>
-          <DialogTitle className="font-brand text-3xl font-normal">{upgrading ? "Upgrade your invitation" : "Choose how to publish"}</DialogTitle>
+          <DialogTitle className="font-display text-3xl font-normal">{upgrading ? "Upgrade your invitation" : "Choose how to publish"}</DialogTitle>
           <DialogDescription className="text-wed-muted">
             {upgrading ? "Your link and replies stay the same. You only pay the difference." : "One payment, no subscription. You can upgrade later and pay only the difference."}
           </DialogDescription>
@@ -21,9 +21,9 @@ export default function PlanPicker({ open, onOpenChange, offers, upgrading, onCh
             const blocked = offer.problems.length > 0;
             return (
               <section key={offer.plan} data-testid={`plan-${offer.plan}`} aria-label={offer.name} className="flex flex-col rounded-2xl border border-wed-line bg-white p-6">
-                <h3 className="font-brand text-2xl">{offer.name}</h3>
+                <h3 className="font-display text-2xl">{offer.name}</h3>
                 <p className="text-sm text-wed-muted">{info.blurb}</p>
-                <p className="mt-4 font-brand text-4xl">{rupees(offer.due)}</p>
+                <p className="mt-4 font-display text-4xl">{rupees(offer.due)}</p>
                 {offer.due > 0 && offer.due < offer.price && <p className="text-xs text-wed-muted">{rupees(offer.price)} less what you already paid</p>}
                 <ul className="mt-5 mb-6 space-y-2 text-sm">
                   {info.features.map((f) => (

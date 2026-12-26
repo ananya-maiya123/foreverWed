@@ -1365,25 +1365,20 @@
   resolved "https://registry.yarnpkg.com/@floating-ui/utils/-/utils-0.2.13.tgz#ddb77625ae341489dbb7ec477889fe340974fbbb"
   integrity sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==
 
-"@fontsource/cormorant-garamond@5.3.1":
+"@fontsource/cinzel-decorative@5.3.1":
   version "5.3.1"
-  resolved "https://registry.yarnpkg.com/@fontsource/cormorant-garamond/-/cormorant-garamond-5.3.1.tgz#e98c0326063aa01448cfff36bcc52edf54f49152"
-  integrity sha512-p4s1hwOL1LRi3yttsa53gytDm1PwcBI7ImJ5K/IRtLOxajZCCaQKLsNPE6VBs4e2YL3WkB6vEMon5ocHqPeO6w==
+  resolved "https://registry.yarnpkg.com/@fontsource/cinzel-decorative/-/cinzel-decorative-5.3.1.tgz#acb0a78329b49f0a9acad1649bef371cd1dcb62a"
+  integrity sha512-R9MzZ6rfsSAD7PEqCzSBDDMhQN1w9S1AH8mkzwDlvOmrkB/xIh+HuLWHol6rc0G9jaxMn3pM318UBl3an+FDFg==
 
-"@fontsource/italiana@5.3.1":
+"@fontsource/cinzel@5.3.1":
   version "5.3.1"
-  resolved "https://registry.yarnpkg.com/@fontsource/italiana/-/italiana-5.3.1.tgz#aaf1377672ab5fc6d67bece50ecb5c30abb4ae00"
-  integrity sha512-Mub6ZIrsGVpEl924exhKDbkwGmXPH2C98o6C0ZqoofpGs6BmVdOuCtu2yXlXBpRmDwukkqQjcBLtXphjTpz/Qg==
+  resolved "https://registry.yarnpkg.com/@fontsource/cinzel/-/cinzel-5.3.1.tgz#8a603cf0a45bc7409398d0945256b34bce0c831f"
+  integrity sha512-ufbWVewK5gDCQ2PFu4JX2jQ6IQxXyyLfcLBTHew8DXnF20/sXwewVK/mE1awA4/c03zKSJk5L/YxwEwcBRXmzg==
 
-"@fontsource/outfit@5.3.1":
+"@fontsource/marcellus@5.3.1":
   version "5.3.1"
-  resolved "https://registry.yarnpkg.com/@fontsource/outfit/-/outfit-5.3.1.tgz#f993339dd0c25d997df236cd60808d9cb1d4eb10"
-  integrity sha512-lawNhYEgHNDe6Bm99TPkCOa/rzVN19NAbU5NlM4wo04xpNBI1tguR2kdlRR0v8AldQbgBPyZN5Z9DequdfbVxA==
-
-"@fontsource/rozha-one@5.3.1":
-  version "5.3.1"
-  resolved "https://registry.yarnpkg.com/@fontsource/rozha-one/-/rozha-one-5.3.1.tgz#2f14e9eaad4849c2c7cbbe83eca045fb4a106e21"
-  integrity sha512-r/0oh9jWiMxhejII9XroyCoS+PohcLR21nXoRtxmvOKHIZhJa2LgAtcfVsxLHVPSSr1t/M94MV3Y7ZovjFDkZA==
+  resolved "https://registry.yarnpkg.com/@fontsource/marcellus/-/marcellus-5.3.1.tgz#12fa5e46078db562f7df51b24bb5c8a011dec13d"
+  integrity sha512-Fb/9aP5tbrWsHyv7NtNsxFsISNGzYqDREtQgB3OXTT//gtr6tZoNl9+PD0keraTcuQfClmKYypz56MDn3PZMTg==
 
 "@humanfs/core@^0.19.2":
   version "0.19.2"

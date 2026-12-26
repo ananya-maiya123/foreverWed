@@ -3,11 +3,11 @@
 @tailwind utilities;
 
 :root {
-  --bg-primary: #FFFAFB;
-  --bg-secondary: #FFEEF2;
+  --bg-primary: #FDFBF7;
+  --bg-secondary: #F8F1E6;
   --text-primary: #2C2C2C;
   --text-secondary: #5C564F;
-  --accent: #B3204F;
+  --accent: #7D0C26;
   --gold: #C8A97E;
   --sage: #E8EBE6;
   --border: #E5E0D8;
@@ -17,7 +17,7 @@
 
 body {
   margin: 0;
-  font-family: 'Outfit', sans-serif;
+  font-family: 'Marcellus', Georgia, serif;
   background-color: var(--bg-primary);
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
@@ -26,17 +26,17 @@ body {
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
-.font-brand { font-family: 'Rozha One', Georgia, serif; font-weight: 400; }
-.font-display { font-family: 'Cormorant Garamond', serif; }
-.font-accent { font-family: 'Italiana', serif; }
-.font-body { font-family: 'Outfit', sans-serif; }
+/* Names and the logo, headings, then reading text */
+.font-brand { font-family: 'Cinzel Decorative', 'Cinzel', Georgia, serif; font-weight: 700; }
+.font-display { font-family: 'Cinzel', Georgia, serif; font-weight: 600; }
+.font-body { font-family: 'Marcellus', Georgia, serif; }
 
 ::selection { background: var(--accent); color: #fff; }
 
 /* elegant thin scrollbar */
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-track { background: var(--bg-secondary); }
-::-webkit-scrollbar-thumb { background: #e3b3c1; border-radius: 4px; }
+::-webkit-scrollbar-thumb { background: #cdb27c; border-radius: 4px; }
 
 @layer base {
   :root {
@@ -46,7 +46,7 @@ html { scroll-behavior: smooth; }
     --card-foreground: 0 0% 17%;
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 17%;
-    --primary: 341 70% 41%;
+    --primary: 346 82% 27%;
     --primary-foreground: 0 0% 100%;
     --secondary: 33 24% 94%;
     --secondary-foreground: 0 0% 17%;
@@ -58,16 +58,16 @@ html { scroll-behavior: smooth; }
     --destructive-foreground: 0 0% 100%;
     --border: 36 22% 87%;
     --input: 36 22% 87%;
-    --ring: 341 70% 41%;
+    --ring: 346 82% 27%;
     --radius: 0.75rem;
-    --wed-bg: 345 100% 99%;
-    --wed-surface: 346 100% 96%;
-    --wed-ink: 326 60% 15%;
-    --wed-muted: 328 16% 36%;
-    --wed-accent: 341 70% 41%;
-    --wed-gold: 42 100% 59%;
-    --wed-sage: 346 100% 93%;
-    --wed-line: 343 45% 88%;
+    --wed-bg: 40 60% 98%;
+    --wed-surface: 40 55% 94%;
+    --wed-ink: 346 70% 10%;
+    --wed-muted: 346 18% 32%;
+    --wed-accent: 346 82% 27%;
+    --wed-gold: 41 67% 67%;
+    --wed-sage: 40 50% 91%;
+    --wed-line: 38 38% 82%;
     --wed-card: 0 0% 100%;
     --wed-on-accent: 0 0% 100%;
   }

@@ -44,7 +44,7 @@ export default function PasswordReset() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-wed-bg font-body p-6">
       <div className="w-full max-w-md">
-        <h1 className="font-brand text-4xl">{token ? "Choose a new password" : "Reset your password"}</h1>
+        <h1 className="font-display text-4xl">{token ? "Choose a new password" : "Reset your password"}</h1>
         {sent ? (
           <p data-testid="reset-sent" className="mt-6 text-wed-muted">
             If that email has an account, a reset link is on its way. It expires in 30 minutes.

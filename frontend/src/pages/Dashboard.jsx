@@ -419,13 +419,13 @@ export default function Dashboard() {
   if (loadFailed && !wedding) {
     return (
       <div className="min-h-screen flex flex-col gap-6 items-center justify-center bg-wed-bg text-wed-muted">
-        <p className="font-brand text-2xl">We could not load your dashboard.</p>
+        <p className="font-display text-2xl">We could not load your dashboard.</p>
         <Button onClick={load} className="rounded-full bg-wed-accent hover:bg-wed-ink text-white">Try again</Button>
       </div>
     );
   }
   if (!wedding) {
-    return <div className="min-h-screen flex items-center justify-center bg-wed-bg font-brand text-2xl text-wed-muted">Loading…</div>;
+    return <div className="min-h-screen flex items-center justify-center bg-wed-bg font-display text-2xl text-wed-muted">Loading…</div>;
   }
 
   const publicUrl = wedding.slug ? `${window.location.origin}/w/${wedding.slug}` : "";
@@ -465,7 +465,7 @@ export default function Dashboard() {
             <div key={c.label} data-testid={c.tid} className="bg-white border border-wed-line rounded-2xl p-6 flex items-center gap-4">
               <div className="h-12 w-12 rounded-xl bg-wed-sage flex items-center justify-center text-wed-accent"><c.icon className="h-5 w-5" /></div>
               <div>
-                <div className="font-brand text-4xl leading-none">{c.value}</div>
+                <div className="font-display text-4xl leading-none">{c.value}</div>
                 <div className="text-xs uppercase tracking-wider text-wed-muted mt-1">{c.label}</div>
               </div>
             </div>
@@ -474,10 +474,10 @@ export default function Dashboard() {
 
         {wedding.plan ? (
         <div className="mt-6">
-          <div data-testid="published-banner" className="bg-[#5c0f38] text-white rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div data-testid="published-banner" className="bg-[#3d0614] text-white rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 text-wed-gold text-sm"><Sparkles className="h-4 w-4" /> {wedding.is_live ? "Your website is live" : "Your website is offline"}</div>
-              <div className="mt-2 font-brand text-2xl break-all">{publicUrl}</div>
+              <div className="mt-2 font-display text-2xl break-all">{publicUrl}</div>
               <p data-testid="plan-status" className="mt-1 text-sm text-white/75">
                 {planName} plan. {wedding.is_live
                   ? onlineUntil && `Online until ${onlineUntil}.`
@@ -500,10 +500,10 @@ export default function Dashboard() {
           </div>
         </div>
         ) : (
-          <div data-testid="draft-banner" className="bg-[#5c0f38] text-white rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div data-testid="draft-banner" className="bg-[#3d0614] text-white rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
             <div>
               <div className="flex items-center gap-2 text-wed-gold text-sm"><Sparkles className="h-4 w-4" /> Free to design</div>
-              <div className="mt-2 font-brand text-2xl">Only you can see this draft</div>
+              <div className="mt-2 font-display text-2xl">Only you can see this draft</div>
               <p className="mt-1 text-sm text-white/75">Publish when you love it. You will get a link to share and can collect RSVPs. There is a free plan, and you can keep editing afterwards.</p>
             </div>
             <div className="flex flex-wrap gap-3 shrink-0">
@@ -564,7 +564,7 @@ export default function Dashboard() {
             <div className="bg-white border border-wed-line rounded-2xl p-6 md:p-8">
               <div className="flex items-start justify-between gap-4 mb-6">
                 <div>
-                  <h2 ref={heading} tabIndex={-1} className="font-brand text-3xl outline-none">{sectionCfg.label}</h2>
+                  <h2 ref={heading} tabIndex={-1} className="font-display text-3xl outline-none">{sectionCfg.label}</h2>
                   {sectionCfg.hint && <p className="mt-1 text-sm text-wed-muted">{sectionCfg.hint}</p>}
                 </div>
                 <Button data-testid="save-section-btn" onClick={() => saveSection(active)} disabled={saving}
@@ -611,7 +611,7 @@ export default function Dashboard() {
                         >
                           <div className="relative h-44"><Scene colors={t.scene} /></div>
                           <div className="px-4 py-3 flex items-center justify-between bg-white">
-                            <span className="font-brand text-xl">{t.name}</span>
+                            <span className="font-display text-xl">{t.name}</span>
                             {selected && <CheckCircle2 className="h-5 w-5 text-wed-accent" />}
                           </div>
                         </button>

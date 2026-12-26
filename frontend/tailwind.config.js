@@ -8,9 +8,8 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        display: ['Cormorant Garamond', 'serif'],
-        accent: ['Italiana', 'serif'],
-        body: ['Outfit', 'sans-serif'],
+        display: ['Cinzel', 'Georgia', 'serif'],
+        body: ['Marcellus', 'Georgia', 'serif'],
       },
       colors: {
         wed: {

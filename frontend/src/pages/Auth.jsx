@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import Scene, { Mandap } from "@/components/Scene";
+import Scene, { Pavilion } from "@/components/Scene";
 import { BRAND_SCENE } from "@/lib/themes";
 import { useAuth } from "@/context/AuthContext";
 import { formatApiError } from "@/lib/api";
@@ -39,9 +39,9 @@ export default function Auth() {
     <div className="min-h-screen grid grid-rows-[auto_1fr] lg:grid-rows-1 lg:grid-cols-2 bg-wed-bg font-body">
       <div className="relative isolate h-44 sm:h-56 lg:h-auto text-white">
         <Scene colors={BRAND_SCENE} className="-z-10">
-          <Mandap className="hidden lg:block absolute bottom-[-1%] left-1/2 -translate-x-1/2 h-[60%]" />
+          <Pavilion className="hidden lg:block absolute bottom-[-1%] left-1/2 -translate-x-1/2 h-[60%]" />
         </Scene>
-        <p className="hidden lg:block absolute top-[21%] inset-x-12 text-center font-brand text-5xl leading-[1.05] text-balance">It all begins with an invitation</p>
+        <p className="hidden lg:block absolute top-[21%] inset-x-12 text-center font-display text-5xl leading-[1.05] text-balance">It all begins with an invitation</p>
       </div>
 
       <div className="flex items-center justify-center p-6">
@@ -52,7 +52,7 @@ export default function Auth() {
           className="w-full max-w-md"
         >
           <Link to="/" className="font-brand text-2xl text-wed-accent">ForeverWed</Link>
-          <h1 className="mt-8 font-brand text-4xl">
+          <h1 className="mt-8 font-display text-4xl">
             {mode === "login" ? "Welcome back" : "Create your account"}
           </h1>
           <p className="mt-2 text-wed-muted text-sm">

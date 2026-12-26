@@ -36,7 +36,7 @@ export default function Countdown({ date, light = true }) {
     <div data-testid="countdown" className="flex items-center justify-center gap-5 sm:gap-9">
       {items.map((it) => (
         <div key={it.label} className="flex flex-col items-center">
-          <span className={`font-display font-light tabular-nums text-4xl sm:text-6xl ${color}`}>
+          <span className={`font-display tabular-nums text-3xl sm:text-5xl ${color}`}>
             {String(it.value).padStart(2, "0")}
           </span>
           <span className={`mt-1 text-sm sm:text-base ${sub}`}>{it.label}</span>
