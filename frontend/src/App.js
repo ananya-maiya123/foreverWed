@@ -1,12 +1,14 @@
 import "@/App.css";
-import { lazy, Suspense } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { lazy, Suspense, useEffect } from "react";
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigationType } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
-import Landing from "@/pages/Landing";
+import Home from "@/pages/Home";
+import { EVENTS } from "@/lib/events";
 
 // Loaded on demand, so guests opening an invitation do not download the editor.
 const Auth = lazy(() => import("@/pages/Auth"));
+const EventPage = lazy(() => import("@/pages/EventPage"));
 const Dashboard = lazy(() => import("@/pages/Dashboard"));
 const PasswordReset = lazy(() => import("@/pages/PasswordReset"));
 const PublicWedding = lazy(() => import("@/pages/PublicWedding"));
@@ -26,11 +28,22 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
+// A new page opens at its top, not where the last one was scrolled to.
+function StartAtTop() {
+  const { pathname } = useLocation();
+  const how = useNavigationType();
+  useEffect(() => { if (how !== "POP") window.scrollTo({ top: 0, behavior: "instant" }); }, [pathname, how]);
+  return null;
+}
+
 function AppRouter() {
   return (
+    <>
+    <StartAtTop />
     <Suspense fallback={<PageMessage>Loading…</PageMessage>}>
     <Routes>
-      <Route path="/" element={<Landing />} />
+      <Route path="/" element={<Home />} />
+      {EVENTS.map((e) => <Route key={e.key} path={e.path} element={<EventPage key={e.key} type={e.key} />} />)}
       <Route path="/auth" element={<Auth />} />
       <Route path="/reset-password" element={<PasswordReset />} />
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
@@ -39,6 +52,7 @@ function AppRouter() {
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     </Suspense>
+    </>
   );
 }
 

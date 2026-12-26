@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState, useCallback } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
   ChevronLeft, ChevronRight, LogOut, Plus, Trash2, Upload, Copy, ExternalLink, Eye, Users, Heart,
   CheckCircle2, Download, Loader2, Sparkles, ImagePlus, Music as MusicIcon,
 } from "lucide-react";
 import { api, API_BASE, uploadFile, formatApiError } from "@/lib/api";
-import { PLANS } from "@/lib/plans";
+import { PLAN_NAMES } from "@/lib/plans";
+import { EVENTS, eventOf, isSample, namesOf } from "@/lib/events";
+import { sectionsFor } from "@/lib/sections";
 import ThemeScene from "@/components/ThemeScenes";
-import { ownBackground } from "@/lib/themes";
 import PlanPicker from "@/components/PlanPicker";
 import { useAuth } from "@/context/AuthContext";
-import { THEMES } from "@/lib/themes";
+import { ownBackground, themeOf, themesFor } from "@/lib/themes";
 import DeleteAccount from "@/components/DeleteAccount";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,140 +20,16 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 
-const SAMPLE_NAMES = ["Aanya", "Vihaan"]; // what a new draft starts with
-
 const planInfo = ({ plan, offers, offline_at, is_live }) => ({ plan, offers, offline_at, is_live });
-const filled = (...values) => values.some((v) => typeof v === "string" && v.trim());
-const isSample = (hero) => hero.bride_name === SAMPLE_NAMES[0] && hero.groom_name === SAMPLE_NAMES[1];
-
-// `ph` is a greyed-out example. It is never saved or shown to guests.
-// `done` decides when a section gets its tick.
-const SECTIONS = [
-  {
-    key: "hero", group: "start", label: "Names & Date", type: "object",
-    hint: "The first thing guests see. Your names also become part of your link.",
-    done: (c) => filled(c.hero.bride_name) && filled(c.hero.groom_name) && !isSample(c.hero) && filled(c.hero.wedding_date),
-    fields: [
-      { key: "bride_name", label: "Bride Name", type: "text", ph: "Aanya" },
-      { key: "groom_name", label: "Groom Name", type: "text", ph: "Vihaan" },
-      { key: "wedding_date", label: "Wedding Date & Time", type: "datetime" },
-      { key: "welcome_message", label: "Welcome Message", type: "textarea", ph: "Together with our families, we invite you to celebrate our wedding." },
-      { key: "background_type", label: "Background Type", type: "select", options: ["image", "video"] },
-      { key: "background_image_url", label: "Background photo (leave empty for the drawn scene)", type: "image" },
-    ],
-  },
-  {
-    key: "events", group: "start", label: "Wedding Events", type: "array", addLabel: "Add Event",
-    hint: "Add each function guests are invited to, such as the mehendi, wedding and reception.",
-    done: (c) => c.events.some((e) => filled(e.name)),
-    item: [
-      { key: "name", label: "Event Name", type: "text", ph: "Mehendi" },
-      { key: "date", label: "Date", type: "date" },
-      { key: "time", label: "Time", type: "text", ph: "4:00 PM onwards" },
-      { key: "venue", label: "Venue Name", type: "text", ph: "The Garden Lawn" },
-      { key: "description", label: "Description", type: "textarea", ph: "An afternoon of henna, music and chaat." },
-    ],
-  },
-  {
-    key: "venue", group: "start", label: "Venue", type: "object",
-    hint: "Where the main ceremony is. The address gives guests a map and directions.",
-    done: (c) => filled(c.venue.name, c.venue.address),
-    fields: [
-      { key: "name", label: "Venue Name", type: "text", ph: "Lakeside Palace" },
-      { key: "address", label: "Full Address", type: "textarea", ph: "12 Lake Road, Mysuru, Karnataka 570001" },
-      { key: "map_embed_url", label: "Google Maps Embed URL (optional)", type: "text" },
-      { key: "map_link", label: "Google Maps Link (optional)", type: "text" },
-    ],
-  },
-  {
-    key: "story", group: "extra", label: "Our Story", type: "array", addLabel: "Add Moment",
-    hint: "Two or three moments are plenty: how you met, the proposal, today.",
-    done: (c) => c.story.some((m) => filled(m.title, m.description)),
-    item: [
-      { key: "date", label: "Date / Year", type: "text", ph: "2019" },
-      { key: "title", label: "Title", type: "text", ph: "How we met" },
-      { key: "description", label: "Description", type: "textarea", ph: "We were seated next to each other at a friend's wedding, and talked all night." },
-      { key: "image", label: "Photo", type: "image" },
-    ],
-  },
-  { key: "gallery", group: "extra", label: "Photo Gallery", type: "gallery",
-    hint: "Your favourite photos together. Five to ten works well.", done: (c) => c.gallery.length > 0 },
-  {
-    key: "family", group: "extra", label: "Family", type: "object",
-    hint: "Introduce both families. A family you leave blank is not shown.",
-    done: (c) => filled(c.family.bride_description, c.family.groom_description),
-    fields: [
-      { key: "bride_title", label: "Bride's Family Title", type: "text", ph: "Bride's Family" },
-      { key: "bride_description", label: "Bride's Family Details", type: "textarea", ph: "Daughter of Meera and Suresh Rao" },
-      { key: "groom_title", label: "Groom's Family Title", type: "text", ph: "Groom's Family" },
-      { key: "groom_description", label: "Groom's Family Details", type: "textarea", ph: "Son of Anita and Rajesh Shah" },
-    ],
-  },
-  {
-    key: "schedule", group: "extra", label: "Schedule", type: "array", addLabel: "Add Schedule Item",
-    hint: "The running order for the wedding day.",
-    done: (c) => c.schedule.some((i) => filled(i.title)),
-    item: [
-      { key: "time", label: "Time", type: "text", ph: "9:30 AM" },
-      { key: "title", label: "Title", type: "text", ph: "Baraat arrives" },
-      { key: "description", label: "Description", type: "textarea", ph: "Join us at the main gate." },
-    ],
-  },
-  {
-    key: "dress_code", group: "extra", label: "Dress Code", type: "array", addLabel: "Add Dress Code",
-    hint: "Help guests decide what to wear to each function.",
-    done: (c) => c.dress_code.some((i) => filled(i.event_name, i.description)),
-    item: [
-      { key: "event_name", label: "Event Name", type: "text", ph: "Haldi" },
-      { key: "description", label: "Dress Code Description", type: "textarea", ph: "Yellow or white, and something you don't mind staining." },
-    ],
-  },
-  {
-    key: "accommodation", group: "extra", label: "Accommodation", type: "array", addLabel: "Add Hotel",
-    hint: "Useful if guests are travelling.",
-    done: (c) => c.accommodation.some((i) => filled(i.hotel_name)),
-    item: [
-      { key: "hotel_name", label: "Hotel Name", type: "text", ph: "Hotel Lakeview" },
-      { key: "address", label: "Address", type: "textarea", ph: "5 Palace Road, Mysuru" },
-      { key: "contact", label: "Contact Number", type: "text", ph: "+91 98765 43210" },
-      { key: "description", label: "Description", type: "textarea", ph: "Ten minutes from the venue. Mention our wedding when booking." },
-    ],
-  },
-  {
-    key: "gifts", group: "extra", label: "Gifts", type: "object",
-    hint: "Add a UPI QR code or a registry link, or leave just the message.",
-    done: (c) => filled(c.gifts.upi_qr_url, c.gifts.registry_link),
-    fields: [
-      { key: "message", label: "Message", type: "textarea", ph: "Your presence is the greatest gift of all." },
-      { key: "upi_qr_url", label: "UPI QR Code", type: "image" },
-      { key: "registry_link", label: "Gift Registry Link", type: "text" },
-    ],
-  },
-  {
-    key: "music", group: "extra", label: "Music", type: "object",
-    hint: "A gentle song guests can play. Switch it on after adding the file.",
-    done: (c) => c.music.enabled && filled(c.music.track_url),
-    fields: [
-      { key: "enabled", label: "Enable Background Music", type: "switch" },
-      { key: "track_name", label: "Track Name", type: "text", ph: "Our song" },
-      { key: "track_url", label: "Music File", type: "audio" },
-    ],
-  },
-  { key: "theme", group: "settings", label: "Theme", type: "theme" },
-  {
-    key: "notifications", group: "settings", label: "Notifications", type: "object",
-    fields: [
-      { key: "email_enabled", label: "Email me when a guest RSVPs", type: "switch" },
-    ],
-  },
-];
+// A draft nobody has typed in yet, so its kind of event can change without asking.
+const untouched = ({ plan, content: c }) => !plan && isSample(eventOf(c.event_type), c.hero) && !c.hero.wedding_date && !c.hero.background_image_url
+  && !c.venue.name && ![c.story, c.gallery, c.events, c.schedule, c.dress_code, c.accommodation].some((list) => list.length);
 
 const GROUPS = [
   { key: "start", label: "Start here" },
   { key: "extra", label: "Optional" },
   { key: "settings", label: "Look & settings" },
 ];
-const ESSENTIALS = SECTIONS.filter((s) => s.group === "start");
 
 function FileField({ value, onChange, accept, audio }) {
   const [busy, setBusy] = useState(false);
@@ -206,7 +83,7 @@ function Field({ cfg, value, onChange }) {
       </select>
     );
   const inputType = cfg.type === "datetime" ? "datetime-local" : cfg.type === "date" ? "date" : cfg.type === "number" ? "number" : "text";
-  return <Input type={inputType} value={value || ""} onChange={(e) => onChange(e.target.value)} className={common} placeholder={cfg.ph} />;
+  return <Input type={inputType} value={value || ""} onChange={(e) => onChange(e.target.value)} className={common} placeholder={cfg.ph} maxLength={cfg.max} />;
 }
 
 export default function Dashboard() {
@@ -219,7 +96,10 @@ export default function Dashboard() {
   // menu. Small screens show either the menu or one section; large ones show both.
   const [params, setParams] = useSearchParams();
   const location = useLocation();
-  const picked = SECTIONS.find((s) => s.key === params.get("section"));
+  const event = eventOf(wedding?.content.event_type);
+  const sections = sectionsFor(event);
+  const essentials = sections.filter((s) => s.group === "start" && s.done);
+  const picked = sections.find((s) => s.key === params.get("section"));
   const active = picked ? picked.key : "hero";
   const formOpen = !!picked;
   const heading = useRef(null);
@@ -303,6 +183,32 @@ export default function Dashboard() {
     }
   };
 
+  // The server swaps the sample wording and the design, so take its whole reply.
+  const changeEvent = async (eventType) => {
+    if (eventType === wedding.content.event_type) return;
+    setSaving(true);
+    try {
+      await saveAll();
+      const { data } = await api.put("/wedding/content", { section: "event_type", data: eventType });
+      setWedding(data);
+      toast.success(`Your invitation is now for ${/^[aeiou]/.test(eventOf(eventType).one) ? "an" : "a"} ${eventOf(eventType).one}`);
+    } catch (err) {
+      toast.error(formatApiError(err.response?.data?.detail));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Someone who came from an event's page, such as Birthdays, starts with that event.
+  const asked = params.get("event");
+  useEffect(() => {
+    if (!wedding || !asked) return;
+    setParams((now) => { now.delete("event"); return now; }, { replace: true });
+    if (!EVENTS.some((e) => e.key === asked) || asked === wedding.content.event_type) return;
+    if (untouched(wedding)) changeEvent(asked);
+    else toast.info(`You already have ${/^[aeiou]/.test(event.one) ? "an" : "a"} ${event.one} invitation here. ${wedding.plan ? "To make another one, please use a different email address." : "You can change it under Type of Event."}`);
+  }, [wedding, asked]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const saveSection = async (section) => {
     setSaving(true);
     try {
@@ -329,17 +235,17 @@ export default function Dashboard() {
 
   // Save first, so the plan choices are checked against what is really there.
   const openPlans = async () => {
-    const { bride_name: bride, groom_name: groom } = wedding.content.hero;
-    if (!bride?.trim() || !groom?.trim() || isSample(wedding.content.hero)) {
+    const { hero } = wedding.content;
+    if (namesOf(event, hero).length < (event.both ? 2 : 1) || isSample(event, hero)) {
       setTab("content");
       setActive("hero");
-      toast.error("Add both names first. They become part of your link.");
+      toast.error(event.both ? "Add both names first. They become part of your link." : "Add the name first. It becomes part of your link.");
       return;
     }
-    if (!wedding.is_paid && !wedding.plan && !wedding.content.hero.wedding_date) {
+    if (!wedding.is_paid && !wedding.plan && !hero.wedding_date) {
       setTab("content");
       setActive("hero");
-      toast.error("Add your wedding date first. It decides how long your invitation stays online.");
+      toast.error("Add your event date first. It decides how long your invitation stays online.");
       return;
     }
     setPaying(true);
@@ -387,10 +293,10 @@ export default function Dashboard() {
         amount: order.amount,
         currency: order.currency,
         name: "ForeverWed",
-        description: `Wedding website: ${order.plan}`,
+        description: `Invitation website: ${order.plan}`,
         order_id: order.order_id,
         prefill: { name: order.name, email: order.email },
-        theme: { color: "#C27A7E" },
+        theme: { color: "#7D0C26" },
         handler: async (resp) => {
           try {
             const { data } = await api.post("/payments/verify", {
@@ -429,20 +335,20 @@ export default function Dashboard() {
   }
 
   const publicUrl = wedding.slug ? `${window.location.origin}/w/${wedding.slug}` : "";
-  const sectionCfg = SECTIONS.find((s) => s.key === active);
-  const planName = PLANS.find((p) => p.key === wedding.plan)?.name;
+  const sectionCfg = sections.find((s) => s.key === active);
+  const planName = PLAN_NAMES[wedding.plan];
   const onlineUntil = wedding.offline_at && new Date(new Date(wedding.offline_at) - 24 * 3600 * 1000)
     .toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   const waiting = stats?.waiting_rsvps || 0;
   const isDone = (s) => !!s.done?.(wedding.content) && !unsaved.includes(s.key);
-  const ready = ESSENTIALS.filter(isDone).length;
+  const ready = essentials.filter(isDone).length;
 
   return (
     <div className="min-h-screen bg-wed-bg font-body">
       {/* Header */}
       <header className="sticky top-0 z-30 bg-white border-b border-wed-line">
         <div className="max-w-7xl mx-auto px-5 h-16 flex items-center justify-between">
-          <div className="font-brand text-2xl text-wed-accent">ForeverWed</div>
+          <Link to="/" className="font-brand text-2xl text-wed-accent">ForeverWed</Link>
           <div className="flex items-center gap-3">
             <span className="hidden sm:block text-sm text-wed-muted">{user?.email}</span>
             <Button data-testid="logout-btn" variant="outline" size="sm" className="rounded-full border-wed-line gap-2" onClick={async () => { await logout(); navigate("/"); }}>
@@ -481,7 +387,7 @@ export default function Dashboard() {
               <p data-testid="plan-status" className="mt-1 text-sm text-white/75">
                 {planName} plan. {wedding.is_live
                   ? onlineUntil && `Online until ${onlineUntil}.`
-                  : wedding.offers.some((o) => !o.problems.length) ? "Your event has passed. Upgrade to bring it back, or correct the date." : "Your event has passed. If the date is wrong, correct it in Names & Date."}
+                  : wedding.offers.some((o) => !o.problems.length) ? "Your event has passed. Upgrade to bring it back, or correct the date." : `Your event has passed. If the date is wrong, correct it in ${event.both ? "Names" : "Name"} & Date.`}
               </p>
             </div>
             <div className="flex flex-wrap gap-3 shrink-0">
@@ -534,16 +440,16 @@ export default function Dashboard() {
             <nav aria-label="Invitation sections" className={`${formOpen ? "hidden lg:block" : "mt-6 lg:mt-0"} bg-white border border-wed-line rounded-2xl p-2 h-fit lg:sticky lg:top-24`}>
               <div className="px-4 pt-3 pb-2" data-testid="progress">
                 <p className="text-sm text-wed-ink">
-                  {ready === ESSENTIALS.length ? "The essentials are ready" : `${ready} of ${ESSENTIALS.length} essentials ready`}
+                  {ready === essentials.length ? "The essentials are ready" : `${ready} of ${essentials.length} essentials ready`}
                 </p>
                 <div className="mt-2 h-1.5 rounded-full bg-wed-surface overflow-hidden" aria-hidden="true">
-                  <div className="h-full bg-wed-accent rounded-full transition-all duration-500" style={{ width: `${(ready / ESSENTIALS.length) * 100}%` }} />
+                  <div className="h-full bg-wed-accent rounded-full transition-all duration-500" style={{ width: `${(ready / essentials.length) * 100}%` }} />
                 </div>
               </div>
               {GROUPS.map((g) => (
                 <div key={g.key} className="pt-3">
                   <h3 className="px-4 pb-1 text-xs font-medium text-wed-muted">{g.label}</h3>
-                  {SECTIONS.filter((s) => s.group === g.key).map((s) => (
+                  {sections.filter((s) => s.group === g.key).map((s) => (
                     <button key={s.key} data-testid={`nav-${s.key}`} onClick={() => setActive(s.key)} aria-current={active === s.key ? "true" : undefined}
                       className={`w-full flex items-center justify-between gap-2 text-left px-4 py-2.5 rounded-xl text-sm transition-colors ${active === s.key ? "lg:bg-wed-sage text-wed-ink lg:font-medium" : "text-wed-muted hover:bg-wed-surface"}`}>
                       <span className="mr-auto">{s.label}</span>
@@ -567,11 +473,32 @@ export default function Dashboard() {
                   <h2 ref={heading} tabIndex={-1} className="font-display text-3xl outline-none">{sectionCfg.label}</h2>
                   {sectionCfg.hint && <p className="mt-1 text-sm text-wed-muted">{sectionCfg.hint}</p>}
                 </div>
-                <Button data-testid="save-section-btn" onClick={() => saveSection(active)} disabled={saving}
+                {sectionCfg.type !== "event" && <Button data-testid="save-section-btn" onClick={() => saveSection(active)} disabled={saving}
                   className="rounded-full bg-wed-accent hover:bg-wed-ink text-white gap-2">
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Save
-                </Button>
+                </Button>}
               </div>
+
+              {sectionCfg.type === "event" && (
+                <div>
+                  <p className="mb-5 text-sm text-wed-muted">{wedding.plan ? "A published invitation keeps its type of event, because your guests already have the link." : "Changing this keeps what you have written. The design changes to the one made for that event."}</p>
+                  <div role="group" aria-label="Type of event" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+                    {EVENTS.map((e) => {
+                      const selected = e.key === event.key, t = themeOf(e.theme);
+                      return (
+                        <button key={e.key} type="button" data-testid={`event-${e.key}`} aria-pressed={selected} disabled={saving || (!!wedding.plan && !selected)} onClick={() => changeEvent(e.key)}
+                          className={`text-left rounded-2xl border-2 overflow-hidden transition-all disabled:opacity-50 ${selected ? "border-wed-accent ring-2 ring-wed-accent/30" : "border-wed-line hover:border-wed-accent/50"}`}>
+                          <div className="relative h-28"><ThemeScene theme={t.key} colors={t.scene} /></div>
+                          <div className="px-3 py-3 min-h-14 flex items-center justify-between gap-1 bg-white">
+                            <span>{e.plural}</span>
+                            {selected && <CheckCircle2 aria-hidden="true" className="h-5 w-5 shrink-0 text-wed-accent" />}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {sectionCfg.type === "object" && (
                 <div className="space-y-5 max-w-2xl">
@@ -598,10 +525,10 @@ export default function Dashboard() {
 
               {sectionCfg.type === "theme" && (
                 <div>
-                  <p className="text-sm text-wed-muted mb-5">Pick a look for your wedding website. Changes apply live once you save and the site is published.</p>
+                  <p className="text-sm text-wed-muted mb-5">Pick a look for your invitation. Changes apply live once you save and the site is published.</p>
                   <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {THEMES.map((t) => {
-                      const selected = (wedding.content.theme || "romance") === t.key;
+                    {themesFor(event.key).map((t) => {
+                      const selected = wedding.content.theme === t.key;
                       return (
                         <button
                           key={t.key}
@@ -680,7 +607,7 @@ export default function Dashboard() {
           </div>
         )}
         <div className="mt-12 text-center"><DeleteAccount /></div>
-        <PlanPicker open={choosing} onOpenChange={setChoosing} offers={wedding.offers} upgrading={!!wedding.plan} onChoose={choosePlan} />
+        <PlanPicker eventType={event.key} open={choosing} onOpenChange={setChoosing} offers={wedding.offers} upgrading={!!wedding.plan} onChoose={choosePlan} />
       </div>
     </div>
   );

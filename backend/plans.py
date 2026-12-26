@@ -3,6 +3,7 @@ import os
 from datetime import date, datetime, timedelta, timezone
 from typing import Dict, Optional
 
+from events import EVENTS, themes_for
 from media import AV_TYPES, IMAGE_TYPES
 
 MB = 1024 * 1024
@@ -11,17 +12,17 @@ AUDIO_TYPES = {t for t in AV_TYPES if t.startswith("audio/")}
 # Order matters: each plan includes everything in the one before it.
 PLANS = {
     "free": {
-        "name": "Free", "price": 0, "photos": 3, "rsvps": 10, "themes": {"romance"}, "days_online": 1,
+        "name": "Free", "price": 0, "photos": 3, "rsvps": 10, "own_theme_only": True, "days_online": 1,
         "uploads": IMAGE_TYPES, "storage": 15 * MB, "music": False, "video": False, "guest_list": False,
     },
     "classic": {
         "name": "Classic", "price": int(os.environ.get("CLASSIC_PRICE_INR", "799")), "photos": 20, "rsvps": 150,
-        "themes": None, "days_online": 30, "uploads": IMAGE_TYPES | AUDIO_TYPES, "storage": 100 * MB,
+        "own_theme_only": False, "days_online": 30, "uploads": IMAGE_TYPES | AUDIO_TYPES, "storage": 100 * MB,
         "music": True, "video": False, "guest_list": False,
     },
     "premium": {
         "name": "Premium", "price": int(os.environ.get("WEDDING_PRICE_INR", "1499")), "photos": 100, "rsvps": None,
-        "themes": None, "days_online": 365, "uploads": IMAGE_TYPES | AV_TYPES, "storage": 200 * MB,
+        "own_theme_only": False, "days_online": 365, "uploads": IMAGE_TYPES | AV_TYPES, "storage": 200 * MB,
         "music": True, "video": True, "guest_list": True,
     },
 }
@@ -72,10 +73,11 @@ def count_photos(content: dict) -> int:
 
 def excess(content: dict, plan: str) -> Dict[str, int]:
     """How far the content goes beyond the plan. Empty means that it fits."""
-    p = PLANS[plan]
+    p, event = PLANS[plan], EVENTS[content["event_type"]]
+    themes = {event["theme"]} if p["own_theme_only"] else themes_for(content["event_type"])
     over = {
         "photos": max(0, count_photos(content) - p["photos"]),
-        "theme": int(p["themes"] is not None and content["theme"] not in p["themes"]),
+        "theme": int(content["theme"] not in themes),
         "music": int(not p["music"] and bool(content["music"].get("enabled") and content["music"].get("track_url"))),
         "video": int(not p["video"] and content["hero"].get("background_type") == "video"),
         "date": int(plan == "free" and last_event_day(content) is None),
@@ -87,10 +89,10 @@ def explain(kind: str, content: dict, plan: str) -> str:
     p = PLANS[plan]
     return {
         "photos": f"{p['name']} includes {p['photos']} photos. You have {count_photos(content)}.",
-        "theme": f"{p['name']} includes the Romance Rose theme only.",
+        "theme": f"{p['name']} includes the {EVENTS[content['event_type']]['theme_name']} theme only.",
         "music": f"{p['name']} does not include music.",
         "video": f"{p['name']} does not include a video background.",
-        "date": "Add your wedding date first.",
+        "date": "Add your event date first.",
         "ended": f"{p['name']} would already be offline, because your event date has passed.",
     }[kind]
 
