@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { MapPin, Clock, Calendar, X, ExternalLink, Hotel, Shirt, Gift, Phone } from "lucide-react";
@@ -30,6 +30,22 @@ function Section({ id, eyebrow, title, children, surface }) {
   );
 }
 
+function PreviewFrame() {
+  return (
+    <>
+      <div className="fixed top-0 inset-x-0 z-50 bg-wed-ink text-white text-sm px-4 py-2 flex items-center justify-between gap-3">
+        <span>Preview. Only you can see this.</span>
+        <Link to="/dashboard" data-testid="back-to-editor" className="shrink-0 underline underline-offset-4">Back to editor</Link>
+      </div>
+      <div data-testid="watermark" aria-hidden="true" className="fixed inset-0 z-40 overflow-hidden pointer-events-none select-none grid grid-cols-2 md:grid-cols-3 place-items-center">
+        {Array.from({ length: 12 }, (_, i) => (
+          <span key={i} className="-rotate-[30deg] font-display text-4xl md:text-5xl tracking-[0.2em] text-white opacity-40 [text-shadow:0_0_4px_rgba(0,0,0,0.55)]">PREVIEW</span>
+        ))}
+      </div>
+    </>
+  );
+}
+
 function formatDate(d) {
   if (!d) return "";
   try {
@@ -37,7 +53,8 @@ function formatDate(d) {
   } catch { return d; }
 }
 
-export default function PublicWedding() {
+// With `preview`, the owner sees their own saved draft instead of a public link.
+export default function PublicWedding({ preview = false }) {
   const { slug } = useParams();
   const [content, setContent] = useState(null);
   const [error, setError] = useState(false);
@@ -47,16 +64,16 @@ export default function PublicWedding() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    api.get(`/public/wedding/${slug}`)
+    api.get(preview ? "/wedding" : `/public/wedding/${slug}`)
       .then(({ data }) => setContent(data.content))
       .catch(() => setError(true));
-  }, [slug]);
+  }, [slug, preview]);
 
   if (error) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-wed-bg text-center px-6">
-        <h1 className="font-display text-5xl font-light">Invitation not found</h1>
-        <p className="mt-4 text-wed-muted">This wedding website may not be published yet.</p>
+        <h1 className="font-display text-5xl font-light">{preview ? "We could not load your preview" : "Invitation not found"}</h1>
+        <p className="mt-4 text-wed-muted">{preview ? "Check your connection and try again." : "This wedding website may not be published yet."}</p>
       </div>
     );
   }
@@ -69,6 +86,10 @@ export default function PublicWedding() {
 
   const submitRsvp = async (e) => {
     e.preventDefault();
+    if (preview) {
+      toast.info("Guests can reply here once you publish.");
+      return;
+    }
     setSubmitting(true);
     try {
       await api.post(`/public/wedding/${slug}/rsvp`, {
@@ -88,6 +109,7 @@ export default function PublicWedding() {
 
   return (
     <div className="bg-wed-bg text-wed-ink font-body" style={getThemeVars(content.theme)}>
+      {preview && <PreviewFrame />}
       {/* HERO */}
       <section className="relative min-h-screen flex flex-col items-center justify-center text-center text-white">
         <div className="absolute inset-0">
