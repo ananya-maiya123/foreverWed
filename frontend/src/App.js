@@ -34,6 +34,7 @@ function AppRouter() {
       <Route path="/auth" element={<Auth />} />
       <Route path="/reset-password" element={<PasswordReset />} />
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+      <Route path="/preview" element={<ProtectedRoute><PublicWedding preview /></ProtectedRoute>} />
       <Route path="/w/:slug" element={<PublicWedding />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

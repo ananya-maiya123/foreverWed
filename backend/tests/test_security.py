@@ -267,8 +267,53 @@ def test_oversized_requests_rejected():
 
 
 # ---------- Uploads ----------
-def test_upload_needs_payment():
-    assert User().call("POST", "/upload", files={"file": ("a.jpg", photo())}).status_code == 402
+def upload(user, data, name="a.jpg"):
+    return user.call("POST", "/upload", files={"file": (name, data)})
+
+
+def test_draft_photos_are_private_until_paid():
+    owner, other = User(), User()
+    r = upload(owner, photo())
+    assert r.status_code == 200
+    path = r.json()["url"].removeprefix("/api")
+    mine = owner.call("GET", path)
+    assert mine.status_code == 200 and mine.headers["cache-control"].startswith("private")
+    assert other.call("GET", path).status_code == 404
+    assert requests.get(API + path).status_code == 404
+    owner.save("hero", {"bride_name": "Mira", "groom_name": "Dev"})
+    owner.save("gallery", [{"image": r.json()["url"]}])
+    order = owner.call("POST", "/payments/create-order").json()["order_id"]
+    paid = owner.call("POST", "/payments/verify", json=verify_body(order)).json()
+    assert paid["slug"].startswith("mira-dev-")
+    guest = requests.get(API + path)
+    assert guest.status_code == 200 and guest.headers["cache-control"].startswith("public")
+
+
+def test_unpaid_draft_is_not_public(database):
+    u = User()
+    u.save("hero", {"bride_name": "Mira", "groom_name": "Dev"})
+    assert u.call("POST", "/wedding/publish").status_code == 402
+    assert u.call("GET", "/wedding").json()["slug"] is None
+
+
+def test_drafts_cannot_hold_music_or_video():
+    assert upload(User(), b"ID3" + b"0" * 2000, "a.mp3").status_code == 402
+    assert upload(User(), b"\x00\x00\x00\x18ftypmp42" + b"0" * 2000, "a.mp4").status_code == 402
+
+
+def test_draft_storage_limits(monkeypatch, database):
+    import server
+    u, paid = User(), User()
+    paid.pay(database)
+    size = len(photo())
+    monkeypatch.setattr(server, "DRAFT_QUOTA_BYTES", size * 3)
+    assert upload(u, photo()).status_code == 200
+    while (r := upload(u, photo())).status_code == 200:
+        pass
+    assert r.status_code == 413
+    monkeypatch.setattr(server, "ALL_DRAFTS_QUOTA_BYTES", 1)
+    assert upload(User(), photo()).status_code == 503
+    assert upload(paid, photo()).status_code == 200  # customers are not affected
 
 
 @pytest.mark.parametrize("name,data", [

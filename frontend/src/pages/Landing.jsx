@@ -68,9 +68,9 @@ export default function Landing() {
                 onClick={() => navigate(user ? "/dashboard" : "/auth?mode=signup")}
                 className="rounded-full bg-wed-accent hover:bg-wed-ink text-white px-8 h-12 text-base"
               >
-                Create Your Forever — ₹1499
+                Design Yours for Free
               </Button>
-              <span className="text-sm text-wed-muted">One-time payment · Unlimited edits</span>
+              <span className="text-sm text-wed-muted">Pay ₹1499 once, only when you publish</span>
             </div>
           </motion.div>
         </div>
@@ -114,7 +114,7 @@ export default function Landing() {
               <div className="font-display text-6xl">₹1499</div>
               <p className="mt-2 text-wed-muted text-sm uppercase tracking-[0.2em]">per wedding website</p>
               <ul className="mt-8 space-y-3 text-left text-sm text-wed-ink">
-                {["All 13 sections included", "Unique shareable link", "Unlimited content edits", "RSVP collection & dashboard", "Secure Razorpay payment"].map((t) => (
+                {["All 13 sections included", "Free to design and preview", "Unique shareable link", "Unlimited content edits", "RSVP collection & dashboard", "Secure Razorpay payment"].map((t) => (
                   <li key={t} className="flex items-center gap-3"><ShieldCheck className="h-4 w-4 text-wed-accent" /> {t}</li>
                 ))}
               </ul>
@@ -123,7 +123,7 @@ export default function Landing() {
                 onClick={() => navigate(user ? "/dashboard" : "/auth?mode=signup")}
                 className="mt-9 w-full rounded-full bg-wed-accent hover:bg-wed-ink text-white h-12 text-base"
               >
-                Start Building
+                Start Designing Free
               </Button>
             </div>
           </motion.div>

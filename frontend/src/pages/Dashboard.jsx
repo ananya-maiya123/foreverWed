@@ -1,9 +1,9 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   LogOut, Plus, Trash2, Upload, Copy, ExternalLink, Eye, Users, Heart,
-  CheckCircle2, Loader2, Lock, Sparkles, ImagePlus, Music as MusicIcon,
+  CheckCircle2, Loader2, Sparkles, ImagePlus, Music as MusicIcon,
 } from "lucide-react";
 import { api, uploadFile, formatApiError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -14,6 +14,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+
+const PRICE = "₹1499";
+const SAMPLE_NAMES = ["Aanya", "Vihaan"]; // what a new draft starts with
 
 const SECTIONS = [
   {
@@ -180,6 +183,7 @@ export default function Dashboard() {
   const [saving, setSaving] = useState(false);
   const [paying, setPaying] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
+  const unsaved = useRef(new Set());
 
   const load = useCallback(async () => {
     setLoadFailed(false);
@@ -205,13 +209,43 @@ export default function Dashboard() {
 
   useEffect(() => { load(); }, [load]);
 
-  const setContent = (section, data) =>
+  const setContent = (section, data) => {
+    unsaved.current.add(section);
     setWedding((w) => ({ ...w, content: { ...w.content, [section]: data } }));
+  };
+
+  const putSection = async (section) => {
+    unsaved.current.delete(section); // edits made while this is saving mark it again
+    try {
+      return await api.put("/wedding/content", { section, data: wedding.content[section] });
+    } catch (err) {
+      unsaved.current.add(section);
+      setActive(section); // show the part that needs fixing
+      throw err;
+    }
+  };
+
+  // Paying and previewing use what is stored, so store every open edit first.
+  const saveAll = async () => {
+    for (const section of [...unsaved.current]) await putSection(section);
+  };
+
+  const openPreview = async () => {
+    setSaving(true);
+    try {
+      await saveAll();
+      navigate("/preview");
+    } catch (err) {
+      setTab("content");
+      toast.error(formatApiError(err.response?.data?.detail));
+      setSaving(false);
+    }
+  };
 
   const saveSection = async (section) => {
     setSaving(true);
     try {
-      const { data } = await api.put("/wedding/content", { section, data: wedding.content[section] });
+      const { data } = await putSection(section);
       // Take only this section from the reply, so unsaved edits elsewhere are kept.
       setWedding((w) => ({ ...w, content: { ...w.content, [section]: data.content[section] } }));
       toast.success("Saved");
@@ -233,10 +267,16 @@ export default function Dashboard() {
     });
 
   const payNow = async () => {
+    const { bride_name: bride, groom_name: groom } = wedding.content.hero;
+    if (!bride?.trim() || !groom?.trim() || (bride === SAMPLE_NAMES[0] && groom === SAMPLE_NAMES[1])) {
+      setTab("content");
+      setActive("hero");
+      toast.error("Add both names first. They become part of your link.");
+      return;
+    }
     setPaying(true);
     try {
-      // ensure latest hero saved for slug naming
-      await api.put("/wedding/content", { section: "hero", data: wedding.content.hero });
+      await saveAll();
       const ok = await loadRazorpayScript();
       if (!ok) { toast.error("Failed to load payment gateway"); setPaying(false); return; }
       const { data: order } = await api.post("/payments/create-order");
@@ -293,54 +333,6 @@ export default function Dashboard() {
   const publicUrl = wedding.slug ? `${window.location.origin}/w/${wedding.slug}` : "";
   const sectionCfg = SECTIONS.find((s) => s.key === active);
 
-  // Payment wall — a new/unpaid account must pay ₹1499 before building.
-  if (!wedding.is_paid) {
-    return (
-      <div className="min-h-screen bg-wed-bg font-body">
-        <header className="sticky top-0 z-30 bg-white border-b border-wed-line">
-          <div className="max-w-7xl mx-auto px-5 h-16 flex items-center justify-between">
-            <div className="font-accent text-xl">Forever<span className="text-wed-accent">Wed</span></div>
-            <div className="flex items-center gap-3">
-              <span className="hidden sm:block text-sm text-wed-muted">{user?.email}</span>
-              <Button data-testid="logout-btn" variant="outline" size="sm" className="rounded-full border-wed-line gap-2" onClick={() => { logout(); navigate("/"); }}>
-                <LogOut className="h-4 w-4" /> Logout
-              </Button>
-            </div>
-          </div>
-        </header>
-
-        <div className="max-w-xl mx-auto px-5 py-16 md:py-24 text-center">
-          <span className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.3em] text-wed-accent">
-            <Sparkles className="h-4 w-4" /> One last step
-          </span>
-          <h1 className="mt-5 font-display text-4xl md:text-5xl font-light">Unlock your wedding website</h1>
-          <p className="mt-4 text-wed-muted">Make a one-time payment of ₹1499 to start building. You'll get unlimited edits and your own unique shareable link the moment you pay.</p>
-
-          <div className="mt-10 bg-white border border-wed-line rounded-3xl p-8 md:p-10 shadow-sm text-left">
-            <div className="flex items-end justify-between">
-              <div>
-                <div className="font-display text-6xl">₹1499</div>
-                <div className="mt-1 text-xs uppercase tracking-[0.2em] text-wed-muted">one-time · per wedding</div>
-              </div>
-              <div className="h-12 w-12 rounded-xl bg-wed-sage flex items-center justify-center text-wed-accent"><Lock className="h-5 w-5" /></div>
-            </div>
-            <ul className="mt-8 space-y-3 text-sm text-wed-ink">
-              {["All 13 wedding sections", "Unique shareable link", "Unlimited content edits", "RSVP collection + email alerts", "5 elegant themes to choose from"].map((t) => (
-                <li key={t} className="flex items-center gap-3"><CheckCircle2 className="h-4 w-4 text-wed-accent" /> {t}</li>
-              ))}
-            </ul>
-            <Button data-testid="pay-now-btn" onClick={payNow} disabled={paying}
-              className="mt-9 w-full rounded-full bg-wed-accent hover:bg-wed-ink text-white h-12 text-base">
-              {paying ? <Loader2 className="h-5 w-5 animate-spin" /> : "Pay ₹1499 & Start Building"}
-            </Button>
-            <p className="mt-4 text-center text-xs text-wed-muted">Secured by Razorpay · Cards, UPI &amp; Netbanking</p>
-          </div>
-          <div className="mt-8"><DeleteAccount /></div>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-wed-bg font-body">
       {/* Header */}
@@ -349,7 +341,7 @@ export default function Dashboard() {
           <div className="font-accent text-xl">Forever<span className="text-wed-accent">Wed</span></div>
           <div className="flex items-center gap-3">
             <span className="hidden sm:block text-sm text-wed-muted">{user?.email}</span>
-            <Button data-testid="logout-btn" variant="outline" size="sm" className="rounded-full border-wed-line gap-2" onClick={() => { logout(); navigate("/"); }}>
+            <Button data-testid="logout-btn" variant="outline" size="sm" className="rounded-full border-wed-line gap-2" onClick={async () => { await logout(); navigate("/"); }}>
               <LogOut className="h-4 w-4" /> Logout
             </Button>
           </div>
@@ -358,7 +350,7 @@ export default function Dashboard() {
 
       <div className="max-w-7xl mx-auto px-5 py-8">
         {/* Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {wedding.is_paid && <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {[
             { icon: Eye, label: "Website Visitors", value: stats?.visitors ?? 0, tid: "stat-visitors" },
             { icon: Users, label: "Total RSVPs", value: stats?.total_rsvps ?? 0, tid: "stat-rsvps" },
@@ -372,9 +364,9 @@ export default function Dashboard() {
               </div>
             </div>
           ))}
-        </div>
+        </div>}
 
-        {/* Live link banner (account is paid) */}
+        {wedding.is_paid ? (
         <div className="mt-6">
           <div data-testid="published-banner" className="bg-wed-ink text-white rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
@@ -390,6 +382,23 @@ export default function Dashboard() {
             </div>
           </div>
         </div>
+        ) : (
+          <div data-testid="draft-banner" className="bg-wed-ink text-white rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
+            <div>
+              <div className="flex items-center gap-2 text-wed-gold text-xs uppercase tracking-[0.25em]"><Sparkles className="h-4 w-4" /> Free to design</div>
+              <div className="mt-2 font-display text-2xl">Only you can see this draft</div>
+              <p className="mt-1 text-sm text-white/75">Publish when you love it. One payment of {PRICE} gives you a link to share, guest RSVPs, music and video, and unlimited edits.</p>
+            </div>
+            <div className="flex flex-wrap gap-3 shrink-0">
+              <Button data-testid="preview-btn" onClick={openPreview} disabled={saving || paying}
+                className="rounded-full bg-white text-wed-ink hover:bg-wed-gold gap-2"><Eye className="h-4 w-4" /> Preview</Button>
+              <Button data-testid="pay-now-btn" onClick={payNow} disabled={saving || paying}
+                className="rounded-full bg-wed-accent hover:bg-white hover:text-wed-ink text-white gap-2">
+                {paying && <Loader2 className="h-4 w-4 animate-spin" />} Publish for {PRICE}
+              </Button>
+            </div>
+          </div>
+        )}
 
         {/* Tabs */}
         <div className="mt-8 flex gap-2 border-b border-wed-line">
@@ -480,7 +489,7 @@ export default function Dashboard() {
         ) : (
           <div className="mt-6 bg-white border border-wed-line rounded-2xl overflow-hidden">
             {rsvps.length === 0 ? (
-              <div className="p-12 text-center text-wed-muted">No RSVPs yet. Share your link to start collecting responses.</div>
+              <div className="p-12 text-center text-wed-muted">{wedding.is_paid ? "No RSVPs yet. Share your link to start collecting responses." : "Guest replies will appear here after you publish."}</div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm" data-testid="rsvp-table">

@@ -36,7 +36,7 @@ from pymongo.errors import DuplicateKeyError, OperationFailure
 from content import (
     ContentError, clean_section, default_content, file_ids, normalize_content,
 )
-from media import MediaError, SERVABLE_TYPES, prepare_upload
+from media import IMAGE_TYPES, MediaError, SERVABLE_TYPES, prepare_upload
 from security import (
     BodyLimitMiddleware, CsrfMiddleware, MAX_UPLOAD_BYTES, RateLimiter,
     SecurityHeadersMiddleware, client_ip,
@@ -79,6 +79,10 @@ CORS_ORIGINS = [o.strip().rstrip('/') for o in os.environ.get('CORS_ORIGINS', ''
 COOKIE_SECURE = os.environ.get('COOKIE_SECURE', 'true').lower() != 'false'
 
 UPLOAD_QUOTA_BYTES = 200 * 1024 * 1024
+# Unpaid sites may add photos while designing. The shared limit stops free
+# accounts from filling the database, which would take paid sites down too.
+DRAFT_QUOTA_BYTES = 15 * 1024 * 1024
+ALL_DRAFTS_QUOTA_BYTES = 120 * 1024 * 1024
 MAX_RSVPS_PER_WEDDING = 5000
 HOUR = 3600
 
@@ -293,7 +297,7 @@ def new_slug(w: dict) -> str:
     hero = normalize_content(w.get("content"))["hero"]
     sample = default_content()["hero"]
     names = (hero.get("bride_name"), hero.get("groom_name"))
-    # Sites are paid for before they are filled in; never use the sample couple's names.
+    # Never use the sample couple's names.
     if names == (sample["bride_name"], sample["groom_name"]):
         base = "wedding"
     else:
@@ -481,9 +485,9 @@ async def delete_files(ids) -> None:
         await db["fs.chunks"].delete_many({"files_id": file_id})
 
 
-async def storage_used(user_id: str) -> int:
+async def storage_used(match: dict) -> int:
     cursor = await db["fs.files"].aggregate([
-        {"$match": {"metadata.owner_id": user_id}},
+        {"$match": match},
         {"$group": {"_id": None, "bytes": {"$sum": "$length"}}},
     ])
     rows = await cursor.to_list(1)
@@ -501,8 +505,7 @@ async def delete_abandoned_uploads(w: dict) -> None:
 @api_router.post("/upload")
 async def upload_file(file: UploadFile = File(...), user: dict = Depends(get_current_user)):
     w = await get_owner_wedding(user)
-    if not w.get("is_paid"):
-        raise HTTPException(status_code=402, detail="Payment required before uploading files")
+    draft = not w.get("is_paid")
     await limiter.check(f"upload:{user['user_id']}", 200, HOUR)
     data = await file.read(MAX_UPLOAD_BYTES + 1)
     if len(data) > MAX_UPLOAD_BYTES:
@@ -512,16 +515,31 @@ async def upload_file(file: UploadFile = File(...), user: dict = Depends(get_cur
             data, content_type = await asyncio.to_thread(prepare_upload, data)
     except MediaError as e:
         raise HTTPException(status_code=415, detail=str(e))
-    if await storage_used(user["user_id"]) + len(data) > UPLOAD_QUOTA_BYTES:
+    if draft and content_type not in IMAGE_TYPES:
+        raise HTTPException(status_code=402, detail="You can add music and video as soon as you publish. Photos work now.")
+    mine = {"metadata.owner_id": user["user_id"]}
+    quota = DRAFT_QUOTA_BYTES if draft else UPLOAD_QUOTA_BYTES
+    if await storage_used(mine) + len(data) > quota:
         await delete_abandoned_uploads(w)
-        if await storage_used(user["user_id"]) + len(data) > UPLOAD_QUOTA_BYTES:
-            raise HTTPException(status_code=413, detail="Your 200 MB of storage is full. Remove some photos or videos first.")
+        if await storage_used(mine) + len(data) > quota:
+            raise HTTPException(status_code=413, detail=(
+                "Your draft's photo space is full. Publish to get 200 MB, or remove some photos." if draft
+                else "Your 200 MB of storage is full. Remove some photos or videos first."))
+    if draft and await storage_used({"metadata.draft": True}) + len(data) > ALL_DRAFTS_QUOTA_BYTES:
+        logger.error("Draft photo storage is full")
+        raise HTTPException(status_code=503, detail="Photo uploads for drafts are paused right now. You can keep designing and add photos after publishing.")
     file_id = uuid.uuid4().hex  # random: ObjectIds can be guessed from one another
     await fs_bucket.upload_from_stream_with_id(
         file_id, "upload", data,
-        metadata={"content_type": content_type, "owner_id": user["user_id"]},
+        metadata={"content_type": content_type, "owner_id": user["user_id"], **({"draft": True} if draft else {})},
     )
+    if draft and await db.weddings.find_one({"id": w["id"], "is_paid": True}, {"_id": 1}):
+        await release_draft_files(user["user_id"])  # paid while this was uploading
     return {"url": f"/api/files/{file_id}", "id": file_id}
+
+
+async def release_draft_files(owner_id: str) -> None:
+    await db["fs.files"].update_many({"metadata.owner_id": owner_id, "metadata.draft": True}, {"$unset": {"metadata.draft": ""}})
 
 
 def parse_range(header: Optional[str], size: int) -> Optional[tuple]:
@@ -550,6 +568,12 @@ async def get_file(file_id: str, request: Request):
     info = await db["fs.files"].find_one({"_id": key})
     if not info:
         raise HTTPException(status_code=404, detail="File not found")
+    meta = info.get("metadata") or {}
+    if meta.get("draft"):  # private until the site is paid for
+        token = get_token_from_request(request)
+        viewer = await resolve_user(token) if token else None
+        if not viewer or viewer["user_id"] != meta.get("owner_id"):
+            raise HTTPException(status_code=404, detail="File not found")
 
     size = info["length"]
     span = parse_range(request.headers.get("range"), size)
@@ -564,10 +588,10 @@ async def get_file(file_id: str, request: Request):
             offset = chunk["n"] * chunk_size
             yield chunk["data"][max(0, start - offset):end + 1 - offset]
 
-    content_type = (info.get("metadata") or {}).get("content_type")
+    content_type = meta.get("content_type")
     headers = {
         "Accept-Ranges": "bytes",
-        "Cache-Control": "public, max-age=86400",
+        "Cache-Control": "private, max-age=3600" if meta.get("draft") else "public, max-age=86400",
         "Content-Length": str(max(0, end - start + 1)),
     }
     if content_type not in SERVABLE_TYPES:  # old uploads may be anything, even a web page
@@ -643,6 +667,7 @@ async def mark_paid(order: dict, payment_id: str) -> dict:
         }},
         projection={"_id": 0}, return_document=ReturnDocument.AFTER,
     )
+    await release_draft_files(order["owner_id"])
     if w:
         return await publish(w)
     w = await db.weddings.find_one({"id": order["wedding_id"]}, {"_id": 0})
@@ -968,6 +993,7 @@ async def prepare_database():
     await db.rsvps.create_index([("wedding_id", 1), ("created_at", -1)])
     await db.payments.create_index("wedding_id")
     await db["fs.files"].create_index("metadata.owner_id")
+    await db["fs.files"].create_index("metadata.draft", sparse=True)
     await db["fs.chunks"].create_index([("files_id", 1), ("n", 1)], unique=True)
     for name in ("rate_limits", "revoked_tokens", "password_resets"):
         await db[name].create_index("expires_at", expireAfterSeconds=0)
