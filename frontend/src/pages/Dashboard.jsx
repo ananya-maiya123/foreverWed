@@ -1,8 +1,8 @@
-import { useEffect, useState, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState, useCallback } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  LogOut, Plus, Trash2, Upload, Copy, ExternalLink, Eye, Users, Heart,
+  ChevronLeft, ChevronRight, LogOut, Plus, Trash2, Upload, Copy, ExternalLink, Eye, Users, Heart,
   CheckCircle2, Loader2, Sparkles, ImagePlus, Music as MusicIcon,
 } from "lucide-react";
 import { api, uploadFile, formatApiError } from "@/lib/api";
@@ -211,7 +211,28 @@ export default function Dashboard() {
   const [wedding, setWedding] = useState(null);
   const [stats, setStats] = useState(null);
   const [rsvps, setRsvps] = useState([]);
-  const [active, setActive] = useState("hero");
+  // The open section lives in the address, so a phone's back button returns to the
+  // menu. Small screens show either the menu or one section; large ones show both.
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const picked = SECTIONS.find((s) => s.key === params.get("section"));
+  const active = picked ? picked.key : "hero";
+  const formOpen = !!picked;
+  const heading = useRef(null);
+  const menuScroll = useRef(0);
+
+  const setActive = (section) => {
+    if (!formOpen) menuScroll.current = window.scrollY;
+    setParams({ section }, formOpen ? { replace: true, state: location.state } : { state: { fromMenu: true } });
+  };
+  const backToMenu = () => (location.state?.fromMenu ? navigate(-1) : setParams({}, { replace: true }));
+
+  useEffect(() => {
+    if (window.matchMedia("(min-width: 1024px)").matches) return;
+    window.scrollTo(0, formOpen ? 0 : menuScroll.current);
+    if (formOpen) heading.current?.focus({ preventScroll: true });
+  }, [formOpen, active]);
+
   const [tab, setTab] = useState("content");
   const [saving, setSaving] = useState(false);
   const [paying, setPaying] = useState(false);
@@ -386,6 +407,8 @@ export default function Dashboard() {
       </header>
 
       <div className="max-w-7xl mx-auto px-5 py-8">
+        {/* On a phone, an open section has the screen to itself */}
+        <div className={formOpen && tab === "content" ? "hidden lg:block" : ""}>
         {/* Stats */}
         {wedding.is_paid && <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {[
@@ -446,11 +469,12 @@ export default function Dashboard() {
             </button>
           ))}
         </div>
+        </div>
 
         {tab === "content" ? (
-          <div className="mt-6 grid lg:grid-cols-[240px_1fr] gap-6">
+          <div className="lg:mt-6 grid lg:grid-cols-[240px_1fr] gap-6">
             {/* Section nav */}
-            <nav className="bg-white border border-wed-line rounded-2xl p-2 h-fit lg:sticky lg:top-24">
+            <nav aria-label="Invitation sections" className={`${formOpen ? "hidden lg:block" : "mt-6 lg:mt-0"} bg-white border border-wed-line rounded-2xl p-2 h-fit lg:sticky lg:top-24`}>
               <div className="px-4 pt-3 pb-2" data-testid="progress">
                 <p className="text-sm text-wed-ink">
                   {ready === ESSENTIALS.length ? "The essentials are ready" : `${ready} of ${ESSENTIALS.length} essentials ready`}
@@ -464,10 +488,11 @@ export default function Dashboard() {
                   <h3 className="px-4 pb-1 text-xs font-medium text-wed-muted">{g.label}</h3>
                   {SECTIONS.filter((s) => s.group === g.key).map((s) => (
                     <button key={s.key} data-testid={`nav-${s.key}`} onClick={() => setActive(s.key)} aria-current={active === s.key ? "true" : undefined}
-                      className={`w-full flex items-center justify-between gap-2 text-left px-4 py-2.5 rounded-xl text-sm transition-colors ${active === s.key ? "bg-wed-sage text-wed-ink font-medium" : "text-wed-muted hover:bg-wed-surface"}`}>
-                      {s.label}
+                      className={`w-full flex items-center justify-between gap-2 text-left px-4 py-2.5 rounded-xl text-sm transition-colors ${active === s.key ? "lg:bg-wed-sage text-wed-ink lg:font-medium" : "text-wed-muted hover:bg-wed-surface"}`}>
+                      <span className="mr-auto">{s.label}</span>
                       {unsaved.includes(s.key) ? <span className="shrink-0 text-xs text-wed-accent">Not saved</span>
                         : isDone(s) ? <CheckCircle2 role="img" aria-label="Done" data-testid={`done-${s.key}`} className="h-4 w-4 shrink-0 text-wed-accent" /> : null}
+                      <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-wed-muted lg:hidden" />
                     </button>
                   ))}
                 </div>
@@ -475,10 +500,14 @@ export default function Dashboard() {
             </nav>
 
             {/* Editor */}
+            <div className={formOpen ? "" : "hidden lg:block"}>
+            <button data-testid="back-to-menu" onClick={backToMenu} className="lg:hidden -ml-2 mb-3 min-h-11 px-2 flex items-center gap-1 text-sm font-medium text-wed-ink">
+              <ChevronLeft aria-hidden="true" className="h-5 w-5" /> All sections
+            </button>
             <div className="bg-white border border-wed-line rounded-2xl p-6 md:p-8">
               <div className="flex items-start justify-between gap-4 mb-6">
                 <div>
-                  <h2 className="font-display text-3xl">{sectionCfg.label}</h2>
+                  <h2 ref={heading} tabIndex={-1} className="font-display text-3xl outline-none">{sectionCfg.label}</h2>
                   {sectionCfg.hint && <p className="mt-1 text-sm text-wed-muted">{sectionCfg.hint}</p>}
                 </div>
                 <Button data-testid="save-section-btn" onClick={() => saveSection(active)} disabled={saving}
@@ -539,6 +568,7 @@ export default function Dashboard() {
                   </div>
                 </div>
               )}
+            </div>
             </div>
           </div>
         ) : (
