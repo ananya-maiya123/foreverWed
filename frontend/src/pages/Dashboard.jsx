@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
@@ -18,104 +18,137 @@ import { Switch } from "@/components/ui/switch";
 const PRICE = "₹1499";
 const SAMPLE_NAMES = ["Aanya", "Vihaan"]; // what a new draft starts with
 
+const filled = (...values) => values.some((v) => typeof v === "string" && v.trim());
+const isSample = (hero) => hero.bride_name === SAMPLE_NAMES[0] && hero.groom_name === SAMPLE_NAMES[1];
+
+// `ph` is a greyed-out example. It is never saved or shown to guests.
+// `done` decides when a section gets its tick.
 const SECTIONS = [
   {
-    key: "hero", label: "Hero", type: "object",
+    key: "hero", group: "start", label: "Names & Date", type: "object",
+    hint: "The first thing guests see. Your names also become part of your link.",
+    done: (c) => filled(c.hero.bride_name) && filled(c.hero.groom_name) && !isSample(c.hero) && filled(c.hero.wedding_date),
     fields: [
-      { key: "bride_name", label: "Bride Name", type: "text" },
-      { key: "groom_name", label: "Groom Name", type: "text" },
+      { key: "bride_name", label: "Bride Name", type: "text", ph: "Aanya" },
+      { key: "groom_name", label: "Groom Name", type: "text", ph: "Vihaan" },
       { key: "wedding_date", label: "Wedding Date & Time", type: "datetime" },
-      { key: "welcome_message", label: "Welcome Message", type: "textarea" },
+      { key: "welcome_message", label: "Welcome Message", type: "textarea", ph: "Together with our families, we invite you to celebrate our wedding." },
       { key: "background_type", label: "Background Type", type: "select", options: ["image", "video"] },
       { key: "background_image_url", label: "Background (image/video URL or upload)", type: "image" },
     ],
   },
   {
-    key: "story", label: "Our Story", type: "array", addLabel: "Add Moment",
+    key: "events", group: "start", label: "Wedding Events", type: "array", addLabel: "Add Event",
+    hint: "Add each function guests are invited to, such as the mehendi, wedding and reception.",
+    done: (c) => c.events.some((e) => filled(e.name)),
     item: [
-      { key: "date", label: "Date / Year", type: "text" },
-      { key: "title", label: "Title", type: "text" },
-      { key: "description", label: "Description", type: "textarea" },
-      { key: "image", label: "Photo", type: "image" },
-    ],
-  },
-  { key: "gallery", label: "Photo Gallery", type: "gallery" },
-  {
-    key: "events", label: "Wedding Events", type: "array", addLabel: "Add Event",
-    item: [
-      { key: "name", label: "Event Name (e.g. Mehendi)", type: "text" },
+      { key: "name", label: "Event Name", type: "text", ph: "Mehendi" },
       { key: "date", label: "Date", type: "date" },
-      { key: "time", label: "Time", type: "text" },
-      { key: "venue", label: "Venue Name", type: "text" },
-      { key: "description", label: "Description", type: "textarea" },
+      { key: "time", label: "Time", type: "text", ph: "4:00 PM onwards" },
+      { key: "venue", label: "Venue Name", type: "text", ph: "The Garden Lawn" },
+      { key: "description", label: "Description", type: "textarea", ph: "An afternoon of henna, music and chaat." },
     ],
   },
   {
-    key: "venue", label: "Venue", type: "object",
+    key: "venue", group: "start", label: "Venue", type: "object",
+    hint: "Where the main ceremony is. The address gives guests a map and directions.",
+    done: (c) => filled(c.venue.name, c.venue.address),
     fields: [
-      { key: "name", label: "Venue Name", type: "text" },
-      { key: "address", label: "Full Address", type: "textarea" },
+      { key: "name", label: "Venue Name", type: "text", ph: "Lakeside Palace" },
+      { key: "address", label: "Full Address", type: "textarea", ph: "12 Lake Road, Mysuru, Karnataka 570001" },
       { key: "map_embed_url", label: "Google Maps Embed URL (optional)", type: "text" },
       { key: "map_link", label: "Google Maps Link (optional)", type: "text" },
     ],
   },
   {
-    key: "family", label: "Family", type: "object",
+    key: "story", group: "extra", label: "Our Story", type: "array", addLabel: "Add Moment",
+    hint: "Two or three moments are plenty: how you met, the proposal, today.",
+    done: (c) => c.story.some((m) => filled(m.title, m.description)),
+    item: [
+      { key: "date", label: "Date / Year", type: "text", ph: "2019" },
+      { key: "title", label: "Title", type: "text", ph: "How we met" },
+      { key: "description", label: "Description", type: "textarea", ph: "We were seated next to each other at a friend's wedding, and talked all night." },
+      { key: "image", label: "Photo", type: "image" },
+    ],
+  },
+  { key: "gallery", group: "extra", label: "Photo Gallery", type: "gallery",
+    hint: "Your favourite photos together. Five to ten works well.", done: (c) => c.gallery.length > 0 },
+  {
+    key: "family", group: "extra", label: "Family", type: "object",
+    hint: "Introduce both families. A family you leave blank is not shown.",
+    done: (c) => filled(c.family.bride_description, c.family.groom_description),
     fields: [
-      { key: "bride_title", label: "Bride's Family Title", type: "text" },
-      { key: "bride_description", label: "Bride's Family Details", type: "textarea" },
-      { key: "groom_title", label: "Groom's Family Title", type: "text" },
-      { key: "groom_description", label: "Groom's Family Details", type: "textarea" },
+      { key: "bride_title", label: "Bride's Family Title", type: "text", ph: "Bride's Family" },
+      { key: "bride_description", label: "Bride's Family Details", type: "textarea", ph: "Daughter of Meera and Suresh Rao" },
+      { key: "groom_title", label: "Groom's Family Title", type: "text", ph: "Groom's Family" },
+      { key: "groom_description", label: "Groom's Family Details", type: "textarea", ph: "Son of Anita and Rajesh Shah" },
     ],
   },
   {
-    key: "schedule", label: "Schedule", type: "array", addLabel: "Add Schedule Item",
+    key: "schedule", group: "extra", label: "Schedule", type: "array", addLabel: "Add Schedule Item",
+    hint: "The running order for the wedding day.",
+    done: (c) => c.schedule.some((i) => filled(i.title)),
     item: [
-      { key: "time", label: "Time", type: "text" },
-      { key: "title", label: "Title", type: "text" },
-      { key: "description", label: "Description", type: "textarea" },
+      { key: "time", label: "Time", type: "text", ph: "9:30 AM" },
+      { key: "title", label: "Title", type: "text", ph: "Baraat arrives" },
+      { key: "description", label: "Description", type: "textarea", ph: "Join us at the main gate." },
     ],
   },
   {
-    key: "dress_code", label: "Dress Code", type: "array", addLabel: "Add Dress Code",
+    key: "dress_code", group: "extra", label: "Dress Code", type: "array", addLabel: "Add Dress Code",
+    hint: "Help guests decide what to wear to each function.",
+    done: (c) => c.dress_code.some((i) => filled(i.event_name, i.description)),
     item: [
-      { key: "event_name", label: "Event Name", type: "text" },
-      { key: "description", label: "Dress Code Description", type: "textarea" },
+      { key: "event_name", label: "Event Name", type: "text", ph: "Haldi" },
+      { key: "description", label: "Dress Code Description", type: "textarea", ph: "Yellow or white, and something you don't mind staining." },
     ],
   },
   {
-    key: "accommodation", label: "Accommodation", type: "array", addLabel: "Add Hotel",
+    key: "accommodation", group: "extra", label: "Accommodation", type: "array", addLabel: "Add Hotel",
+    hint: "Useful if guests are travelling.",
+    done: (c) => c.accommodation.some((i) => filled(i.hotel_name)),
     item: [
-      { key: "hotel_name", label: "Hotel Name", type: "text" },
-      { key: "address", label: "Address", type: "textarea" },
-      { key: "contact", label: "Contact Number", type: "text" },
-      { key: "description", label: "Description", type: "textarea" },
+      { key: "hotel_name", label: "Hotel Name", type: "text", ph: "Hotel Lakeview" },
+      { key: "address", label: "Address", type: "textarea", ph: "5 Palace Road, Mysuru" },
+      { key: "contact", label: "Contact Number", type: "text", ph: "+91 98765 43210" },
+      { key: "description", label: "Description", type: "textarea", ph: "Ten minutes from the venue. Mention our wedding when booking." },
     ],
   },
   {
-    key: "gifts", label: "Gifts", type: "object",
+    key: "gifts", group: "extra", label: "Gifts", type: "object",
+    hint: "Add a UPI QR code or a registry link, or leave just the message.",
+    done: (c) => filled(c.gifts.upi_qr_url, c.gifts.registry_link),
     fields: [
-      { key: "message", label: "Message", type: "textarea" },
+      { key: "message", label: "Message", type: "textarea", ph: "Your presence is the greatest gift of all." },
       { key: "upi_qr_url", label: "UPI QR Code", type: "image" },
       { key: "registry_link", label: "Gift Registry Link", type: "text" },
     ],
   },
   {
-    key: "music", label: "Music", type: "object",
+    key: "music", group: "extra", label: "Music", type: "object",
+    hint: "A gentle song guests can play. Switch it on after adding the file.",
+    done: (c) => c.music.enabled && filled(c.music.track_url),
     fields: [
       { key: "enabled", label: "Enable Background Music", type: "switch" },
-      { key: "track_name", label: "Track Name", type: "text" },
+      { key: "track_name", label: "Track Name", type: "text", ph: "Our song" },
       { key: "track_url", label: "Music File", type: "audio" },
     ],
   },
-  { key: "theme", label: "Theme", type: "theme" },
+  { key: "theme", group: "settings", label: "Theme", type: "theme" },
   {
-    key: "notifications", label: "Notifications", type: "object",
+    key: "notifications", group: "settings", label: "Notifications", type: "object",
     fields: [
       { key: "email_enabled", label: "Email me when a guest RSVPs", type: "switch" },
     ],
   },
 ];
+
+const GROUPS = [
+  { key: "start", label: "Start here" },
+  { key: "extra", label: "Optional" },
+  { key: "settings", label: "Look & settings" },
+];
+const ESSENTIALS = SECTIONS.filter((s) => s.group === "start");
 
 function FileField({ value, onChange, accept, audio }) {
   const [busy, setBusy] = useState(false);
@@ -154,7 +187,7 @@ function FileField({ value, onChange, accept, audio }) {
 function Field({ cfg, value, onChange }) {
   const common = "bg-white border-wed-line";
   if (cfg.type === "textarea")
-    return <Textarea value={value || ""} onChange={(e) => onChange(e.target.value)} className={common} rows={3} />;
+    return <Textarea value={value || ""} onChange={(e) => onChange(e.target.value)} className={common} rows={3} placeholder={cfg.ph} />;
   if (cfg.type === "image")
     return <FileField value={value} onChange={onChange} accept="image/*,video/*" />;
   if (cfg.type === "audio")
@@ -169,7 +202,7 @@ function Field({ cfg, value, onChange }) {
       </select>
     );
   const inputType = cfg.type === "datetime" ? "datetime-local" : cfg.type === "date" ? "date" : cfg.type === "number" ? "number" : "text";
-  return <Input type={inputType} value={value || ""} onChange={(e) => onChange(e.target.value)} className={common} />;
+  return <Input type={inputType} value={value || ""} onChange={(e) => onChange(e.target.value)} className={common} placeholder={cfg.ph} />;
 }
 
 export default function Dashboard() {
@@ -183,7 +216,7 @@ export default function Dashboard() {
   const [saving, setSaving] = useState(false);
   const [paying, setPaying] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
-  const unsaved = useRef(new Set());
+  const [unsaved, setUnsaved] = useState([]);
 
   const load = useCallback(async () => {
     setLoadFailed(false);
@@ -209,17 +242,19 @@ export default function Dashboard() {
 
   useEffect(() => { load(); }, [load]);
 
+  const markUnsaved = (section) => setUnsaved((list) => (list.includes(section) ? list : [...list, section]));
+
   const setContent = (section, data) => {
-    unsaved.current.add(section);
+    markUnsaved(section);
     setWedding((w) => ({ ...w, content: { ...w.content, [section]: data } }));
   };
 
   const putSection = async (section) => {
-    unsaved.current.delete(section); // edits made while this is saving mark it again
+    setUnsaved((list) => list.filter((s) => s !== section)); // edits made while this is saving mark it again
     try {
       return await api.put("/wedding/content", { section, data: wedding.content[section] });
     } catch (err) {
-      unsaved.current.add(section);
+      markUnsaved(section);
       setActive(section); // show the part that needs fixing
       throw err;
     }
@@ -227,7 +262,7 @@ export default function Dashboard() {
 
   // Paying and previewing use what is stored, so store every open edit first.
   const saveAll = async () => {
-    for (const section of [...unsaved.current]) await putSection(section);
+    for (const section of unsaved) await putSection(section);
   };
 
   const openPreview = async () => {
@@ -268,7 +303,7 @@ export default function Dashboard() {
 
   const payNow = async () => {
     const { bride_name: bride, groom_name: groom } = wedding.content.hero;
-    if (!bride?.trim() || !groom?.trim() || (bride === SAMPLE_NAMES[0] && groom === SAMPLE_NAMES[1])) {
+    if (!bride?.trim() || !groom?.trim() || isSample(wedding.content.hero)) {
       setTab("content");
       setActive("hero");
       toast.error("Add both names first. They become part of your link.");
@@ -332,6 +367,8 @@ export default function Dashboard() {
 
   const publicUrl = wedding.slug ? `${window.location.origin}/w/${wedding.slug}` : "";
   const sectionCfg = SECTIONS.find((s) => s.key === active);
+  const isDone = (s) => !!s.done?.(wedding.content) && !unsaved.includes(s.key);
+  const ready = ESSENTIALS.filter(isDone).length;
 
   return (
     <div className="min-h-screen bg-wed-bg font-body">
@@ -414,18 +451,36 @@ export default function Dashboard() {
           <div className="mt-6 grid lg:grid-cols-[240px_1fr] gap-6">
             {/* Section nav */}
             <nav className="bg-white border border-wed-line rounded-2xl p-2 h-fit lg:sticky lg:top-24">
-              {SECTIONS.map((s) => (
-                <button key={s.key} data-testid={`nav-${s.key}`} onClick={() => setActive(s.key)}
-                  className={`w-full text-left px-4 py-2.5 rounded-xl text-sm transition-colors ${active === s.key ? "bg-wed-sage text-wed-ink font-medium" : "text-wed-muted hover:bg-wed-surface"}`}>
-                  {s.label}
-                </button>
+              <div className="px-4 pt-3 pb-2" data-testid="progress">
+                <p className="text-sm text-wed-ink">
+                  {ready === ESSENTIALS.length ? "The essentials are ready" : `${ready} of ${ESSENTIALS.length} essentials ready`}
+                </p>
+                <div className="mt-2 h-1.5 rounded-full bg-wed-surface overflow-hidden" aria-hidden="true">
+                  <div className="h-full bg-wed-accent rounded-full transition-all duration-500" style={{ width: `${(ready / ESSENTIALS.length) * 100}%` }} />
+                </div>
+              </div>
+              {GROUPS.map((g) => (
+                <div key={g.key} className="pt-3">
+                  <h3 className="px-4 pb-1 text-xs font-medium text-wed-muted">{g.label}</h3>
+                  {SECTIONS.filter((s) => s.group === g.key).map((s) => (
+                    <button key={s.key} data-testid={`nav-${s.key}`} onClick={() => setActive(s.key)} aria-current={active === s.key ? "true" : undefined}
+                      className={`w-full flex items-center justify-between gap-2 text-left px-4 py-2.5 rounded-xl text-sm transition-colors ${active === s.key ? "bg-wed-sage text-wed-ink font-medium" : "text-wed-muted hover:bg-wed-surface"}`}>
+                      {s.label}
+                      {unsaved.includes(s.key) ? <span className="shrink-0 text-xs text-wed-accent">Not saved</span>
+                        : isDone(s) ? <CheckCircle2 role="img" aria-label="Done" data-testid={`done-${s.key}`} className="h-4 w-4 shrink-0 text-wed-accent" /> : null}
+                    </button>
+                  ))}
+                </div>
               ))}
             </nav>
 
             {/* Editor */}
             <div className="bg-white border border-wed-line rounded-2xl p-6 md:p-8">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="font-display text-3xl">{sectionCfg.label}</h2>
+              <div className="flex items-start justify-between gap-4 mb-6">
+                <div>
+                  <h2 className="font-display text-3xl">{sectionCfg.label}</h2>
+                  {sectionCfg.hint && <p className="mt-1 text-sm text-wed-muted">{sectionCfg.hint}</p>}
+                </div>
                 <Button data-testid="save-section-btn" onClick={() => saveSection(active)} disabled={saving}
                   className="rounded-full bg-wed-accent hover:bg-wed-ink text-white gap-2">
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Save
@@ -531,6 +586,24 @@ export default function Dashboard() {
   );
 }
 
+function Example({ cfg }) {
+  const examples = cfg.item.filter((f) => f.ph);
+  return (
+    <div data-testid="section-example" className="rounded-xl bg-wed-surface/60 p-5">
+      <p className="text-sm font-medium text-wed-ink">Example</p>
+      <dl className="mt-3 grid sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
+        {examples.map((f) => (
+          <div key={f.key} className={f.type === "textarea" ? "sm:col-span-2" : ""}>
+            <dt className="text-xs text-wed-muted">{f.label}</dt>
+            <dd className="mt-0.5 italic text-wed-muted">{f.ph}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-4 text-xs text-wed-muted">Guests never see this example.</p>
+    </div>
+  );
+}
+
 function ArrayEditor({ section, cfg, items, onItems }) {
   const add = () => onItems([...(items || []), { id: crypto.randomUUID() }]);
   const remove = (i) => onItems(items.filter((_, idx) => idx !== i));
@@ -538,6 +611,7 @@ function ArrayEditor({ section, cfg, items, onItems }) {
 
   return (
     <div className="space-y-5">
+      {!items?.length && <Example cfg={cfg} />}
       {(items || []).map((it, i) => (
         <div key={it.id || i} className="border border-wed-line rounded-xl p-5 bg-wed-bg/40">
           <div className="flex justify-between items-center mb-4">
