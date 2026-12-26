@@ -1375,6 +1375,31 @@
   resolved "https://registry.yarnpkg.com/@fontsource/cinzel/-/cinzel-5.3.1.tgz#8a603cf0a45bc7409398d0945256b34bce0c831f"
   integrity sha512-ufbWVewK5gDCQ2PFu4JX2jQ6IQxXyyLfcLBTHew8DXnF20/sXwewVK/mE1awA4/c03zKSJk5L/YxwEwcBRXmzg==
 
+"@fontsource/cormorant-garamond@5.3.1":
+  version "5.3.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/cormorant-garamond/-/cormorant-garamond-5.3.1.tgz#e98c0326063aa01448cfff36bcc52edf54f49152"
+  integrity sha512-p4s1hwOL1LRi3yttsa53gytDm1PwcBI7ImJ5K/IRtLOxajZCCaQKLsNPE6VBs4e2YL3WkB6vEMon5ocHqPeO6w==
+
+"@fontsource/cormorant-upright@5.3.1":
+  version "5.3.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/cormorant-upright/-/cormorant-upright-5.3.1.tgz#529b8d6779eaac8397aafa53f27a184847a1df88"
+  integrity sha512-lfn5HO9A9+OhxPWSytGpJmjQJoY84a8RkAGnPLV3I/SmaGnDF0xjQ3tA0kDILE8FbkyVZaB4i2Y6jhL25CjdYw==
+
+"@fontsource/great-vibes@5.3.1":
+  version "5.3.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/great-vibes/-/great-vibes-5.3.1.tgz#4afafb04cc68f9628cbc630800aa5db4cc3a1133"
+  integrity sha512-5EebbH7ArbGPjQUjbrJso1LmLyVC/ONpDKc3+C3GT3mfgfWfMu94KbuoyEcnbRCx2ti/LkksmSCHnri3ZhE27A==
+
+"@fontsource/italiana@5.3.1":
+  version "5.3.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/italiana/-/italiana-5.3.1.tgz#aaf1377672ab5fc6d67bece50ecb5c30abb4ae00"
+  integrity sha512-Mub6ZIrsGVpEl924exhKDbkwGmXPH2C98o6C0ZqoofpGs6BmVdOuCtu2yXlXBpRmDwukkqQjcBLtXphjTpz/Qg==
+
+"@fontsource/limelight@5.3.1":
+  version "5.3.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/limelight/-/limelight-5.3.1.tgz#5b3daf67368fa3367c3ec7eaef9e5389f9ed4094"
+  integrity sha512-nsr/tI8UNq8t8sH2YXugQbYBHXbxJahipi/m6lutxz1CPfBmtEd05X50jAWhJUI1OgZGu6DQHZQ1uxhuq3kNjQ==
+
 "@fontsource/marcellus@5.3.1":
   version "5.3.1"
   resolved "https://registry.yarnpkg.com/@fontsource/marcellus/-/marcellus-5.3.1.tgz#12fa5e46078db562f7df51b24bb5c8a011dec13d"

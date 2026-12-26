@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { api, API_BASE, uploadFile, formatApiError } from "@/lib/api";
 import { PLANS } from "@/lib/plans";
-import Scene from "@/components/Scene";
+import ThemeScene from "@/components/ThemeScenes";
 import { ownBackground } from "@/lib/themes";
 import PlanPicker from "@/components/PlanPicker";
 import { useAuth } from "@/context/AuthContext";
@@ -609,7 +609,7 @@ export default function Dashboard() {
                           onClick={() => setContent("theme", t.key)}
                           className={`text-left rounded-2xl border-2 overflow-hidden transition-all ${selected ? "border-wed-accent ring-2 ring-wed-accent/30" : "border-wed-line hover:border-wed-accent/50"}`}
                         >
-                          <div className="relative h-44"><Scene colors={t.scene} /></div>
+                          <div className="relative h-44"><ThemeScene theme={t.key} colors={t.scene} frame /></div>
                           <div className="px-4 py-3 flex items-center justify-between bg-white">
                             <span className="font-display text-xl">{t.name}</span>
                             {selected && <CheckCircle2 className="h-5 w-5 text-wed-accent" />}

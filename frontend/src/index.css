@@ -27,8 +27,8 @@ html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 /* Names and the logo, headings, then reading text */
-.font-brand { font-family: 'Cinzel Decorative', 'Cinzel', Georgia, serif; font-weight: 700; }
-.font-display { font-family: 'Cinzel', Georgia, serif; font-weight: 600; }
+.font-brand { font-family: var(--font-name, 'Cinzel Decorative', 'Cinzel', Georgia, serif); font-weight: var(--name-weight, 700); }
+.font-display { font-family: var(--font-heading, 'Cinzel', Georgia, serif); font-weight: var(--name-weight, 600); }
 .font-body { font-family: 'Marcellus', Georgia, serif; }
 
 ::selection { background: var(--accent); color: #fff; }
@@ -90,3 +90,6 @@ html { scroll-behavior: smooth; }
 .hero-overlay {
   background: linear-gradient(to bottom, rgba(44,44,44,0.25) 0%, rgba(44,44,44,0.05) 35%, rgba(44,44,44,0.65) 100%);
 }
+
+/* Lets a drawing size itself to the picture it fills */
+.scene { container-type: size; }

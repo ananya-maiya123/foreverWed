@@ -2,8 +2,8 @@ import { useId } from "react";
 
 // The drawn palace scene used on the home page and on invitations without a photo.
 // Colours come from --s-* variables, so one drawing suits every theme (see lib/themes.js).
-const V = (name) => `var(--s-${name})`;
-const range = (n) => Array.from({ length: n }, (_, i) => i);
+export const V = (name) => `var(--s-${name})`;
+export const range = (n) => Array.from({ length: n }, (_, i) => i);
 
 function Rose({ x = 0, y = 0, r = 10, tone = "a" }) {
   const light = V(tone), deep = V(`${tone}2`);
@@ -16,7 +16,7 @@ function Rose({ x = 0, y = 0, r = 10, tone = "a" }) {
   );
 }
 
-const Leaf = ({ x, y, turn = 0, size = 1 }) => (
+export const Leaf = ({ x, y, turn = 0, size = 1 }) => (
   <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${size})`}>
     <path d="M0 0C10 -11 27 -11 40 -2C29 9 12 11 0 0Z" fill={V("leaf")} />
     <path d="M0 0C12 -1 26 -3 40 -2C29 9 12 11 0 0Z" fill={V("leaf2")} />
@@ -45,7 +45,7 @@ function cusped(left, right, spring, apex, bottom, cusps) {
 }
 
 // A lotus crest in gold.
-const Lotus = ({ x = 0, y = 0, s = 1 }) => (
+export const Lotus = ({ x = 0, y = 0, s = 1 }) => (
   <g transform={`translate(${x} ${y}) scale(${s})`}>
     {[-1, 1].map((m) => (
       <g key={m} transform={`scale(${m} 1)`}>
@@ -80,6 +80,13 @@ function ArchFrame({ w, h, inset, spring, apex, cusps, className }) {
     </svg>
   );
 }
+
+export const ArchFrames = () => (
+  <>
+    <ArchFrame w={400} h={820} inset={15} spring={250} apex={40} cusps={6} className="@wide:hidden" />
+    <ArchFrame w={1400} h={820} inset={90} spring={330} apex={52} cusps={9} className="hidden @wide:block" />
+  </>
+);
 
 // A velvet pelmet with gold edge and tassels, for wide pictures without an arch.
 function Pelmet() {
@@ -133,7 +140,7 @@ const Tower = ({ x, y, w, h }) => (
 );
 
 // The palace, its terrace and a bed of roses. Drawn for 1600 wide and centred.
-function Palace() {
+export function Palace() {
   const roses = `roses-${useId().replace(/:/g, "")}`;
   const wing = (m) => {
     const X = (v) => 800 + m * v;
@@ -254,19 +261,14 @@ export function Pavilion({ className = "" }) {
   );
 }
 
-// Fills its parent, which must be positioned. `arch` frames the words in a palace arch.
-export default function Scene({ colors, className = "", arch = false, tall = false, children }) {
+// Fills its parent, which must be positioned.
+export default function Scene({ colors, className = "", children }) {
   return (
     <div aria-hidden="true" data-testid="scene" className={`absolute inset-0 overflow-hidden ${className}`}
       style={{ ...colors, background: "linear-gradient(var(--s-sky), var(--s-sky2) 62%, var(--s-sky3))" }}>
       <Palace />
       {children}
-      {arch ? (
-        <>
-          <ArchFrame w={400} h={820} inset={15} spring={250} apex={40} cusps={6} className={tall ? "" : "md:hidden"} />
-          {!tall && <ArchFrame w={1400} h={820} inset={90} spring={330} apex={52} cusps={9} className="hidden md:block" />}
-        </>
-      ) : <Pelmet />}
+      <Pelmet />
     </div>
   );
 }

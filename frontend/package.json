@@ -5,6 +5,11 @@
   "dependencies": {
     "@fontsource/cinzel": "5.3.1",
     "@fontsource/cinzel-decorative": "5.3.1",
+    "@fontsource/cormorant-garamond": "5.3.1",
+    "@fontsource/cormorant-upright": "5.3.1",
+    "@fontsource/great-vibes": "5.3.1",
+    "@fontsource/italiana": "5.3.1",
+    "@fontsource/limelight": "5.3.1",
     "@fontsource/marcellus": "5.3.1",
     "@radix-ui/react-accordion": "1.2.8",
     "@radix-ui/react-alert-dialog": "1.1.11",

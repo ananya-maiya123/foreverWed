@@ -94,5 +94,9 @@ module.exports = {
       }
     }
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [
+    require("tailwindcss-animate"),
+    // @wide: the surrounding picture is wider than it is tall
+    ({ addVariant }) => addVariant("@wide", "@container (min-aspect-ratio: 1/1)"),
+  ],
 };

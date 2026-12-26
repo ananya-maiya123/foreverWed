@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Check, Images, MapPin, Music } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Scene, { Crest, Pavilion } from "@/components/Scene";
+import ThemeScene from "@/components/ThemeScenes";
 import { useAuth } from "@/context/AuthContext";
 import { PLANS, rupees } from "@/lib/plans";
 import { BRAND_SCENE, THEMES } from "@/lib/themes";
@@ -16,11 +17,11 @@ const STEPS = [["Add your details", "Names, date and venue are enough to begin. 
 function Poster({ theme, className = "" }) {
   const [a, b] = COUPLES[theme.key];
   return (
-    <div className={`relative isolate aspect-[9/16] overflow-hidden rounded-[1.75rem] text-[#fbf1dc] shadow-xl ${className}`}>
-      <Scene colors={theme.scene} arch tall />
+    <div className={`relative isolate aspect-[9/16] overflow-hidden rounded-[1.75rem] shadow-xl ${className}`} style={{ ...theme.vars, color: theme.scene["--s-text"] }}>
+      <ThemeScene theme={theme.key} colors={theme.scene} frame />
       <div className="absolute inset-x-0 top-[21%] px-4 text-center">
         <p className="text-[13px]">Together with<br />their families</p>
-        <p className="mt-3 font-brand text-[1.7rem] leading-tight">{a}<br /><span className="text-xl">&amp;</span><br />{b}</p>
+        <p className="mt-3 font-brand text-[calc(1.7rem*var(--name-scale))] leading-[1.1]">{a}<br /><span className="text-xl">&amp;</span><br />{b}</p>
         <p className="mt-3 text-sm">Sunday, 14 February</p>
       </div>
     </div>
@@ -67,7 +68,7 @@ export default function Landing() {
       <section className="bg-[#f8f1e6] py-20 md:py-28">
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
           <h2 className="font-display text-3xl sm:text-[2.6rem] leading-[1.15] text-[#650a20] text-balance">Five looks, each with its own mood</h2>
-          <p className="mt-3 text-lg max-w-xl">Start with the palace scene or use your own photo behind your names. You can switch looks at any time.</p>
+          <p className="mt-3 text-lg max-w-xl">Roses, a palace, the stars, the sea or a garden. Or use your own photo behind your names. You can switch looks at any time.</p>
         </div>
         <div className="mt-12 max-w-7xl mx-auto flex lg:grid lg:grid-cols-5 gap-5 overflow-x-auto snap-x px-5 sm:px-8 pb-4">
           {THEMES.map((t) => (

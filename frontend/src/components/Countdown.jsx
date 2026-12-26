@@ -29,8 +29,8 @@ export default function Countdown({ date, light = true }) {
     { label: "Seconds", value: time.secs },
   ];
 
-  const color = light ? "text-white" : "text-wed-ink";
-  const sub = light ? "text-white" : "text-wed-muted";
+  const color = light ? "" : "text-wed-ink";
+  const sub = light ? "" : "text-wed-muted";
 
   return (
     <div data-testid="countdown" className="flex items-center justify-center gap-5 sm:gap-9">
