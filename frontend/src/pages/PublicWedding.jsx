@@ -57,7 +57,8 @@ function formatDate(d) {
 export default function PublicWedding({ preview = false }) {
   const { slug } = useParams();
   const [content, setContent] = useState(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState(null); // the HTTP status, or 0 without a connection
+  const [branding, setBranding] = useState(false);
   const [lightbox, setLightbox] = useState(null);
   const [rsvp, setRsvp] = useState({ name: "", phone: "", attending: "yes", guests: 1 });
   const [submitted, setSubmitted] = useState(false);
@@ -65,11 +66,19 @@ export default function PublicWedding({ preview = false }) {
 
   useEffect(() => {
     api.get(preview ? "/wedding" : `/public/wedding/${slug}`)
-      .then(({ data }) => setContent(data.content))
-      .catch(() => setError(true));
+      .then(({ data }) => { setContent(data.content); setBranding(!!data.branding || data.plan === "free"); })
+      .catch((err) => setError(err.response?.status || 0));
   }, [slug, preview]);
 
-  if (error) {
+  if (error === 410) {
+    return (
+      <div data-testid="ended" className="min-h-screen flex flex-col items-center justify-center bg-wed-bg text-center px-6">
+        <h1 className="font-display text-5xl font-light">This celebration has ended</h1>
+        <p className="mt-4 text-wed-muted">Thank you for being part of it.</p>
+      </div>
+    );
+  }
+  if (error !== null) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-wed-bg text-center px-6">
         <h1 className="font-display text-5xl font-light">{preview ? "We could not load your preview" : "Invitation not found"}</h1>
@@ -359,7 +368,7 @@ export default function PublicWedding({ preview = false }) {
 
       <footer className="py-14 text-center">
         <p className="font-accent text-3xl">{hero.bride_name} <span className="text-wed-gold">&</span> {hero.groom_name}</p>
-        <p className="mt-3 text-sm text-wed-muted">Made with love on ForeverBegins</p>
+        {branding && <p className="mt-3 text-sm text-wed-muted">Made with <Link to="/" data-testid="branding" className="underline underline-offset-4">ForeverWed</Link></p>}
       </footer>
 
       {music.enabled && music.track_url && <MusicPlayer src={music.track_url} name={music.track_name} />}

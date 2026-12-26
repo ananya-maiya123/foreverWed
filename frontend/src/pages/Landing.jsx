@@ -1,8 +1,9 @@
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Heart, Calendar, Image, MapPin, Users, Music, Gift, ClipboardList, ShieldCheck, Sparkles } from "lucide-react";
+import { Heart, Calendar, Image, MapPin, Users, Music, Gift, ClipboardList, Check, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
+import { PLANS, rupees } from "@/lib/plans";
 
 const features = [
   { icon: Calendar, title: "Live Countdown Hero", desc: "A breathtaking hero with your names, date, and a ticking countdown to the big day." },
@@ -70,7 +71,7 @@ export default function Landing() {
               >
                 Design Yours for Free
               </Button>
-              <span className="text-sm text-wed-muted">Pay ₹1499 once, only when you publish</span>
+              <span className="text-sm text-wed-muted">Free plan, or from ₹799 once</span>
             </div>
           </motion.div>
         </div>
@@ -106,27 +107,31 @@ export default function Landing() {
       </section>
 
       {/* Pricing */}
-      <section className="py-24 md:py-28 bg-wed-surface">
-        <div className="max-w-3xl mx-auto px-6 text-center">
-          <motion.div initial="hidden" whileInView="show" viewport={{ once: true }} variants={fade}>
-            <h2 className="font-display text-4xl sm:text-5xl font-light">One simple price</h2>
-            <div className="mt-10 bg-white border border-wed-line rounded-3xl p-10 max-w-md mx-auto shadow-sm">
-              <div className="font-display text-6xl">₹1499</div>
-              <p className="mt-2 text-wed-muted text-sm uppercase tracking-[0.2em]">per wedding website</p>
-              <ul className="mt-8 space-y-3 text-left text-sm text-wed-ink">
-                {["All 13 sections included", "Free to design and preview", "Unique shareable link", "Unlimited content edits", "RSVP collection & dashboard", "Secure Razorpay payment"].map((t) => (
-                  <li key={t} className="flex items-center gap-3"><ShieldCheck className="h-4 w-4 text-wed-accent" /> {t}</li>
-                ))}
-              </ul>
-              <Button
-                data-testid="pricing-cta-btn"
-                onClick={() => navigate(user ? "/dashboard" : "/auth?mode=signup")}
-                className="mt-9 w-full rounded-full bg-wed-accent hover:bg-wed-ink text-white h-12 text-base"
-              >
-                Start Designing Free
-              </Button>
-            </div>
-          </motion.div>
+      <section id="pricing" className="py-24 md:py-28 bg-wed-surface">
+        <div className="max-w-6xl mx-auto px-6">
+          <h2 className="font-display text-4xl sm:text-5xl font-light">Pay once, for your celebration</h2>
+          <p className="mt-4 text-wed-muted max-w-xl">No subscription. Design and preview for free, then choose a plan when you publish. Upgrade later and pay only the difference.</p>
+          <div className="mt-12 grid gap-6 lg:grid-cols-3">
+            {PLANS.map((p) => (
+              <div key={p.key} data-testid={`price-${p.key}`} className="flex flex-col bg-white border border-wed-line rounded-2xl p-8">
+                <h3 className="font-display text-3xl">{p.name}</h3>
+                <p className="mt-1 text-sm text-wed-muted">{p.blurb}</p>
+                <p className="mt-6 font-display text-5xl">{rupees(p.price)}</p>
+                <ul className="mt-7 mb-8 space-y-3 text-sm">
+                  {p.features.map((f) => (
+                    <li key={f} className="flex gap-3"><Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-wed-accent" /> {f}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <Button
+            data-testid="pricing-cta-btn"
+            onClick={() => navigate(user ? "/dashboard" : "/auth?mode=signup")}
+            className="mt-10 rounded-full bg-wed-accent hover:bg-wed-ink text-white px-8 h-12 text-base"
+          >
+            Start Designing Free
+          </Button>
         </div>
       </section>
 
