@@ -39,6 +39,7 @@ Never put real keys in this repository. Type them into the host's settings page.
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Test keys first, live keys in step 6 |
 | `RAZORPAY_WEBHOOK_SECRET` | A new random value: `openssl rand -hex 32` |
 | `RESEND_API_KEY`, `SENDER_EMAIL` | From step 2 |
+| `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | From section 9; leave all four empty to keep photos in the database |
 | `PUBLIC_APP_URL` | The site address, e.g. `https://example.com`, no trailing slash |
 
 3. Deploy, then open `/api/health`. It should say `{"status":"ok"}`.
@@ -91,9 +92,23 @@ mongorestore --uri "$RESTORE_URL" --gzip --archive=foreverwed-DATE.gz --nsFrom '
 ## 8. Updates and rollback
 
 - Back up first. On start, the app creates its indexes, moves unused duplicate weddings
-  into `weddings_archive`, and copies open orders into `payments`. It deletes nothing else.
+  into `weddings_archive`, and copies open orders into `payments`. With photo storage set
+  up, it also moves uploads there. It deletes nothing else.
 - To roll back, use Rollback on the Render deploy list. Never roll back to a version from
   before the security audit: it accepts reused payments.
+
+## 9. Photo storage (Cloudflare R2)
+
+1. Create a **private** bucket. Leave public access and the r2.dev address off.
+2. Create an API token with Object Read & Write, limited to that bucket.
+3. Set the four `R2_` values together. The app refuses to start with only some of them.
+
+About two minutes after it starts, the app moves existing uploads out of the database. Each
+copy is checked before the original is removed. Uploads pause at 9 GB, below R2's free 10 GB;
+change that with `STORAGE_LIMIT_GB`.
+
+`mongodump` does not include files in R2: copy the bucket separately. Once files have moved,
+do not remove the `R2_` values or roll back to a version without them, or photos stop loading.
 
 ## Bringing data from an older site
 

@@ -23,7 +23,7 @@ import bcrypt
 import razorpay
 import resend
 from fastapi import APIRouter, BackgroundTasks, Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
 from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.staticfiles import StaticFiles
@@ -32,6 +32,7 @@ from bson import ObjectId
 from pydantic import BaseModel, Field, EmailStr, field_validator
 from pymongo import AsyncMongoClient, ReturnDocument
 from pymongo.errors import DuplicateKeyError, OperationFailure
+from botocore.exceptions import BotoCoreError, ClientError
 
 from content import (
     ContentError, clean_section, default_content, file_ids, normalize_content,
@@ -41,6 +42,7 @@ from security import (
     BodyLimitMiddleware, CsrfMiddleware, MAX_UPLOAD_BYTES, RateLimiter,
     SecurityHeadersMiddleware, client_ip,
 )
+from storage import store_from_env
 
 # ---------------------------------------------------------------------------
 # Setup
@@ -51,6 +53,8 @@ logger = logging.getLogger("ForeverBegins")
 client = AsyncMongoClient(os.environ['MONGO_URL'], serverSelectionTimeoutMS=10_000, maxPoolSize=50)
 db = client[os.environ['DB_NAME']]
 fs_bucket = AsyncGridFSBucket(db)
+photo_store = store_from_env()  # None: files are kept in the database instead
+STORE_ERRORS = (BotoCoreError, ClientError)
 limiter = RateLimiter(db.rate_limits)
 
 JWT_SECRET = os.environ['JWT_SECRET']
@@ -82,7 +86,10 @@ UPLOAD_QUOTA_BYTES = 200 * 1024 * 1024
 # Unpaid sites may add photos while designing. The shared limit stops free
 # accounts from filling the database, which would take paid sites down too.
 DRAFT_QUOTA_BYTES = 15 * 1024 * 1024
-ALL_DRAFTS_QUOTA_BYTES = 120 * 1024 * 1024
+ALL_DRAFTS_QUOTA_BYTES = (3 * 1024 if photo_store else 120) * 1024 * 1024
+# R2 is free up to 10 GB. Stopping below that means it never sends a bill.
+STORE_LIMIT_BYTES = int(float(os.environ.get('STORAGE_LIMIT_GB', '9')) * 1000 ** 3)
+LINK_SECONDS, DRAFT_LINK_SECONDS = 6 * 3600, 600
 MAX_RSVPS_PER_WEDDING = 5000
 HOUR = 3600
 
@@ -146,7 +153,10 @@ def send_reset_email_safe(to_email: str, link: str):
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     await prepare_database()
+    mover = asyncio.create_task(tidy_photo_store()) if photo_store else None
     yield
+    if mover:
+        mover.cancel()
     await client.close()
 
 
@@ -481,8 +491,82 @@ _image_slots = asyncio.Semaphore(2)  # photo processing is memory-hungry
 
 async def delete_files(ids) -> None:
     for file_id in ids:
+        # Out of reach at once, even if the store cannot be contacted right now.
+        stored = await db["fs.files"].find_one_and_update(
+            {"_id": file_id, "metadata.store": "r2"}, {"$set": {"metadata": {"store": "r2", "deleted": True}}},
+        )
+        if stored and not await delete_from_store(file_id):
+            continue  # tidy_photo_store tries again later
         await db["fs.files"].delete_one({"_id": file_id})
         await db["fs.chunks"].delete_many({"files_id": file_id})
+
+
+async def delete_from_store(file_id) -> bool:
+    try:
+        if not photo_store:
+            raise RuntimeError("photo storage is not configured")
+        await asyncio.to_thread(photo_store.delete, str(file_id))
+        return True
+    except (RuntimeError, *STORE_ERRORS) as e:
+        logger.error("Could not delete a stored file yet: %s", type(e).__name__)
+        return False
+
+
+async def tidy_photo_store(delay: float = 120) -> None:
+    """Finish failed deletions, then move files from the database into the photo store."""
+    await asyncio.sleep(delay)  # during a deploy the old version is still serving for a while
+    try:
+        await delete_files([f["_id"] async for f in db["fs.files"].find({"metadata.deleted": True}, {"_id": 1})])
+        waiting = await db["fs.files"].find({"metadata.store": {"$exists": False}}, {"_id": 1}).to_list(None)
+        moved = 0
+        for f in waiting:
+            moved += await move_to_store(f["_id"])
+        if waiting:
+            logger.info("Moved %d of %d files to photo storage", moved, len(waiting))
+    except Exception as e:  # the site works without this; the next start tries again
+        logger.error("Moving files to photo storage stopped: %s", type(e).__name__)
+
+
+async def move_to_store(file_id) -> bool:
+    info = await db["fs.files"].find_one({"_id": file_id})
+    if not info or await storage_used({"metadata.store": "r2"}) + info["length"] > STORE_LIMIT_BYTES:
+        return False
+    chunks = await db["fs.chunks"].find({"files_id": file_id}).sort("n", 1).to_list(None)
+    data = b"".join(c["data"] for c in chunks)
+    if len(data) != info["length"]:
+        logger.error("File %s is incomplete in the database; left as it is", file_id)
+        return False
+    content_type = (info.get("metadata") or {}).get("content_type")
+    safe = content_type in SERVABLE_TYPES
+    await asyncio.to_thread(photo_store.put, str(file_id), data, content_type if safe else "application/octet-stream", not safe)
+    if await asyncio.to_thread(photo_store.size, str(file_id)) != len(data):
+        logger.error("File %s did not copy correctly; kept in the database", file_id)
+        return False
+    done = await db["fs.files"].update_one({"_id": file_id}, {"$set": {"metadata.store": "r2"}})
+    if not done.matched_count:  # its owner deleted it meanwhile
+        await delete_from_store(file_id)
+    await db["fs.chunks"].delete_many({"files_id": file_id})
+    return bool(done.matched_count)
+
+
+async def save_file(file_id: str, data: bytes, metadata: dict) -> None:
+    if not photo_store:
+        await fs_bucket.upload_from_stream_with_id(file_id, "upload", data, metadata=metadata)
+        return
+    if await storage_used({"metadata.store": "r2"}) + len(data) > STORE_LIMIT_BYTES:
+        logger.error("Photo storage has reached STORAGE_LIMIT_GB")
+        raise HTTPException(status_code=503, detail="Uploads are paused right now. Everything else still works. Please try again later.")
+    # Recorded first, so that a crash cannot leave a file nobody knows about.
+    await db["fs.files"].insert_one({
+        "_id": file_id, "filename": "upload", "length": len(data), "uploadDate": datetime.now(timezone.utc),
+        "metadata": {**metadata, "store": "r2"},
+    })
+    try:
+        await asyncio.to_thread(photo_store.put, file_id, data, metadata["content_type"])
+    except STORE_ERRORS as e:
+        logger.error("Upload to photo storage failed: %s", type(e).__name__)
+        await delete_files([file_id])
+        raise HTTPException(status_code=503, detail="We could not save that file. Please try again in a minute.")
 
 
 async def storage_used(match: dict) -> int:
@@ -529,10 +613,9 @@ async def upload_file(file: UploadFile = File(...), user: dict = Depends(get_cur
         logger.error("Draft photo storage is full")
         raise HTTPException(status_code=503, detail="Photo uploads for drafts are paused right now. You can keep designing and add photos after publishing.")
     file_id = uuid.uuid4().hex  # random: ObjectIds can be guessed from one another
-    await fs_bucket.upload_from_stream_with_id(
-        file_id, "upload", data,
-        metadata={"content_type": content_type, "owner_id": user["user_id"], **({"draft": True} if draft else {})},
-    )
+    await save_file(file_id, data, {
+        "content_type": content_type, "owner_id": user["user_id"], **({"draft": True} if draft else {}),
+    })
     if draft and await db.weddings.find_one({"id": w["id"], "is_paid": True}, {"_id": 1}):
         await release_draft_files(user["user_id"])  # paid while this was uploading
     return {"url": f"/api/files/{file_id}", "id": file_id}
@@ -566,14 +649,23 @@ async def get_file(file_id: str, request: Request):
     else:
         raise HTTPException(status_code=400, detail="Invalid file id")
     info = await db["fs.files"].find_one({"_id": key})
-    if not info:
+    meta = (info or {}).get("metadata") or {}
+    if not info or meta.get("deleted"):
         raise HTTPException(status_code=404, detail="File not found")
-    meta = info.get("metadata") or {}
     if meta.get("draft"):  # private until the site is paid for
         token = get_token_from_request(request)
         viewer = await resolve_user(token) if token else None
         if not viewer or viewer["user_id"] != meta.get("owner_id"):
             raise HTTPException(status_code=404, detail="File not found")
+
+    if meta.get("store") == "r2":
+        if not photo_store:
+            raise HTTPException(status_code=503, detail="File is temporarily unavailable")
+        seconds = DRAFT_LINK_SECONDS if meta.get("draft") else LINK_SECONDS
+        # Browsers may reuse the redirect, but never past the life of the link.
+        return RedirectResponse(photo_store.link(str(key), seconds), status_code=302, headers={
+            "Cache-Control": f"{'private' if meta.get('draft') else 'public'}, max-age={seconds // 2}",
+        })
 
     size = info["length"]
     span = parse_range(request.headers.get("range"), size)
@@ -994,6 +1086,7 @@ async def prepare_database():
     await db.payments.create_index("wedding_id")
     await db["fs.files"].create_index("metadata.owner_id")
     await db["fs.files"].create_index("metadata.draft", sparse=True)
+    await db["fs.files"].create_index("metadata.store", sparse=True)
     await db["fs.chunks"].create_index([("files_id", 1), ("n", 1)], unique=True)
     for name in ("rate_limits", "revoked_tokens", "password_resets"):
         await db[name].create_index("expires_at", expireAfterSeconds=0)
