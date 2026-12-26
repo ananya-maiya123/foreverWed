@@ -13,10 +13,13 @@ export const api = axios.create({
 // also kept a copy in localStorage, so clear any that is left behind.
 localStorage.removeItem("fw_token");
 
-export async function uploadFile(file) {
+// Every request about an invitation says which one, because an account can have several.
+export const forInvitation = (id) => ({ params: { invitation: id } });
+
+export async function uploadFile(file, invitation) {
   const fd = new FormData();
   fd.append("file", file);
-  const { data } = await api.post("/upload", fd);
+  const { data } = await api.post("/upload", fd, forInvitation(invitation));
   return `${BACKEND_URL}${data.url}`;
 }
 

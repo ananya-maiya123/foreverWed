@@ -38,7 +38,7 @@ export default function DeleteAccount() {
         <DialogHeader>
           <DialogTitle>Delete your account?</DialogTitle>
           <DialogDescription>
-            This permanently removes your account, invitation, photos and all RSVPs. It cannot be undone, and the payment is not refunded automatically.
+            This permanently removes your account, all your invitations, photos and RSVPs. It cannot be undone, and payments are not refunded automatically.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">

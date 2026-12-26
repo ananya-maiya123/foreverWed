@@ -504,15 +504,16 @@ def test_delete_account_erases_everything(database):
 
 # ---------- Upgrade from the previous version ----------
 def test_startup_migration(database, running_server):
-    """Duplicate weddings are archived, and orders already in progress stay payable."""
+    """Every invitation is kept, and orders already in progress stay payable."""
     import asyncio
     import pymongo
     import server
     name = database.name + "_mig"
     client = pymongo.MongoClient(os.environ["MONGO_URL"])
     old = client[name]
+    old.weddings.create_index("owner_id", unique=True, name="owner_unique")
     old.weddings.insert_many([
-        {"id": "w1", "owner_id": "o", "slug": None, "is_paid": False, "updated_at": "2026-01-02", "payment": {}},
+        {"id": "w1", "owner_id": "q", "slug": None, "is_paid": False, "updated_at": "2026-01-02", "payment": {}},
         {"id": "w2", "owner_id": "o", "slug": "a-b", "is_paid": True, "updated_at": "2026-01-01", "payment": {"order_id": "o2", "status": "paid", "amount": 1499}},
         {"id": "w3", "owner_id": "p", "slug": None, "is_paid": False, "updated_at": "2026-01-01", "payment": {"order_id": "o3", "status": "created"}},
     ])
@@ -521,14 +522,16 @@ def test_startup_migration(database, running_server):
         real, server.db = server.db, pymongo.AsyncMongoClient(os.environ["MONGO_URL"])[name]
         try:
             await server.prepare_database()
-            await server.prepare_database()  # a second start changes nothing
+            await server.db.weddings.insert_one({"id": "w4", "owner_id": "o", "updated_at": "2026-01-03", "is_paid": False})
+            await server.prepare_database()  # a later start leaves a second invitation alone
+            assert await server.db.weddings.count_documents({"owner_id": "o"}) == 2
+            await server.db.weddings.delete_one({"id": "w4"})
         finally:
             server.db = real
     try:
         asyncio.run(migrate())
-        assert {w["id"] for w in old.weddings.find()} == {"w2", "w3"}
-        assert [w["id"] for w in old.weddings_archive.find()] == ["w1"]
+        assert {w["id"] for w in old.weddings.find()} == {"w1", "w2", "w3"}
         assert {(p["_id"], p["status"]) for p in old.payments.find()} == {("o2", "paid"), ("o3", "created")}
-        assert old.weddings.index_information()["owner_unique"]["unique"]
+        assert "owner_unique" not in old.weddings.index_information()
     finally:
         client.drop_database(name)

@@ -17,14 +17,14 @@ import secrets
 import re
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone, timedelta
-from typing import Any, Literal, Optional
+from typing import Annotated, Any, Literal, Optional
 
 import asyncio
 import jwt
 import bcrypt
 import razorpay
 import resend
-from fastapi import APIRouter, BackgroundTasks, Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
 from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.gzip import GZipMiddleware
@@ -39,7 +39,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 from content import (
     ContentError, clean_section, default_content, file_ids, normalize_content, switch_event,
 )
-from events import themes_for, title_of
+from events import EVENTS, themes_for, title_of
 from media import MediaError, SERVABLE_TYPES, prepare_upload
 from security import (
     BodyLimitMiddleware, CsrfMiddleware, MAX_UPLOAD_BYTES, RateLimiter,
@@ -96,6 +96,8 @@ ALL_DRAFTS_QUOTA_BYTES = (3 * 1024 if photo_store else 120) * 1024 * 1024
 STORE_LIMIT_BYTES = int(float(os.environ.get('STORAGE_LIMIT_GB', '9')) * 1000 ** 3)
 LINK_SECONDS, DRAFT_LINK_SECONDS = 6 * 3600, 600
 MAX_RSVPS_PER_WEDDING = 5000
+MAX_INVITATIONS = 20  # per account
+MAX_UNPAID_INVITATIONS = 3  # drafts and Free ones, so one account cannot fill the site
 HOUR = 3600
 
 
@@ -304,33 +306,48 @@ def plan_offers(w: dict, content: dict) -> list:
     return offers
 
 
-async def find_owner_wedding(user: dict) -> Optional[dict]:
-    return await db.weddings.find_one({"owner_id": user["user_id"]}, {"_id": 0}, sort=[("is_paid", -1), ("updated_at", -1)])
+async def find_owner_wedding(user: dict, invitation: Optional[str] = None) -> Optional[dict]:
+    """The invitation asked for, if it is this user's. Without an id, the one most in use."""
+    match = {"owner_id": user["user_id"], **({"id": invitation} if invitation else {})}
+    return await db.weddings.find_one(match, {"_id": 0}, sort=[("is_paid", -1), ("updated_at", -1)])
 
 
-async def get_owner_wedding(user: dict) -> dict:
-    w = await find_owner_wedding(user)
-    if w:
-        return w
+def new_wedding(owner_id: str, event_type: str = "wedding") -> dict:
     now = now_iso()
-    new = {
+    return {
         "id": str(uuid.uuid4()),
+        "owner_id": owner_id,
         "slug": None,
         "is_paid": False,
         "is_published": False,
         "visitor_count": 0,
         "payment": {},
-        "content": default_content(),
+        "content": default_content(event_type),
         "created_at": now,
         "updated_at": now,
     }
-    try:
+
+
+async def get_owner_wedding(user: dict, invitation: Optional[str] = None) -> dict:
+    w = await find_owner_wedding(user, invitation)
+    if w:
+        return w
+    if invitation:
+        raise HTTPException(status_code=404, detail="Invitation not found")
+    try:  # a new account starts with one; `first_for` is unique, so parallel requests share it
         return await db.weddings.find_one_and_update(
-            {"owner_id": user["user_id"]}, {"$setOnInsert": new},
+            {"first_for": user["user_id"]}, {"$setOnInsert": new_wedding(user["user_id"])},
             upsert=True, projection={"_id": 0}, return_document=ReturnDocument.AFTER,
         )
-    except DuplicateKeyError:  # a parallel request created it first
+    except DuplicateKeyError:
         return await find_owner_wedding(user)
+
+
+InvitationId = Annotated[Optional[str], Query(max_length=64)]
+
+
+async def current_wedding(invitation: InvitationId = None, user: dict = Depends(get_current_user)) -> dict:
+    return await get_owner_wedding(user, invitation)
 
 
 def new_slug(w: dict) -> str:
@@ -607,17 +624,34 @@ async def storage_used(match: dict) -> int:
     return rows[0]["bytes"] if rows else 0
 
 
+def files_of(w: dict) -> dict:
+    """Uploads made for this invitation. Older ones carry no invitation until a second one is
+    started (see create_invitation), and belong to the only one there is."""
+    return {"metadata.owner_id": w["owner_id"], "metadata.wedding_id": {"$in": [w["id"], None]}}
+
+
+async def files_in_use(owner_id: str, skip: Optional[str] = None) -> set:
+    """Files that any of this owner's invitations show, so sharing a photo between two is safe."""
+    found: set = set()
+    async for w in db.weddings.find({"owner_id": owner_id, "id": {"$ne": skip}}, {"content": 1}):
+        found |= file_ids(normalize_content(w.get("content")))
+    return found
+
+
+def file_keys(ids) -> list:
+    return [f if len(f) == 32 else ObjectId(f) for f in ids]
+
+
 async def delete_abandoned_uploads(w: dict) -> None:
     """Files uploaded over a day ago that were never saved into the site."""
-    in_use = file_ids(normalize_content(w.get("content")))
+    in_use = await files_in_use(w["owner_id"])
     cutoff = datetime.now(timezone.utc) - timedelta(days=1)
-    old = db["fs.files"].find({"metadata.owner_id": w["owner_id"], "uploadDate": {"$lt": cutoff}}, {"_id": 1})
+    old = db["fs.files"].find({**files_of(w), "uploadDate": {"$lt": cutoff}}, {"_id": 1})
     await delete_files([f["_id"] async for f in old if str(f["_id"]) not in in_use])
 
 
 @api_router.post("/upload")
-async def upload_file(file: UploadFile = File(...), user: dict = Depends(get_current_user)):
-    w = await get_owner_wedding(user)
+async def upload_file(file: UploadFile = File(...), w: dict = Depends(current_wedding), user: dict = Depends(get_current_user)):
     plan = plan_of(w)
     limits = PLANS[plan or "free"]  # while designing, uploads follow the Free limits
     await limiter.check(f"upload:{user['user_id']}", 200, HOUR)
@@ -633,7 +667,7 @@ async def upload_file(file: UploadFile = File(...), user: dict = Depends(get_cur
         raise HTTPException(status_code=402, detail=(
             "You can add music with Classic, or music and video with Premium. Photos work now." if limits is PLANS["free"]
             else f"Videos are part of Premium. {limits['name']} includes photos and music."))
-    mine = {"metadata.owner_id": user["user_id"]}
+    mine = files_of(w)
     unpaid = not w.get("is_paid")
     quota = DRAFT_QUOTA_BYTES if unpaid else limits["storage"]
     if await storage_used(mine) + len(data) > quota:
@@ -647,20 +681,26 @@ async def upload_file(file: UploadFile = File(...), user: dict = Depends(get_cur
         raise HTTPException(status_code=503, detail="Photo uploads without a paid plan are paused right now. Everything else still works.")
     file_id = uuid.uuid4().hex  # random: ObjectIds can be guessed from one another
     await save_file(file_id, data, {
-        "content_type": content_type, "owner_id": user["user_id"], **({"draft": plan is None} if unpaid else {}),
+        "content_type": content_type, "owner_id": user["user_id"], "wedding_id": w["id"], **({"draft": plan is None} if unpaid else {}),
     })
     if unpaid:  # the plan may have changed while this was uploading
-        latest = await db.weddings.find_one({"id": w["id"]}, {"is_paid": 1, "plan": 1})
+        latest = await db.weddings.find_one({"id": w["id"]})
         if latest and plan_of(latest) != plan:
-            await release_files(user["user_id"], paid=bool(latest.get("is_paid")))
+            await release_files(latest)
     return {"url": f"/api/files/{file_id}", "id": file_id}
 
 
-async def release_files(owner_id: str, paid: bool) -> None:
-    """Let guests see an owner's files. metadata.draft is True for a private draft, False for
+async def release_files(w: dict) -> None:
+    """Let guests see a published invitation's files. metadata.draft is True for a private draft, False for
     a Free site (public, but still counted in the unpaid limit), and absent once paid."""
+    paid = bool(w.get("is_paid"))
     change = {"$unset": {"metadata.draft": ""}} if paid else {"$set": {"metadata.draft": False}}
-    await db["fs.files"].update_many({"metadata.owner_id": owner_id, "metadata.draft": {"$exists": True}}, change)
+    await db["fs.files"].update_many({**files_of(w), "metadata.draft": {"$exists": True}}, change)
+    # Photos it shows that were uploaded for another invitation: visible, but still counted there.
+    shown = file_keys(file_ids(normalize_content(w.get("content"))))
+    await db["fs.files"].update_many(
+        {"_id": {"$in": shown}, "metadata.owner_id": w["owner_id"], "metadata.draft": True}, {"$set": {"metadata.draft": False}},
+    )
 
 
 def parse_range(header: Optional[str], size: int) -> Optional[tuple]:
@@ -736,9 +776,74 @@ async def get_file(file_id: str, request: Request):
 # WEDDING CONTENT (owner)
 # ===========================================================================
 @api_router.get("/wedding")
-async def my_wedding(user: dict = Depends(get_current_user)):
-    w = await get_owner_wedding(user)
+async def my_wedding(w: dict = Depends(current_wedding)):
     return serialize_wedding(w, include_private=True)
+
+
+@api_router.get("/invitations")
+async def list_invitations(user: dict = Depends(get_current_user)):
+    found = await db.weddings.find({"owner_id": user["user_id"]}, {"_id": 0}).sort("created_at", -1).to_list(200)
+    items = []
+    for w in found:
+        content, plan = normalize_content(w.get("content")), plan_of(w)
+        sample = title_of(content) == title_of(default_content(content["event_type"]))
+        items.append({
+            "id": w["id"], "event_type": content["event_type"], "theme": content["theme"],
+            "title": "" if sample else title_of(content), "date": content["hero"].get("wedding_date") or "",
+            "plan": plan, "is_paid": bool(w.get("is_paid")), "slug": w.get("slug"),
+            "is_live": bool(w.get("is_published") and plan and not has_ended(content, plan)),
+            "rsvps": await db.rsvps.count_documents({"wedding_id": w["id"]}),
+        })
+    return items
+
+
+class NewInvitation(BaseModel):
+    event_type: str = Field(max_length=40)
+
+
+@api_router.post("/invitations")
+async def create_invitation(body: NewInvitation, user: dict = Depends(get_current_user)):
+    if body.event_type not in EVENTS:
+        raise HTTPException(status_code=422, detail="Unknown event")
+    await limiter.check(f"invitations:{user['user_id']}", 30, HOUR)
+    mine = {"owner_id": user["user_id"]}
+    # Uploads from before invitations were separate belong to the only one there is.
+    existing = await db.weddings.find(mine, {"id": 1}).to_list(2)
+    if len(existing) == 1:
+        await db["fs.files"].update_many(
+            {"metadata.owner_id": user["user_id"], "metadata.wedding_id": None}, {"$set": {"metadata.wedding_id": existing[0]["id"]}},
+        )
+    w = new_wedding(user["user_id"], body.event_type)
+    await db.weddings.insert_one(dict(w))
+    # Counted after adding, so that parallel requests cannot slip past the limits.
+    over = None
+    if await db.weddings.count_documents({**mine, "is_paid": {"$ne": True}}) > MAX_UNPAID_INVITATIONS:
+        over = f"You can have {MAX_UNPAID_INVITATIONS} free or unfinished invitations at a time. Delete one, or move one to a paid plan, to start another."
+    elif await db.weddings.count_documents(mine) > MAX_INVITATIONS:
+        over = f"You can have {MAX_INVITATIONS} invitations. Delete an old one to start another."
+    if over:
+        await db.weddings.delete_one({"id": w["id"], **mine})
+        raise HTTPException(status_code=409, detail=over)
+    return serialize_wedding(w, include_private=True)
+
+
+class DeleteInvitationBody(BaseModel):
+    confirm: str = Field(pattern="^DELETE$")
+
+
+@api_router.delete("/invitations/{invitation}")
+async def delete_invitation(invitation: str, body: DeleteInvitationBody, user: dict = Depends(get_current_user)):
+    """Erase one invitation with its replies and photos. Payment records stay for accounting."""
+    w = await get_owner_wedding(user, invitation)
+    recent = (datetime.now(timezone.utc) - timedelta(minutes=30)).isoformat()
+    if await db.payments.find_one({"wedding_id": w["id"], "status": "created", "created_at": {"$gt": recent}}):
+        raise HTTPException(status_code=409, detail="A payment for this invitation was started a moment ago. Please try again in 30 minutes.")
+    await db.weddings.update_one({"id": w["id"]}, {"$set": {"is_published": False}})  # no new replies
+    await db.rsvps.delete_many({"wedding_id": w["id"]})
+    keep = await files_in_use(user["user_id"], skip=w["id"])
+    await delete_files([f["_id"] async for f in db["fs.files"].find(files_of(w), {"_id": 1}) if str(f["_id"]) not in keep])
+    await db.weddings.delete_one({"id": w["id"], "owner_id": user["user_id"]})
+    return {"ok": True}
 
 
 class ContentUpdate(BaseModel):
@@ -747,14 +852,14 @@ class ContentUpdate(BaseModel):
 
 
 @api_router.put("/wedding/content")
-async def update_content(body: ContentUpdate, user: dict = Depends(get_current_user)):
+async def update_content(body: ContentUpdate, invitation: InvitationId = None, user: dict = Depends(get_current_user)):
     await limiter.check(f"content:{user['user_id']}", 600, HOUR)
     try:
         data = clean_section(body.section, body.data)
     except (ContentError, TypeError) as e:
         raise HTTPException(status_code=422, detail=str(e))
     for _ in range(10):
-        w = await get_owner_wedding(user)
+        w = await get_owner_wedding(user, invitation)
         plan = plan_of(w)
         before = normalize_content(w.get("content"))
         changes = {body.section: data}
@@ -779,10 +884,13 @@ async def update_content(body: ContentUpdate, user: dict = Depends(get_current_u
             break
     else:
         raise HTTPException(status_code=409, detail="Several changes were saved at once. Please save again.")
-    removed = file_ids(normalize_content(w.get("content"))) - file_ids(normalize_content(updated["content"]))
+    shown, now_shown = file_ids(normalize_content(w.get("content"))), file_ids(normalize_content(updated["content"]))
+    if plan and now_shown - shown:
+        await release_files(updated)
+    removed = shown - now_shown
     if removed:
-        keys = [f if len(f) == 32 else ObjectId(f) for f in removed]
-        owned = db["fs.files"].find({"_id": {"$in": keys}, "metadata.owner_id": user["user_id"]}, {"_id": 1})
+        removed -= await files_in_use(user["user_id"])
+        owned = db["fs.files"].find({"_id": {"$in": file_keys(removed)}, "metadata.owner_id": user["user_id"]}, {"_id": 1})
         await delete_files([f["_id"] async for f in owned])
     return serialize_wedding(updated, include_private=True)
 
@@ -792,8 +900,7 @@ class PublishBody(BaseModel):
 
 
 @api_router.post("/wedding/publish")
-async def publish_wedding(body: Optional[PublishBody] = None, user: dict = Depends(get_current_user)):
-    w = await get_owner_wedding(user)
+async def publish_wedding(body: Optional[PublishBody] = None, w: dict = Depends(current_wedding), user: dict = Depends(get_current_user)):
     if not plan_of(w):
         if not body or not body.plan:
             raise HTTPException(status_code=402, detail="Choose a plan before publishing")
@@ -810,7 +917,7 @@ async def publish_wedding(body: Optional[PublishBody] = None, user: dict = Depen
         if not chosen:
             raise HTTPException(status_code=409, detail="Your invitation just changed. Please try again.")
         w = chosen
-        await release_files(user["user_id"], paid=False)
+        await release_files(w)
     return serialize_wedding(await publish(w), include_private=True)
 
 
@@ -835,7 +942,7 @@ async def mark_paid(order: dict, payment_id: str) -> dict:
         if not counted and current != order.get("base_plan"):
             logger.error("Order %s was paid after another payment for the same site; refund may be due", order["_id"])
         if counted or (current and RANK[bought] <= RANK[current]):
-            await release_files(order["owner_id"], paid=True)  # an earlier attempt may have stopped halfway
+            await release_files(w)  # an earlier attempt may have stopped halfway
             return w if w.get("slug") else await publish(w)
         updated = await db.weddings.find_one_and_update(
             # Only if no other payment was counted in between.
@@ -854,7 +961,7 @@ async def mark_paid(order: dict, payment_id: str) -> dict:
             projection={"_id": 0}, return_document=ReturnDocument.AFTER,
         )
         if updated:
-            await release_files(order["owner_id"], paid=True)
+            await release_files(updated)
             return await publish(updated)
     raise HTTPException(status_code=503, detail="Your payment arrived. Please refresh the page in a moment.")
 
@@ -872,10 +979,9 @@ class OrderBody(BaseModel):
 
 
 @api_router.post("/payments/create-order")
-async def create_order(body: Optional[OrderBody] = None, user: dict = Depends(get_current_user)):
+async def create_order(body: Optional[OrderBody] = None, w: dict = Depends(current_wedding), user: dict = Depends(get_current_user)):
     await limiter.check(f"order:{user['user_id']}", 20, HOUR)
     plan = (body or OrderBody()).plan
-    w = await get_owner_wedding(user)
     current = paid_plan_of(w)
     if current and RANK[plan] <= RANK[current]:
         return {"already_paid": True}
@@ -1058,13 +1164,12 @@ async def visible_rsvps(w: dict) -> list:
 
 
 @api_router.get("/wedding/rsvps")
-async def list_rsvps(user: dict = Depends(get_current_user)):
-    return await visible_rsvps(await get_owner_wedding(user))
+async def list_rsvps(w: dict = Depends(current_wedding)):
+    return await visible_rsvps(w)
 
 
 @api_router.get("/wedding/guest-list.csv")
-async def guest_list(user: dict = Depends(get_current_user)):
-    w = await get_owner_wedding(user)
+async def guest_list(w: dict = Depends(current_wedding)):
     if not PLANS[plan_of(w) or "free"]["guest_list"]:
         raise HTTPException(status_code=402, detail="The guest list download is part of Premium")
     out = io.StringIO()
@@ -1079,8 +1184,7 @@ async def guest_list(user: dict = Depends(get_current_user)):
 
 
 @api_router.delete("/wedding/rsvps/{rsvp_id}")
-async def delete_rsvp(rsvp_id: str, user: dict = Depends(get_current_user)):
-    w = await get_owner_wedding(user)
+async def delete_rsvp(rsvp_id: str, w: dict = Depends(current_wedding)):
     result = await db.rsvps.delete_one({"id": rsvp_id, "wedding_id": w["id"]})
     if not result.deleted_count:
         raise HTTPException(status_code=404, detail="RSVP not found")
@@ -1088,8 +1192,7 @@ async def delete_rsvp(rsvp_id: str, user: dict = Depends(get_current_user)):
 
 
 @api_router.get("/wedding/stats")
-async def wedding_stats(user: dict = Depends(get_current_user)):
-    w = await get_owner_wedding(user)
+async def wedding_stats(w: dict = Depends(current_wedding)):
     rows = await visible_rsvps(w)
     yes = [r for r in rows if r["attending"]]
     return {
@@ -1168,21 +1271,6 @@ app.add_middleware(SecurityHeadersMiddleware)
 # ---------------------------------------------------------------------------
 # Startup
 # ---------------------------------------------------------------------------
-async def archive_duplicate_weddings():
-    """Earlier versions could create several weddings per user. Keep the one in use."""
-    groups = await db.weddings.aggregate([
-        {"$group": {"_id": "$owner_id", "n": {"$sum": 1}}}, {"$match": {"n": {"$gt": 1}}},
-    ])
-    async for group in groups:
-        docs = await db.weddings.find({"owner_id": group["_id"]}).sort([("is_paid", -1), ("updated_at", -1)]).to_list(100)
-        for extra in docs[1:]:
-            if extra.get("is_paid"):
-                logger.error("User %s has two paid weddings; resolve this by hand", group["_id"])
-                continue
-            await db.weddings_archive.replace_one({"_id": extra["_id"]}, extra, upsert=True)
-            await db.weddings.delete_one({"_id": extra["_id"]})
-
-
 async def import_open_orders():
     """Orders created before the payments collection existed."""
     async for w in db.weddings.find({"payment.order_id": {"$exists": True}}, {"id": 1, "owner_id": 1, "payment": 1}):
@@ -1197,12 +1285,14 @@ async def import_open_orders():
 async def prepare_database():
     await db.users.create_index("email", unique=True)
     await db.users.create_index("user_id", unique=True)
-    await archive_duplicate_weddings()
+    await db.weddings.create_index("first_for", unique=True, partialFilterExpression={"first_for": {"$type": "string"}})
+    await db.weddings.create_index([("owner_id", 1), ("updated_at", -1)])
+    if "owner_unique" in await db.weddings.index_information():  # from when an account had one invitation
+        await db.weddings.drop_index("owner_unique")
     try:
-        await db.weddings.create_index("owner_id", unique=True, name="owner_unique")
         await db.weddings.create_index("slug", unique=True, name="slug_unique", partialFilterExpression={"slug": {"$type": "string"}})
     except (DuplicateKeyError, OperationFailure) as e:
-        logger.error("Could not add unique wedding indexes: %s", e)
+        logger.error("Could not add the unique link index: %s", e)
     await db.weddings.create_index("id")
     await db.rsvps.create_index([("wedding_id", 1), ("created_at", -1)])
     await db.payments.create_index("wedding_id")
