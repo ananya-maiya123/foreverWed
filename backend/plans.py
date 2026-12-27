@@ -89,7 +89,7 @@ def explain(kind: str, content: dict, plan: str) -> str:
     p = PLANS[plan]
     return {
         "photos": f"{p['name']} includes {p['photos']} photos. You have {count_photos(content)}.",
-        "theme": f"{p['name']} includes the {EVENTS[content['event_type']]['theme_name']} theme only.",
+        "theme": f"{p['name']} includes the {EVENTS[content['event_type']]['theme_name']} design only. You can change it with the link above your invitation.",
         "music": f"{p['name']} does not include music.",
         "video": f"{p['name']} does not include a video background.",
         "date": "Add your event date first.",
