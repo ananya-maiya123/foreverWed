@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Copy, Loader2, LogOut, Pencil, Plus, Trash2 } from "lucide-react";
+import { Copy, LogOut, Pencil, Plus, Trash2 } from "lucide-react";
 import ThemeScene from "@/components/ThemeScenes";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
 import { api, formatApiError } from "@/lib/api";
-import { EVENTS, eventOf } from "@/lib/events";
+import { eventOf } from "@/lib/events";
 import { PLAN_NAMES } from "@/lib/plans";
 import { themeOf } from "@/lib/themes";
 
@@ -61,15 +61,9 @@ function DeleteDialog({ item, onClose, onDeleted }) {
 export default function Invitations() {
   const navigate = useNavigate();
   const { logout } = useAuth();
-  const [params, setParams] = useSearchParams();
   const [items, setItems] = useState(null);
   const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(null);
-  const [picking, setPicking] = useState(false);
-  // Someone who came from an event's page, such as Birthdays.
-  const asked = EVENTS.find((e) => e.key === params.get("new"));
-
   const load = useCallback(async () => {
     setFailed(false);
     try {
@@ -79,19 +73,6 @@ export default function Invitations() {
     }
   }, []);
   useEffect(() => { load(); }, [load]);
-
-  const closePicker = () => { setPicking(false); setParams({}, { replace: true }); };
-  const create = async (eventType) => {
-    setBusy(true);
-    try {
-      const { data } = await api.post("/invitations", { event_type: eventType });
-      setParams({}, { replace: true });
-      navigate(`/dashboard?invitation=${data.id}`);
-    } catch (err) {
-      toast.error(formatApiError(err.response?.data?.detail));
-      setBusy(false);
-    }
-  };
 
   return (
     <div className="min-h-screen bg-wed-bg font-body">
@@ -110,7 +91,7 @@ export default function Invitations() {
             <h1 className="font-display text-3xl sm:text-4xl">My invitations</h1>
             <p className="mt-2 text-wed-muted">Each one has its own link, guest list and plan.</p>
           </div>
-          <Button data-testid="new-invitation-btn" onClick={() => setPicking(true)} className="rounded-full bg-wed-accent hover:bg-wed-ink text-white h-11 px-6 gap-2"><Plus className="h-4 w-4" /> New invitation</Button>
+          <Button asChild className="rounded-full bg-wed-accent hover:bg-wed-ink text-white h-11 px-6 gap-2"><Link to="/start" data-testid="new-invitation-btn"><Plus className="h-4 w-4" /> New invitation</Link></Button>
         </div>
 
         {failed && <div className="mt-10 text-wed-muted">We could not load your invitations. <button onClick={load} className="text-wed-accent underline">Try again</button></div>}
@@ -146,32 +127,6 @@ export default function Invitations() {
 
       {deleting && <DeleteDialog item={deleting} onClose={() => setDeleting(null)} onDeleted={() => { setDeleting(null); load(); }} />}
 
-      <Dialog open={picking || !!asked} onOpenChange={(open) => !open && closePicker()}>
-        <DialogContent className="max-w-3xl max-h-[92dvh] overflow-y-auto bg-wed-bg text-wed-ink">
-          <DialogHeader>
-            <DialogTitle className="font-display text-2xl font-normal">{asked && !picking ? `Start ${/^[aeiou]/.test(asked.one) ? "an" : "a"} ${asked.one} invitation?` : "What are you celebrating?"}</DialogTitle>
-            <DialogDescription className="text-wed-muted">{asked && !picking ? "It will be a separate invitation. The ones you already have stay as they are." : "This starts a separate invitation. You can still change the type of event until you publish."}</DialogDescription>
-          </DialogHeader>
-          {asked && !picking ? (
-            <div className="flex flex-wrap gap-3">
-              <Button data-testid="start-asked" disabled={busy} onClick={() => create(asked.key)} className="rounded-full bg-wed-accent hover:bg-wed-ink text-white gap-2">{busy && <Loader2 className="h-4 w-4 animate-spin" />} Start it</Button>
-              <Button variant="outline" onClick={closePicker} className="rounded-full border-wed-line">Not now</Button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {EVENTS.map((e) => {
-                const t = themeOf(e.theme);
-                return (
-                  <button key={e.key} type="button" data-testid={`new-${e.key}`} disabled={busy} onClick={() => create(e.key)} className="overflow-hidden rounded-2xl border-2 border-wed-line bg-white text-left transition-colors hover:border-wed-accent disabled:opacity-50">
-                    <div className="relative h-24"><ThemeScene theme={t.key} colors={t.scene} /></div>
-                    <span className="block px-3 py-3 text-sm">{e.plural}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

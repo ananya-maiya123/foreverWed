@@ -11,6 +11,7 @@ const Auth = lazy(() => import("@/pages/Auth"));
 const EventPage = lazy(() => import("@/pages/EventPage"));
 const Dashboard = lazy(() => import("@/pages/Dashboard"));
 const Invitations = lazy(() => import("@/pages/Invitations"));
+const Start = lazy(() => import("@/pages/Start"));
 const PasswordReset = lazy(() => import("@/pages/PasswordReset"));
 const PublicWedding = lazy(() => import("@/pages/PublicWedding"));
 
@@ -49,6 +50,7 @@ function AppRouter() {
       <Route path="/reset-password" element={<PasswordReset />} />
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="/invitations" element={<ProtectedRoute><Invitations /></ProtectedRoute>} />
+      <Route path="/start" element={<ProtectedRoute><Start /></ProtectedRoute>} />
       <Route path="/preview" element={<ProtectedRoute><PublicWedding preview /></ProtectedRoute>} />
       <Route path="/w/:slug" element={<PublicWedding />} />
       <Route path="*" element={<Navigate to="/" replace />} />

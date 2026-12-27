@@ -21,14 +21,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 
 const planInfo = ({ plan, offers, offline_at, is_live }) => ({ plan, offers, offline_at, is_live });
-// A draft nobody has typed in yet, so its kind of event can change without asking.
-const untouched = ({ plan, content: c }) => !plan && isSample(eventOf(c.event_type), c.hero) && !c.hero.wedding_date && !c.hero.background_image_url
-  && !c.venue.name && !Object.values(c.details).some(Boolean) && ![c.story, c.gallery, c.events, c.schedule, c.dress_code, c.accommodation].some((list) => list.length);
 
 const GROUPS = [
   { key: "start", label: "Start here" },
   { key: "extra", label: "Optional" },
-  { key: "settings", label: "Look & settings" },
+  { key: "settings", label: "Settings" },
 ];
 
 // Uploads belong to the invitation that is open.
@@ -144,9 +141,10 @@ function Editor() {
   const load = useCallback(async () => {
     setLoadFailed(false);
     try {
-      if (!requested && (await api.get("/invitations")).data.length > 1) {
-        navigate(`/invitations${asked ? `?new=${asked}` : ""}`, { replace: true });
-        return;
+      if (asked) return navigate(`/start?event=${encodeURIComponent(asked)}`, { replace: true }); // from an event's page
+      if (!requested) {
+        const { data: all } = await api.get("/invitations");
+        if (all.length !== 1) return navigate(all.length ? "/invitations" : "/start", { replace: true });
       }
       const { data: w } = await api.get("/wedding", requested ? forInvitation(requested) : undefined);
       const [{ data: s }, { data: r }] = await Promise.all([
@@ -205,35 +203,6 @@ function Editor() {
       setSaving(false);
     }
   };
-
-  // The server swaps the sample wording and the design, so take its whole reply.
-  const changeEvent = async (eventType) => {
-    if (eventType === wedding.content.event_type) return;
-    setSaving(true);
-    try {
-      await saveAll();
-      const { data } = await api.put("/wedding/content", { section: "event_type", data: eventType }, mine);
-      setWedding(data);
-      if (data.content.story.length) {
-        const label = sectionsFor(eventOf(eventType)).find((s) => s.key === "story").label;
-        toast.info(`The moments you wrote are now under “${label}”. Please check they still fit.`, { duration: 9000 });
-      }
-      toast.success(`Your invitation is now for ${/^[aeiou]/.test(eventOf(eventType).one) ? "an" : "a"} ${eventOf(eventType).one}`);
-    } catch (err) {
-      toast.error(formatApiError(err.response?.data?.detail));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  // Someone who came from an event's page, such as Birthdays, starts with that event.
-  useEffect(() => {
-    if (!wedding || !asked) return;
-    setParams((now) => { now.delete("event"); return now; }, { replace: true });
-    if (!EVENTS.some((e) => e.key === asked)) return;
-    if (!untouched(wedding)) navigate(`/invitations?new=${asked}`, { replace: true }); // offer a separate one
-    else if (asked !== wedding.content.event_type) changeEvent(asked);
-  }, [wedding, asked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const saveSection = async (section) => {
     setSaving(true);
@@ -392,6 +361,9 @@ function Editor() {
       <div className="max-w-7xl mx-auto px-5 py-8">
         {/* On a phone, an open section has the screen to itself */}
         <div className={formOpen && tab === "content" ? "hidden lg:block" : ""}>
+        <button data-testid="change-design" disabled={saving || paying} onClick={() => leaveFor(`/start?invitation=${wedding.id}`)} className="-ml-2 mb-3 min-h-11 px-2 flex items-center gap-1 text-sm text-wed-accent">
+          <ChevronLeft aria-hidden="true" className="h-5 w-5" /> {wedding.plan ? "Change design" : "Change event or design"}
+        </button>
         {/* Stats */}
         {wedding.plan && <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {[
@@ -509,32 +481,11 @@ function Editor() {
                   <h2 ref={heading} tabIndex={-1} className="font-display text-3xl outline-none">{sectionCfg.label}</h2>
                   {sectionCfg.hint && <p className="mt-1 text-sm text-wed-muted">{sectionCfg.hint}</p>}
                 </div>
-                {sectionCfg.type !== "event" && <Button data-testid="save-section-btn" onClick={() => saveSection(active)} disabled={saving}
+                <Button data-testid="save-section-btn" onClick={() => saveSection(active)} disabled={saving}
                   className="rounded-full bg-wed-accent hover:bg-wed-ink text-white gap-2">
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Save
-                </Button>}
+                </Button>
               </div>
-
-              {sectionCfg.type === "event" && (
-                <div>
-                  <p className="mb-5 text-sm text-wed-muted">{wedding.plan ? "A published invitation keeps its type of event, because your guests already have the link. For another event, start a new one under My invitations." : "Each event asks its own questions. Changing this keeps what you have written, and the design changes to the one made for that event."}</p>
-                  <div role="group" aria-label="Type of event" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-                    {EVENTS.map((e) => {
-                      const selected = e.key === event.key, t = themeOf(e.theme);
-                      return (
-                        <button key={e.key} type="button" data-testid={`event-${e.key}`} aria-pressed={selected} disabled={saving || (!!wedding.plan && !selected)} onClick={() => changeEvent(e.key)}
-                          className={`text-left rounded-2xl border-2 overflow-hidden transition-all disabled:opacity-50 ${selected ? "border-wed-accent ring-2 ring-wed-accent/30" : "border-wed-line hover:border-wed-accent/50"}`}>
-                          <div className="relative h-28"><ThemeScene theme={t.key} colors={t.scene} /></div>
-                          <div className="px-3 py-3 min-h-14 flex items-center justify-between gap-1 bg-white">
-                            <span>{e.plural}</span>
-                            {selected && <CheckCircle2 aria-hidden="true" className="h-5 w-5 shrink-0 text-wed-accent" />}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
 
               {sectionCfg.type === "object" && (
                 <div className="space-y-5 max-w-2xl">
@@ -557,31 +508,6 @@ function Editor() {
 
               {sectionCfg.type === "gallery" && (
                 <GalleryEditor items={wedding.content.gallery || []} onItems={(items) => setContent("gallery", items)} />
-              )}
-
-              {sectionCfg.type === "theme" && (
-                <div>
-                  <p className="text-sm text-wed-muted mb-5">Pick a look for your invitation. Changes apply live once you save and the site is published.</p>
-                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {themesFor(event.key).map((t) => {
-                      const selected = wedding.content.theme === t.key;
-                      return (
-                        <button
-                          key={t.key}
-                          data-testid={`theme-${t.key}`}
-                          onClick={() => setContent("theme", t.key)}
-                          className={`text-left rounded-2xl border-2 overflow-hidden transition-all ${selected ? "border-wed-accent ring-2 ring-wed-accent/30" : "border-wed-line hover:border-wed-accent/50"}`}
-                        >
-                          <div className="relative h-44"><ThemeScene theme={t.key} colors={t.scene} frame /></div>
-                          <div className="px-4 py-3 flex items-center justify-between bg-white">
-                            <span className="font-display text-xl">{t.name}</span>
-                            {selected && <CheckCircle2 className="h-5 w-5 text-wed-accent" />}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
               )}
             </div>
             </div>

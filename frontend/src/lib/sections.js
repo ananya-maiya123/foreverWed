@@ -22,7 +22,6 @@ function allSections(event) {
   const [eventName, eventAdd] = e.eventLabels;
   const home = event.key === "housewarming";
   return [
-    { key: "event_type", group: "start", label: "Type of Event", type: "event", hint: "This sets the questions, the wording and the designs you can choose from." },
     {
       key: "hero", group: "start", label: single ? "Name & Date" : "Names & Date", type: "object",
       hint: single ? "The first thing guests see. The name also becomes part of your link." : "The first thing guests see. Your names also become part of your link.",
@@ -136,7 +135,6 @@ function allSections(event) {
         { key: "track_url", label: "Music File", type: "audio" },
       ],
     },
-    { key: "theme", group: "settings", label: "Theme", type: "theme" },
     {
       key: "notifications", group: "settings", label: "Notifications", type: "object",
       fields: [{ key: "email_enabled", label: "Email me when a guest RSVPs", type: "switch" }],
