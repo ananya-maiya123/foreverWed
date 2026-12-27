@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { MapPin, Clock, Calendar, X, ExternalLink, Hotel, Shirt, Gift, Phone } from "lucide-react";
-import { api, formatApiError } from "@/lib/api";
+import { api, forInvitation, formatApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,12 +33,12 @@ function Section({ theme, id, eyebrow, title, children, surface }) {
   );
 }
 
-function PreviewFrame() {
+function PreviewFrame({ invitation }) {
   return (
     <>
       <div className="fixed top-0 inset-x-0 z-50 bg-wed-ink text-wed-bg text-sm px-4 py-2 flex items-center justify-between gap-3">
         <span>Preview. Only you can see this.</span>
-        <Link to="/dashboard" data-testid="back-to-editor" className="shrink-0 underline underline-offset-4">Back to editor</Link>
+        <Link to={`/dashboard${invitation ? `?invitation=${invitation}` : ""}`} data-testid="back-to-editor" className="shrink-0 underline underline-offset-4">Back to editor</Link>
       </div>
       <div data-testid="watermark" aria-hidden="true" className="fixed inset-0 z-40 overflow-hidden pointer-events-none select-none grid grid-cols-2 md:grid-cols-3 place-items-center">
         {Array.from({ length: 12 }, (_, i) => (
@@ -59,6 +59,8 @@ function formatDate(d) {
 // With `preview`, the owner sees their own saved draft instead of a public link.
 export default function PublicWedding({ preview = false }) {
   const { slug } = useParams();
+  const [params] = useSearchParams();
+  const invitation = params.get("invitation");
   const [content, setContent] = useState(null);
   const [error, setError] = useState(null); // the HTTP status, or 0 without a connection
   const [branding, setBranding] = useState(false);
@@ -68,10 +70,10 @@ export default function PublicWedding({ preview = false }) {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    api.get(preview ? "/wedding" : `/public/wedding/${slug}`)
+    (preview ? api.get("/wedding", invitation ? forInvitation(invitation) : undefined) : api.get(`/public/wedding/${slug}`))
       .then(({ data }) => { setContent(data.content); setBranding(!!data.branding || data.plan === "free"); })
       .catch((err) => setError(err.response?.status || 0));
-  }, [slug, preview]);
+  }, [slug, preview, invitation]);
 
   if (error === 410) {
     return (
@@ -128,7 +130,7 @@ export default function PublicWedding({ preview = false }) {
 
   return (
     <div className="bg-wed-bg text-wed-ink font-body" style={getThemeVars(content.theme)}>
-      {preview && <PreviewFrame />}
+      {preview && <PreviewFrame invitation={invitation} />}
       {/* HERO */}
       <section className={`relative min-h-screen flex flex-col items-center justify-center text-center ${background ? "text-white" : "pt-32 pb-[33vh] text-[color:var(--s-text)]"}`}>
         <div className="absolute inset-0">

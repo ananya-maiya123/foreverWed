@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, useCallback } from "react";
+import { createContext, useContext, useEffect, useRef, useState, useCallback } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
   ChevronLeft, ChevronRight, LogOut, Plus, Trash2, Upload, Copy, ExternalLink, Eye, Users, Heart,
   CheckCircle2, Download, Loader2, Sparkles, ImagePlus, Music as MusicIcon,
 } from "lucide-react";
-import { api, API_BASE, uploadFile, formatApiError } from "@/lib/api";
+import { api, API_BASE, forInvitation, uploadFile, formatApiError } from "@/lib/api";
 import { PLAN_NAMES } from "@/lib/plans";
 import { EVENTS, eventOf, isSample, namesOf } from "@/lib/events";
 import { sectionsFor } from "@/lib/sections";
@@ -31,14 +31,18 @@ const GROUPS = [
   { key: "settings", label: "Look & settings" },
 ];
 
+// Uploads belong to the invitation that is open.
+const OpenInvitation = createContext(null);
+
 function FileField({ value, onChange, accept, audio }) {
+  const invitation = useContext(OpenInvitation);
   const [busy, setBusy] = useState(false);
   const handle = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setBusy(true);
     try {
-      const url = await uploadFile(file);
+      const url = await uploadFile(file, invitation);
       onChange(url);
       toast.success("Uploaded");
     } catch (err) {
@@ -86,7 +90,13 @@ function Field({ cfg, value, onChange }) {
   return <Input type={inputType} value={value || ""} onChange={(e) => onChange(e.target.value)} className={common} placeholder={cfg.ph} maxLength={cfg.max} />;
 }
 
+// Opening another invitation starts the editor afresh, so nothing carries over between them.
 export default function Dashboard() {
+  const [params] = useSearchParams();
+  return <Editor key={params.get("invitation") || "only"} />;
+}
+
+function Editor() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [wedding, setWedding] = useState(null);
@@ -105,11 +115,17 @@ export default function Dashboard() {
   const heading = useRef(null);
   const menuScroll = useRef(0);
 
+  // With only one invitation, the address does not need to name it.
+  const requested = params.get("invitation");
+  const inAddress = requested ? { invitation: requested } : {};
+  const asked = params.get("event");
+  const mine = forInvitation(wedding?.id);
+
   const setActive = (section) => {
     if (!formOpen) menuScroll.current = window.scrollY;
-    setParams({ section }, formOpen ? { replace: true, state: location.state } : { state: { fromMenu: true } });
+    setParams({ ...inAddress, section }, formOpen ? { replace: true, state: location.state } : { state: { fromMenu: true } });
   };
-  const backToMenu = () => (location.state?.fromMenu ? navigate(-1) : setParams({}, { replace: true }));
+  const backToMenu = () => (location.state?.fromMenu ? navigate(-1) : setParams(inAddress, { replace: true }));
 
   useEffect(() => {
     if (window.matchMedia("(min-width: 1024px)").matches) return;
@@ -127,19 +143,25 @@ export default function Dashboard() {
   const load = useCallback(async () => {
     setLoadFailed(false);
     try {
-      const [{ data: w }, { data: s }, { data: r }] = await Promise.all([
-        api.get("/wedding"), api.get("/wedding/stats"), api.get("/wedding/rsvps"),
+      if (!requested && (await api.get("/invitations")).data.length > 1) {
+        navigate(`/invitations${asked ? `?new=${asked}` : ""}`, { replace: true });
+        return;
+      }
+      const { data: w } = await api.get("/wedding", requested ? forInvitation(requested) : undefined);
+      const [{ data: s }, { data: r }] = await Promise.all([
+        api.get("/wedding/stats", forInvitation(w.id)), api.get("/wedding/rsvps", forInvitation(w.id)),
       ]);
       setWedding(w); setStats(s); setRsvps(r);
-    } catch {
-      setLoadFailed(true);
+    } catch (err) {
+      if (err.response?.status === 404) navigate("/invitations", { replace: true }); // deleted, or not theirs
+      else setLoadFailed(true);
     }
-  }, []);
+  }, [requested]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const deleteRsvp = async (rsvp) => {
     if (!window.confirm(`Delete the RSVP from ${rsvp.name}?`)) return;
     try {
-      await api.delete(`/wedding/rsvps/${rsvp.id}`);
+      await api.delete(`/wedding/rsvps/${rsvp.id}`, mine);
       await load();
     } catch (err) {
       toast.error(formatApiError(err.response?.data?.detail));
@@ -158,7 +180,7 @@ export default function Dashboard() {
   const putSection = async (section) => {
     setUnsaved((list) => list.filter((s) => s !== section)); // edits made while this is saving mark it again
     try {
-      return await api.put("/wedding/content", { section, data: wedding.content[section] });
+      return await api.put("/wedding/content", { section, data: wedding.content[section] }, mine);
     } catch (err) {
       markUnsaved(section);
       setActive(section); // show the part that needs fixing
@@ -171,11 +193,11 @@ export default function Dashboard() {
     for (const section of unsaved) await putSection(section);
   };
 
-  const openPreview = async () => {
+  const leaveFor = async (page) => {
     setSaving(true);
     try {
       await saveAll();
-      navigate("/preview");
+      navigate(page);
     } catch (err) {
       setTab("content");
       toast.error(formatApiError(err.response?.data?.detail));
@@ -189,7 +211,7 @@ export default function Dashboard() {
     setSaving(true);
     try {
       await saveAll();
-      const { data } = await api.put("/wedding/content", { section: "event_type", data: eventType });
+      const { data } = await api.put("/wedding/content", { section: "event_type", data: eventType }, mine);
       setWedding(data);
       toast.success(`Your invitation is now for ${/^[aeiou]/.test(eventOf(eventType).one) ? "an" : "a"} ${eventOf(eventType).one}`);
     } catch (err) {
@@ -200,13 +222,12 @@ export default function Dashboard() {
   };
 
   // Someone who came from an event's page, such as Birthdays, starts with that event.
-  const asked = params.get("event");
   useEffect(() => {
     if (!wedding || !asked) return;
     setParams((now) => { now.delete("event"); return now; }, { replace: true });
-    if (!EVENTS.some((e) => e.key === asked) || asked === wedding.content.event_type) return;
-    if (untouched(wedding)) changeEvent(asked);
-    else toast.info(`You already have ${/^[aeiou]/.test(event.one) ? "an" : "a"} ${event.one} invitation here. ${wedding.plan ? "To make another one, please use a different email address." : "You can change it under Type of Event."}`);
+    if (!EVENTS.some((e) => e.key === asked)) return;
+    if (!untouched(wedding)) navigate(`/invitations?new=${asked}`, { replace: true }); // offer a separate one
+    else if (asked !== wedding.content.event_type) changeEvent(asked);
   }, [wedding, asked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const saveSection = async (section) => {
@@ -251,7 +272,7 @@ export default function Dashboard() {
     setPaying(true);
     try {
       await saveAll();
-      const { data } = await api.get("/wedding");
+      const { data } = await api.get("/wedding", mine);
       setWedding(data);
       setChoosing(true);
     } catch (err) {
@@ -267,7 +288,7 @@ export default function Dashboard() {
     if (plan !== "free") return payFor(plan);
     setPaying(true);
     try {
-      const { data } = await api.post("/wedding/publish", { plan });
+      const { data } = await api.post("/wedding/publish", { plan }, mine);
       setWedding(data);
       toast.success("Your invitation is live 🎉");
     } catch (err) {
@@ -282,7 +303,7 @@ export default function Dashboard() {
     try {
       const ok = await loadRazorpayScript();
       if (!ok) { toast.error("Failed to load payment gateway"); setPaying(false); return; }
-      const { data: order } = await api.post("/payments/create-order", { plan });
+      const { data: order } = await api.post("/payments/create-order", { plan }, mine);
       if (order.already_paid) { // an earlier payment went through
         await load();
         setPaying(false);
@@ -344,15 +365,17 @@ export default function Dashboard() {
   const ready = essentials.filter(isDone).length;
 
   return (
+    <OpenInvitation.Provider value={wedding.id}>
     <div className="min-h-screen bg-wed-bg font-body">
       {/* Header */}
       <header className="sticky top-0 z-30 bg-white border-b border-wed-line">
         <div className="max-w-7xl mx-auto px-5 h-16 flex items-center justify-between">
-          <Link to="/" className="font-brand text-2xl text-wed-accent">ForeverWed</Link>
-          <div className="flex items-center gap-3">
-            <span className="hidden sm:block text-sm text-wed-muted">{user?.email}</span>
-            <Button data-testid="logout-btn" variant="outline" size="sm" className="rounded-full border-wed-line gap-2" onClick={async () => { await logout(); navigate("/"); }}>
-              <LogOut className="h-4 w-4" /> Logout
+          <Link to="/" className="font-brand text-xl sm:text-2xl text-wed-accent">ForeverWed</Link>
+          <div className="flex items-center gap-1 sm:gap-3">
+            <span className="hidden md:block text-sm text-wed-muted">{user?.email}</span>
+            <Button data-testid="my-invitations" variant="ghost" size="sm" disabled={saving || paying} onClick={() => leaveFor("/invitations")} className="rounded-full px-2 sm:px-3 text-wed-accent"><span><span className="hidden sm:inline">My </span><span className="capitalize sm:normal-case">invitations</span></span></Button>
+            <Button data-testid="logout-btn" aria-label="Logout" variant="outline" size="sm" className="rounded-full border-wed-line gap-2" onClick={async () => { await logout(); navigate("/"); }}>
+              <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Logout</span>
             </Button>
           </div>
         </div>
@@ -413,7 +436,7 @@ export default function Dashboard() {
               <p className="mt-1 text-sm text-white/75">Publish when you love it. You will get a link to share and can collect RSVPs. There is a free plan, and you can keep editing afterwards.</p>
             </div>
             <div className="flex flex-wrap gap-3 shrink-0">
-              <Button data-testid="preview-btn" onClick={openPreview} disabled={saving || paying}
+              <Button data-testid="preview-btn" onClick={() => leaveFor(`/preview?invitation=${wedding.id}`)} disabled={saving || paying}
                 className="rounded-full bg-white text-wed-ink hover:bg-wed-gold gap-2"><Eye className="h-4 w-4" /> Preview</Button>
               <Button data-testid="publish-btn" onClick={openPlans} disabled={saving || paying}
                 className="rounded-full bg-wed-gold hover:bg-white text-wed-ink gap-2">
@@ -481,7 +504,7 @@ export default function Dashboard() {
 
               {sectionCfg.type === "event" && (
                 <div>
-                  <p className="mb-5 text-sm text-wed-muted">{wedding.plan ? "A published invitation keeps its type of event, because your guests already have the link." : "Changing this keeps what you have written. The design changes to the one made for that event."}</p>
+                  <p className="mb-5 text-sm text-wed-muted">{wedding.plan ? "A published invitation keeps its type of event, because your guests already have the link. For another event, start a new one under My invitations." : "Changing this keeps what you have written. The design changes to the one made for that event."}</p>
                   <div role="group" aria-label="Type of event" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
                     {EVENTS.map((e) => {
                       const selected = e.key === event.key, t = themeOf(e.theme);
@@ -562,7 +585,7 @@ export default function Dashboard() {
           )}
           {wedding.plan === "premium" && rsvps.length > 0 && (
             <div className="flex justify-end">
-              <a data-testid="download-guests" href={`${API_BASE}/wedding/guest-list.csv`} className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-wed-accent underline underline-offset-4">
+              <a data-testid="download-guests" href={`${API_BASE}/wedding/guest-list.csv?invitation=${wedding.id}`} className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-wed-accent underline underline-offset-4">
                 <Download aria-hidden="true" className="h-4 w-4" /> Download guest list
               </a>
             </div>
@@ -610,6 +633,7 @@ export default function Dashboard() {
         <PlanPicker eventType={event.key} open={choosing} onOpenChange={setChoosing} offers={wedding.offers} upgrading={!!wedding.plan} onChoose={choosePlan} />
       </div>
     </div>
+    </OpenInvitation.Provider>
   );
 }
 
@@ -667,6 +691,7 @@ function ArrayEditor({ section, cfg, items, onItems }) {
 }
 
 function GalleryEditor({ items, onItems }) {
+  const invitation = useContext(OpenInvitation);
   const [busy, setBusy] = useState(false);
   const handleFiles = async (e) => {
     const files = Array.from(e.target.files || []);
@@ -675,7 +700,7 @@ function GalleryEditor({ items, onItems }) {
     try {
       const uploaded = [];
       for (const file of files) {
-        const url = await uploadFile(file);
+        const url = await uploadFile(file, invitation);
         uploaded.push({ id: crypto.randomUUID(), image: url });
       }
       onItems([...(items || []), ...uploaded]);

@@ -130,3 +130,14 @@ Set an uptime monitor on `/api/health`, and a spending alert on every paid servi
 
 If a secret leaks, replace it at the provider first, then in Render. Changing
 `JWT_SECRET` signs everyone out.
+
+## 11. Several invitations per account
+
+An account can have up to 20 invitations, of which 3 can be free or unfinished at a time
+(`MAX_INVITATIONS` and `MAX_UNPAID_INVITATIONS` in `backend/server.py`). Each has its own link,
+photos, replies and plan.
+
+**Do not roll back to a version from before this change.** Those versions expect one invitation
+per account, and at startup they move an account's extra unpaid ones into the `weddings_archive`
+collection. Nothing is erased, but their links stop working until they are moved back. If something
+goes wrong, fix it with a new version instead.
