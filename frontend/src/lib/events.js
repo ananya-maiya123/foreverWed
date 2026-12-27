@@ -3,6 +3,10 @@
 //
 // The stored fields keep their first names: `bride_name` is the first (or only) name,
 // `groom_name` the second and `wedding_date` the date.
+//
+// In `editor`, `details` are the questions only this event asks: [key, question, example, heading
+// guests see]. They are stored together in the `details` section, which holds 20 answers at most,
+// so reuse a key where the meaning is the same. `skip` names sections this event rarely needs.
 
 const REPLIES = [["The Rao family", "4 coming"], ["Nisha", "2 coming"], ["Uncle Prakash", "Can't make it"], ["Leela and Tom", "2 coming"]];
 const MAP = ["map", "One tap to the venue", "A map and directions, right on the page."];
@@ -14,6 +18,12 @@ export const EVENTS = [
     card: "Every function, both families and all your guests, together on one page.",
     invite: { intro: "We're getting married", story: ["How it began", "Our Story"], events: "Wedding Events", family: ["With blessings from", "Our Families"], families: ["Bride's Family", "Groom's Family"] },
     editor: {
+      details: ["Good to Know", "Small things guests usually ring up to ask.", [
+        ["hashtag", "Wedding hashtag", "#AanyaWedsVihaan", "Share your photos"],
+        ["children", "Are children welcome?", "Yes, bring the little ones. There is a play area.", "Children"],
+        ["parking", "Parking and transport", "Free parking at Gate 2. A shuttle runs from the station.", "Getting there"],
+        ["contact", "Who can guests call?", "Rohan (the bride's brother), +91 98765 43210", "Questions?"]]],
+      storyLabels: ["Date / Year", "What happened", "Tell the story", "Add Moment"], eventLabels: ["Function Name", "Add Function"], dressFor: "For which function?", registry: "Gift registry link",
       names: ["Bride Name", "Groom Name"], date: "Wedding Date & Time", welcome: "Together with our families, we invite you to celebrate our wedding.",
       events: ["Wedding Events", "Add each function guests are invited to, such as the mehendi, wedding and reception.", ["Mehendi", "4:00 PM onwards", "The Garden Lawn", "An afternoon of henna, music and chaat."]],
       story: ["Our Story", "Two or three moments are plenty: how you met, the proposal, today.", ["2019", "How we met", "We were seated next to each other at a friend's wedding, and talked all night."]],
@@ -38,6 +48,12 @@ export const EVENTS = [
     card: "You said yes. Now share the ring ceremony with everyone you love.",
     invite: { intro: "We're engaged!", story: ["How it began", "Our Story"], events: "The Celebration", family: ["With blessings from", "Our Families"], families: ["Her Family", "His Family"] },
     editor: {
+      details: ["Good to Know", "Small things guests usually ring up to ask.", [
+        ["hashtag", "Hashtag for photos", "#IshaSaidYes", "Share your photos"],
+        ["surprise", "Keeping a surprise? What should guests know (leave empty if not)", "Isha doesn't know about the dance. Please don't tell!", "Shh, it's a secret"],
+        ["parking", "Parking and transport", "Valet parking at the main entrance.", "Getting there"],
+        ["contact", "Who can guests call?", "Neha, +91 98765 43210", "Questions?"]]],
+      storyLabels: ["Date / Year", "What happened", "Tell the story", "Add Moment"], eventLabels: ["Part of the Evening", "Add Part"], dressFor: "For which part?", registry: "Gift registry link",
       names: ["First Name", "Partner's Name"], date: "Engagement Date & Time", welcome: "We said yes! Join us as we exchange rings.",
       events: ["Functions", "Add each part guests are invited to, such as the ring ceremony and dinner.", ["Ring Ceremony", "6:30 PM", "The Terrace", "We exchange rings at seven, with dinner to follow."]],
       story: ["Our Story", "How you met, and how the question was asked.", ["2023", "The question", "On a rainy evening, with two cups of chai."]],
@@ -62,9 +78,18 @@ export const EVENTS = [
     card: "First birthdays, sixtieths and every candle in between.",
     invite: { intro: "You're invited to a birthday party for", number: (n) => `Turning ${n}`, story: ["The years so far", "Look How Far We've Come"], events: "The Party", family: ["With love from", "Your Hosts"], families: ["Hosted by", ""] },
     editor: {
+      details: ["Party Details", "What guests, and their parents, will want to know.", [
+        ["party_theme", "Party theme", "Superheroes. Costumes welcome!", "Party theme"],
+        ["drop_off", "Drop-off and pick-up (children's parties)", "Drop off at 4 PM, pick up by 7 PM. Parents are welcome to stay.", "Drop-off and pick-up"],
+        ["likes", "Favourite things, or gift ideas", "Dinosaurs, drawing and anything with wheels.", "Favourite things"],
+        ["food", "Food and allergies", "Pizza and cake, all vegetarian. Tell us about any allergies.", "Food"],
+        ["bring", "What to bring", "Socks for the trampoline.", "Please bring"],
+        ["surprise", "Surprise party? What should guests know (leave empty if not)", "Be there by 6:30, and don't tell the birthday star.", "Shh, it's a surprise"],
+        ["contact", "Who can guests call?", "Meera, +91 98765 43210", "Questions?"]]],
+      storyLabels: ["Age or year", "Milestone", "What do you remember?", "Add Milestone"], eventLabels: ["Part of the Party", "Add Part"], dressFor: "Who is it for?", registry: "Wish list link", skip: ["dress_code", "accommodation"],
       names: ["Whose Birthday?"], number: ["Turning (age, optional)", "5"], date: "Party Date & Time", welcome: "Come for the cake, stay for the fun!",
       events: ["The Party", "Add each part of the day, such as games, cake and dinner.", ["Games and Magic Show", "4:00 PM", "The Clubhouse Lawn", "Bring your loudest cheers."]],
-      story: ["The Years So Far", "A few favourite moments, from baby photos to today.", ["2021", "First steps", "Straight towards the biscuit tin."]],
+      story: ["Growing Up", "First steps, first day of school, proudest moments. One for each year works well.", ["2021", "First steps", "Straight towards the biscuit tin."]],
       family: ["Hosts", "Tell guests who is inviting them.", [["Hosted by", "Meera and Suresh, with big brother Kabir"]]],
       schedule: ["The running order for the party.", ["5:30 PM", "Cake cutting", "Gather around the big table."]],
       dress: ["Is there a theme? Tell guests here.", ["Party theme", "Superheroes, or your brightest colours."]],
@@ -86,6 +111,15 @@ export const EVENTS = [
     card: "Godh bharai, seemantham or an afternoon of games and cake.",
     invite: { intro: "Join us for a baby shower for", story: ["Waiting for you", "Our Little Journey"], events: "The Celebration", family: ["With love from", "Your Hosts"], families: ["Hosted by", ""] },
     editor: {
+      details: ["Baby & Shower Details", "The little things that make a shower special.", [
+        ["parents", "Parents-to-be", "Nitya and Arjun", "Parents-to-be"],
+        ["due_date", "When is baby due?", "Early March", "Baby is due"],
+        ["games", "Games and activities", "Guess the date, and write a wish for the baby.", "Games"],
+        ["likes", "What would help the parents?", "Books, soft blankets and size 1 nappies.", "Gift ideas"],
+        ["food", "Food", "A traditional vegetarian lunch.", "Food"],
+        ["surprise", "Surprise shower? What should guests know (leave empty if not)", "Nitya thinks she is coming for lunch.", "Shh, it's a surprise"],
+        ["contact", "Who can guests call?", "Anu, +91 98765 43210", "Questions?"]]],
+      storyLabels: ["When", "Moment", "Tell the story", "Add Moment"], eventLabels: ["Part of the Day", "Add Part"], dressFor: "Who is it for?", registry: "Baby registry link", skip: ["story", "accommodation"],
       names: ["Who Is the Shower For?"], date: "Date & Time", welcome: "A little one is on the way!",
       events: ["The Celebration", "Add each part, such as the blessings, games and lunch.", ["Blessings", "11:00 AM", "At home", "Please bring your good wishes, and a story from your own childhood."]],
       story: ["Our Journey", "Share as much or as little as you like.", ["This spring", "The happy news", "We told the grandparents first."]],
@@ -110,9 +144,17 @@ export const EVENTS = [
     card: "Namkaran, cradle ceremony, aqiqah or christening. Introduce your little one.",
     invite: { intro: "Come and bless our little one", story: ["Our happiest days", "Hello, World"], events: "The Ceremony", family: ["With joy from", "The Family"], families: ["Proud Parents", ""] },
     editor: {
+      details: ["About the Baby", "The details relatives love to know.", [
+        ["born_on", "Born on", "12 August, 6:40 AM", "Born on"],
+        ["birth_star", "Birth star (nakshatra), if you follow it", "Rohini", "Birth star"],
+        ["parents", "Parents", "Meera and Suresh", "Parents"],
+        ["grandparents", "Grandparents", "Lakshmi and Raghav Rao, Anita and Rajesh Shah", "Grandparents"],
+        ["food", "Food", "Lunch on banana leaves from 12:30 PM.", "Food"],
+        ["contact", "Who can guests call?", "Suresh, +91 98765 43210", "Questions?"]]],
+      storyLabels: ["Date or age", "First moment", "What was it like?", "Add First"], eventLabels: ["Ceremony", "Add Ceremony"], dressFor: "Who is it for?", registry: "Baby registry link", skip: ["accommodation"],
       names: ["Baby's Name (or “Our Baby Girl” to keep it secret)"], date: "Ceremony Date & Time", welcome: "Please join us and bless our little one.",
       events: ["The Ceremony", "Add each part, such as the prayers, naming and lunch.", ["Cradle Ceremony", "10:00 AM", "At home", "The name will be whispered at half past ten."]],
-      story: ["Hello, World", "First days, first smiles, and how you chose the name.", ["12 August", "The day you arrived", "Ten tiny fingers, and one very loud voice."]],
+      story: ["Baby's First Days", "The first smile, coming home, meeting the grandparents.", ["12 August", "The day you arrived", "Ten tiny fingers, and one very loud voice."]],
       family: ["Family", "Introduce the parents and grandparents.", [["Proud Parents", "Meera and Suresh Rao"]]],
       schedule: ["The running order for the day.", ["10:30 AM", "Naming", "Please gather around the cradle."]],
       dress: ["Help guests decide what to wear.", ["Everyone", "Traditional, in light cotton."]],
@@ -134,6 +176,13 @@ export const EVENTS = [
     card: "Griha pravesh, a pooja and lunch, or just open doors and good food.",
     invite: { intro: "Welcome to our new home", story: ["Brick by brick", "How We Got Here"], events: "The Day", family: ["Waiting to welcome you", "Your Hosts"], families: ["Your Hosts", ""] },
     editor: {
+      details: ["About Your Home", "Help guests find you, and know what to expect.", [
+        ["landmark", "How to find the house", "Blue gate, opposite the park. Flat 402, fourth floor.", "Finding us"],
+        ["parking", "Parking", "Visitor parking in the basement, or along 3rd Cross.", "Parking"],
+        ["food", "Food", "Breakfast after the pooja, and lunch from 12:30 PM.", "Food"],
+        ["bring", "Anything guests should bring?", "Just yourselves. A small plant is always welcome.", "Please bring"],
+        ["contact", "Who can guests call when they arrive?", "Suresh, +91 98765 43210", "Can't find us?"]]],
+      storyLabels: ["When", "Step", "Tell the story", "Add Step"], eventLabels: ["Pooja, Lunch or Open House", "Add Part"], dressFor: "For which part?", registry: "Gift registry link", skip: ["dress_code", "accommodation"],
       names: ["Family or Host Name"], date: "Date & Time", welcome: "Our new home will feel complete with you in it.",
       events: ["The Day", "Add each part guests are invited to, such as the pooja and lunch.", ["Griha Pravesh Pooja", "8:30 AM", "Our new home", "The pooja begins at nine. Breakfast is ready from eight."]],
       story: ["How We Got Here", "The search, the building work, the keys.", ["March", "We got the keys", "And sat on the floor with takeaway dosas."]],
@@ -158,9 +207,17 @@ export const EVENTS = [
     card: "Twenty-five years, fifty years or the very first.",
     invite: { intro: "Celebrate the anniversary of", number: (n) => `${n} ${Number(n) === 1 ? "year" : "years"} together`, story: ["Then and now", "Our Story"], events: "The Celebration", family: ["With love from", "Your Hosts"], families: ["Hosted by", ""] },
     editor: {
+      details: ["The Couple", "A little about the two being celebrated.", [
+        ["married_on", "Married on", "14 February 2001", "Married on"],
+        ["married_place", "Where they married", "Udupi, Karnataka", "Where it began"],
+        ["surprise", "Surprise party? What should guests know (leave empty if not)", "They think it's a quiet dinner. Be there by 7.", "Shh, it's a surprise"],
+        ["bring", "Anything guests should bring?", "An old photo of the two of them, for the memory wall.", "Please bring"],
+        ["food", "Food", "Dinner from 8:30 PM, vegetarian and non-vegetarian.", "Food"],
+        ["contact", "Who can guests call?", "Isha, +91 98765 43210", "Questions?"]]],
+      storyLabels: ["Year", "Memory", "Tell the story", "Add Memory"], eventLabels: ["Part of the Evening", "Add Part"], dressFor: "Who is it for?", registry: "Gift registry link",
       names: ["First Name", "Partner's Name"], number: ["Years together (optional)", "25"], date: "Celebration Date & Time", welcome: "Join us for an evening of love and laughter.",
       events: ["The Celebration", "Add each part, such as the vows, dinner and dancing.", ["Dinner and Dancing", "7:30 PM", "The Ballroom", "They will take the first dance. Again."]],
-      story: ["Our Story", "The wedding, the homes, the children, the holidays.", ["2001", "The wedding day", "It rained, and nobody minded."]],
+      story: ["Their Years Together", "The wedding, the homes, the children, the holidays.", ["2001", "The wedding day", "It rained, and nobody minded."]],
       family: ["Hosts", "Often the children. Tell guests who is inviting them.", [["Hosted by", "With love from Isha and Karan"]]],
       schedule: ["The running order for the evening.", ["8:00 PM", "A toast", "Glasses ready, please."]],
       dress: ["Help guests decide what to wear.", ["Evening", "Silver, for twenty-five years."]],
@@ -182,6 +239,14 @@ export const EVENTS = [
     card: "Diwali, Eid, Christmas, graduations, farewells and good old get-togethers.",
     invite: { intro: "You're invited to", story: ["A little background", "Why We're Celebrating"], events: "What's On", family: ["See you there", "Your Hosts"], families: ["Your Hosts", ""] },
     editor: {
+      details: ["Party Details", "What guests will want to know before they come.", [
+        ["party_theme", "Theme", "Bollywood through the decades.", "Theme"],
+        ["bring", "What to bring", "One dish to share, and your dancing shoes.", "Please bring"],
+        ["food", "Food and drinks", "Dinner is on us. Vegetarian options too.", "Food and drinks"],
+        ["children", "Can guests bring children or a friend?", "Families welcome. Just count everyone in your RSVP.", "Who can come"],
+        ["parking", "Parking and transport", "Street parking only, so please share cabs.", "Getting there"],
+        ["contact", "Who can guests call?", "Meera, +91 98765 43210", "Questions?"]]],
+      storyLabels: ["When", "Moment", "Tell the story", "Add Moment"], eventLabels: ["What's Happening", "Add Item"], dressFor: "Who is it for?", registry: "Wish list link", skip: ["story", "accommodation"],
       names: ["Name of Your Event"], date: "Date & Time", welcome: "Good food, good music and our favourite people.",
       events: ["What's On", "Add each part of the event.", ["Dinner on the Terrace", "8:00 PM", "Our place", "Bring your appetite, and a card game."]],
       story: ["The Story", "Tell guests what you are celebrating, if it needs a word.", ["Last year", "The one with the power cut", "Best party we ever had."]],

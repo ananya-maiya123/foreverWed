@@ -1100,6 +1100,9 @@ async def public_wedding(slug: str, request: Request):
         await db.weddings.update_one({"id": w["id"]}, {"$inc": {"visitor_count": 1}})
     content = normalize_content(w.get("content"))
     content.pop("notifications")
+    # Answers to another event's questions stay saved for the owner, but never leave the server.
+    asked = EVENTS[content["event_type"]]["details"]
+    content["details"] = {k: v for k, v in content["details"].items() if k in asked}
     return {"slug": w["slug"], "content": content, "branding": plan_of(w) == "free"}
 
 

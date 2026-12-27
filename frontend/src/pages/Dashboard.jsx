@@ -23,7 +23,7 @@ import { Switch } from "@/components/ui/switch";
 const planInfo = ({ plan, offers, offline_at, is_live }) => ({ plan, offers, offline_at, is_live });
 // A draft nobody has typed in yet, so its kind of event can change without asking.
 const untouched = ({ plan, content: c }) => !plan && isSample(eventOf(c.event_type), c.hero) && !c.hero.wedding_date && !c.hero.background_image_url
-  && !c.venue.name && ![c.story, c.gallery, c.events, c.schedule, c.dress_code, c.accommodation].some((list) => list.length);
+  && !c.venue.name && !Object.values(c.details).some(Boolean) && ![c.story, c.gallery, c.events, c.schedule, c.dress_code, c.accommodation].some((list) => list.length);
 
 const GROUPS = [
   { key: "start", label: "Start here" },
@@ -72,7 +72,7 @@ function FileField({ value, onChange, accept, audio }) {
 function Field({ cfg, value, onChange }) {
   const common = "bg-white border-wed-line";
   if (cfg.type === "textarea")
-    return <Textarea value={value || ""} onChange={(e) => onChange(e.target.value)} className={common} rows={3} placeholder={cfg.ph} />;
+    return <Textarea value={value || ""} onChange={(e) => onChange(e.target.value)} className={common} rows={cfg.rows || 3} placeholder={cfg.ph} />;
   if (cfg.type === "image")
     return <FileField value={ownBackground({ background_image_url: value })} onChange={onChange} accept="image/*,video/*" />;
   if (cfg.type === "audio")
@@ -108,7 +108,7 @@ function Editor() {
   const location = useLocation();
   const event = eventOf(wedding?.content.event_type);
   const sections = sectionsFor(event);
-  const essentials = sections.filter((s) => s.group === "start" && s.done);
+  const essentials = sections.filter((s) => s.group === "start" && s.done && !s.optional);
   const picked = sections.find((s) => s.key === params.get("section"));
   const active = picked ? picked.key : "hero";
   const formOpen = !!picked;
@@ -134,6 +134,7 @@ function Editor() {
   }, [formOpen, active]);
 
   const [tab, setTab] = useState("content");
+  const [showRare, setShowRare] = useState(false);
   const [saving, setSaving] = useState(false);
   const [paying, setPaying] = useState(false);
   const [choosing, setChoosing] = useState(false);
@@ -213,6 +214,10 @@ function Editor() {
       await saveAll();
       const { data } = await api.put("/wedding/content", { section: "event_type", data: eventType }, mine);
       setWedding(data);
+      if (data.content.story.length) {
+        const label = sectionsFor(eventOf(eventType)).find((s) => s.key === "story").label;
+        toast.info(`The moments you wrote are now under “${label}”. Please check they still fit.`, { duration: 9000 });
+      }
       toast.success(`Your invitation is now for ${/^[aeiou]/.test(eventOf(eventType).one) ? "an" : "a"} ${eventOf(eventType).one}`);
     } catch (err) {
       toast.error(formatApiError(err.response?.data?.detail));
@@ -363,6 +368,9 @@ function Editor() {
   const waiting = stats?.waiting_rsvps || 0;
   const isDone = (s) => !!s.done?.(wedding.content) && !unsaved.includes(s.key);
   const ready = essentials.filter(isDone).length;
+  // A section this event seldom needs still shows when it holds something, because guests see it.
+  const tuckedAway = (s) => s.rare && !showRare && s.key !== params.get("section") && !wedding.content[s.key]?.length;
+  const rare = sections.filter(tuckedAway);
 
   return (
     <OpenInvitation.Provider value={wedding.id}>
@@ -472,7 +480,7 @@ function Editor() {
               {GROUPS.map((g) => (
                 <div key={g.key} className="pt-3">
                   <h3 className="px-4 pb-1 text-xs font-medium text-wed-muted">{g.label}</h3>
-                  {sections.filter((s) => s.group === g.key).map((s) => (
+                  {sections.filter((s) => s.group === g.key && !tuckedAway(s)).map((s) => (
                     <button key={s.key} data-testid={`nav-${s.key}`} onClick={() => setActive(s.key)} aria-current={active === s.key ? "true" : undefined}
                       className={`w-full flex items-center justify-between gap-2 text-left px-4 py-2.5 rounded-xl text-sm transition-colors ${active === s.key ? "lg:bg-wed-sage text-wed-ink lg:font-medium" : "text-wed-muted hover:bg-wed-surface"}`}>
                       <span className="mr-auto">{s.label}</span>
@@ -481,6 +489,11 @@ function Editor() {
                       <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-wed-muted lg:hidden" />
                     </button>
                   ))}
+                  {g.key === "extra" && rare.length > 0 && (
+                    <button data-testid="more-sections" onClick={() => setShowRare(true)} className="w-full text-left px-4 py-2.5 rounded-xl text-sm text-wed-accent hover:bg-wed-surface">
+                      + Add {rare.map((s) => s.label.toLowerCase()).join(" or ")}
+                    </button>
+                  )}
                 </div>
               ))}
             </nav>
@@ -504,7 +517,7 @@ function Editor() {
 
               {sectionCfg.type === "event" && (
                 <div>
-                  <p className="mb-5 text-sm text-wed-muted">{wedding.plan ? "A published invitation keeps its type of event, because your guests already have the link. For another event, start a new one under My invitations." : "Changing this keeps what you have written. The design changes to the one made for that event."}</p>
+                  <p className="mb-5 text-sm text-wed-muted">{wedding.plan ? "A published invitation keeps its type of event, because your guests already have the link. For another event, start a new one under My invitations." : "Each event asks its own questions. Changing this keeps what you have written, and the design changes to the one made for that event."}</p>
                   <div role="group" aria-label="Type of event" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
                     {EVENTS.map((e) => {
                       const selected = e.key === event.key, t = themeOf(e.theme);

@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 
 from events import ALL_THEMES, EVENTS
 
-OBJECT_SECTIONS = {"hero", "venue", "family", "gifts", "music", "notifications"}
+OBJECT_SECTIONS = {"hero", "details", "venue", "family", "gifts", "music", "notifications"}
 LIST_SECTIONS = {"story", "gallery", "events", "schedule", "dress_code", "accommodation"}
 
 MAX_ITEMS = 200
@@ -38,6 +38,7 @@ def default_content(event_type: str = "wedding") -> dict:
             "background_image_url": "",
             "background_type": "image",
         },
+        "details": {},  # answers to the questions only this kind of event asks
         "story": [],
         "gallery": [],
         "events": [],
