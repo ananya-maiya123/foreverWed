@@ -1,7 +1,7 @@
 """Invitations for birthdays, housewarmings and the rest, as well as weddings."""
 import pytest
 
-from content import default_content, normalize_content, switch_event
+from content import clean_section, default_content, normalize_content, switch_event
 from events import EVENTS, title_of
 from test_plans import SOON, buy, couple, free, site, view
 from test_security import User
@@ -90,3 +90,45 @@ def test_sample_names_never_reach_the_link():
     u.save("hero", {**site(u)["content"]["hero"], "wedding_date": SOON})
     assert free(u)[1].startswith("housewarming-")
     assert title_of({"event_type": "party", "hero": {"bride_name": None, "groom_name": "x"}}) == ""
+
+
+# ---------- Questions only one kind of event asks ----------
+def _questions():
+    """The question keys each event has in the site's wording file."""
+    import re
+    from pathlib import Path
+    text = (Path(__file__).resolve().parents[2] / "frontend/src/lib/events.js").read_text()
+    found = {}
+    for part in re.split(r'\n    key: "', text)[1:]:
+        block = part[part.index("      details: ["):part.index("      storyLabels:")]
+        found[part[:part.index('"')]] = re.findall(r'^        \["([^"]+)", "', block, re.M)
+    return found
+
+
+def test_every_event_has_its_own_questions_and_they_fit():
+    from content import MAX_FIELDS
+    from events import EVENTS
+    asked = _questions()
+    assert asked == {key: list(event["details"]) for key, event in EVENTS.items()}
+    assert all(len(keys) >= 4 for keys in asked.values())
+    assert len({tuple(keys) for keys in asked.values()}) == len(EVENTS)
+    every = sorted({key for keys in asked.values() for key in keys})
+    assert len(every) <= MAX_FIELDS  # someone who tries every event can still save
+    assert clean_section("details", {key: "x" for key in every})
+
+
+def test_details_are_saved_shown_and_kept_when_switching():
+    from test_security import API, User
+    import requests
+    u = User()
+    assert u.call("GET", "/wedding").json()["content"]["details"] == {}
+    assert u.save("event_type", "birthday").status_code == 200
+    assert u.save("details", {"drop_off": "4 PM", "surprise": "Shh", "due_date": "March"}).status_code == 200
+    assert u.save("event_type", "party").json()["content"]["details"] == {"drop_off": "4 PM", "surprise": "Shh", "due_date": "March"}
+    assert u.save("event_type", "birthday").status_code == 200
+    assert u.save("details", {"drop_off": {"$gt": ""}}).status_code == 422
+    assert u.save("details", {"drop_off": "x" * 6000}).status_code == 422
+    u.save("hero", {"bride_name": "Zoya", "wedding_date": "2027-11-02T16:00"})
+    slug = u.call("POST", "/wedding/publish", json={"plan": "free"}).json()["slug"]
+    assert requests.get(f"{API}/public/wedding/{slug}").json()["content"]["details"] == {
+        "drop_off": "4 PM", "surprise": "Shh"}  # the baby shower answer is not sent to guests

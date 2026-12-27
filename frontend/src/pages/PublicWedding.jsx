@@ -126,6 +126,7 @@ export default function PublicWedding({ preview = false }) {
   const event = eventOf(content.event_type);
   const words = event.invite;
   const names = namesOf(event, hero);
+  const details = event.editor.details[2].filter(([key]) => String(content.details?.[key] ?? "").trim());
   const number = words.number && String(hero.number || "").trim();
 
   return (
@@ -220,6 +221,20 @@ export default function PublicWedding({ preview = false }) {
               </div>
             ))}
           </div>
+        </Section>
+      )}
+
+      {/* DETAILS: only the questions this kind of event asks */}
+      {details.length > 0 && (
+        <Section theme={theme} id="details" eyebrow="Before you come" title="Good to Know">
+          <dl className={`grid gap-6 mx-auto ${details.length > 1 ? "sm:grid-cols-2 max-w-4xl" : "max-w-xl"}`}>
+            {details.map(([key, , , heading]) => (
+              <div key={key} data-testid={`detail-${key}`} className="bg-wed-card border border-wed-line rounded-[var(--wed-radius)] p-6 text-center">
+                <dt className="font-display text-2xl text-wed-accent">{heading}</dt>
+                <dd className="mt-2 text-wed-muted leading-relaxed whitespace-pre-line [overflow-wrap:anywhere]">{content.details[key]}</dd>
+              </div>
+            ))}
+          </dl>
         </Section>
       )}
 
@@ -370,13 +385,13 @@ export default function PublicWedding({ preview = false }) {
             {gifts.upi_qr_url && (
               <div className="mt-8 inline-block bg-white border border-wed-line rounded-[var(--wed-radius)] p-5">
                 <img src={gifts.upi_qr_url} alt="UPI QR" className="h-52 w-52 object-contain" />
-                <p className="mt-3 text-sm text-black/70">Scan to bless us</p>
+                <p className="mt-3 text-sm text-black/70">{event.both ? "Scan to bless us" : "Scan to send a gift"}</p>
               </div>
             )}
             {gifts.registry_link && (
               <div className="mt-8">
                 <a href={gifts.registry_link} target="_blank" rel="noreferrer">
-                  <Button variant="outline" className="rounded-full border-wed-line bg-wed-card gap-2"><ExternalLink className="h-4 w-4" /> View Gift Registry</Button>
+                  <Button variant="outline" className="rounded-full border-wed-line bg-wed-card gap-2"><ExternalLink className="h-4 w-4" /> {event.editor.registry.startsWith("Wish") ? "View Wish List" : "View Gift Registry"}</Button>
                 </a>
               </div>
             )}

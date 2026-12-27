@@ -5,12 +5,22 @@ import { isSample } from "@/lib/events";
 // `done` decides when a section gets its tick.
 const filled = (...values) => values.some((v) => typeof v === "string" && v.trim());
 
+// `rare` marks a section this event seldom needs. The editor tucks it away unless it is in use.
 export function sectionsFor(event) {
+  const skip = event.editor.skip || [];
+  return allSections(event).map((s) => ({ ...s, rare: skip.includes(s.key) }));
+}
+
+function allSections(event) {
   const e = event.editor;
   const [eventsLabel, eventsHint, eventPh] = e.events;
   const [storyLabel, storyHint, storyPh] = e.story;
   const [familyLabel, familyHint, families] = e.family;
   const single = !event.both;
+  const [detailsLabel, detailsHint, details] = e.details;
+  const [storyDate, storyTitle, storyText, storyAdd] = e.storyLabels;
+  const [eventName, eventAdd] = e.eventLabels;
+  const home = event.key === "housewarming";
   return [
     { key: "event_type", group: "start", label: "Type of Event", type: "event", hint: "This sets the questions, the wording and the designs you can choose from." },
     {
@@ -28,34 +38,40 @@ export function sectionsFor(event) {
       ],
     },
     {
-      key: "events", group: "start", label: eventsLabel, type: "array", addLabel: "Add Event", hint: eventsHint,
+      key: "events", group: "start", label: eventsLabel, type: "array", addLabel: eventAdd, hint: eventsHint,
       done: (c) => c.events.some((i) => filled(i.name)),
       item: [
-        { key: "name", label: "Event Name", type: "text", ph: eventPh[0] },
+        { key: "name", label: eventName, type: "text", ph: eventPh[0] },
         { key: "date", label: "Date", type: "date" },
         { key: "time", label: "Time", type: "text", ph: eventPh[1] },
-        { key: "venue", label: "Venue Name", type: "text", ph: eventPh[2] },
+        { key: "venue", label: home ? "Where in the house (optional)" : "Venue Name", type: "text", ph: eventPh[2] },
         { key: "description", label: "Description", type: "textarea", ph: eventPh[3] },
       ],
     },
     {
-      key: "venue", group: "start", label: "Venue", type: "object",
-      hint: "Where it all happens. The address gives guests a map and directions.",
+      key: "venue", group: "start", label: home ? "Your New Address" : "Venue", type: "object",
+      hint: home ? "The address of the new home. It gives guests a map and directions." : "Where it all happens. The address gives guests a map and directions.",
       done: (c) => filled(c.venue.name, c.venue.address),
       fields: [
-        { key: "name", label: "Venue Name", type: "text", ph: event.key === "housewarming" ? "Our new home" : "Lakeside Palace" },
+        { key: "name", label: home ? "Name of the house or building" : "Venue Name", type: "text", ph: home ? "Shanti Nilaya" : "Lakeside Palace" },
         { key: "address", label: "Full Address", type: "textarea", ph: "12 Lake Road, Mysuru, Karnataka 570001" },
         { key: "map_embed_url", label: "Google Maps Embed URL (optional)", type: "text" },
         { key: "map_link", label: "Google Maps Link (optional)", type: "text" },
       ],
     },
     {
-      key: "story", group: "extra", label: storyLabel, type: "array", addLabel: "Add Moment", hint: storyHint,
+      key: "details", group: "start", optional: true, label: detailsLabel, type: "object",
+      hint: `${detailsHint} All optional: guests only see what you fill in.`,
+      done: (c) => details.some(([key]) => filled(c.details[key])),
+      fields: details.map(([key, label, ph]) => ({ key, label, type: "textarea", rows: 2, ph })),
+    },
+    {
+      key: "story", group: "extra", label: storyLabel, type: "array", addLabel: storyAdd, hint: storyHint,
       done: (c) => c.story.some((m) => filled(m.title, m.description)),
       item: [
-        { key: "date", label: "Date / Year", type: "text", ph: storyPh[0] },
-        { key: "title", label: "Title", type: "text", ph: storyPh[1] },
-        { key: "description", label: "Description", type: "textarea", ph: storyPh[2] },
+        { key: "date", label: storyDate, type: "text", ph: storyPh[0] },
+        { key: "title", label: storyTitle, type: "text", ph: storyPh[1] },
+        { key: "description", label: storyText, type: "textarea", ph: storyPh[2] },
         { key: "image", label: "Photo", type: "image" },
       ],
     },
@@ -85,8 +101,8 @@ export function sectionsFor(event) {
       key: "dress_code", group: "extra", label: "Dress Code", type: "array", addLabel: "Add Dress Code", hint: e.dress[0],
       done: (c) => c.dress_code.some((i) => filled(i.event_name, i.description)),
       item: [
-        { key: "event_name", label: "Event Name", type: "text", ph: e.dress[1][0] },
-        { key: "description", label: "Dress Code Description", type: "textarea", ph: e.dress[1][1] },
+        { key: "event_name", label: e.dressFor, type: "text", ph: e.dress[1][0] },
+        { key: "description", label: "What to wear", type: "textarea", ph: e.dress[1][1] },
       ],
     },
     {
@@ -102,12 +118,12 @@ export function sectionsFor(event) {
     },
     {
       key: "gifts", group: "extra", label: "Gifts", type: "object",
-      hint: "Add a UPI QR code or a registry link, or leave just the message.",
+      hint: "Add a UPI QR code or a link to a list, or leave just the message.",
       done: (c) => filled(c.gifts.upi_qr_url, c.gifts.registry_link),
       fields: [
         { key: "message", label: "Message", type: "textarea", ph: "Your presence is the greatest gift of all." },
         { key: "upi_qr_url", label: "UPI QR Code", type: "image" },
-        { key: "registry_link", label: "Gift Registry Link", type: "text" },
+        { key: "registry_link", label: e.registry, type: "text" },
       ],
     },
     {
