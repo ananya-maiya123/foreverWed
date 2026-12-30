@@ -43,6 +43,7 @@ export default function PlanPicker({ eventType, open, onOpenChange, offers, upgr
                     className={`w-full rounded-full ${offer.plan === "free" ? "border-wed-line bg-white" : "bg-wed-accent hover:bg-wed-ink text-white"}`}>
                     {offer.plan === "free" ? "Publish for free" : upgrading ? `Upgrade for ${rupees(offer.due)}` : `Publish for ${rupees(offer.due)}`}
                   </Button>
+                  {offer.plan !== "free" && <p className="mt-3 text-center text-sm text-wed-muted">Pay once. Change your details any time.</p>}
                 </div>
               </section>
             );

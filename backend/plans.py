@@ -82,9 +82,17 @@ def has_ended(content: dict, plan: Optional[str]) -> bool:
     return bool(end and datetime.now(timezone.utc) >= end)
 
 
+def is_over(content: dict) -> bool:
+    """The last day of the event has passed everywhere on earth, so there is nothing left to reply to."""
+    last = last_event_day(content)
+    if not last or last.year > 9000:
+        return False
+    return datetime.now(timezone.utc) >= datetime(last.year, last.month, last.day, 12, tzinfo=timezone.utc) + timedelta(days=1)
+
+
 def count_photos(content: dict) -> int:
-    """Gallery and story photos. The background and the UPI code do not count."""
-    return sum(1 for item in [*content["gallery"], *content["story"]] if item.get("image") or item.get("url"))
+    """Gallery, story and elders' photos. The background and the UPI code do not count."""
+    return sum(1 for item in [*content["gallery"], *content["story"], *content["elders"]] if item.get("image") or item.get("url"))
 
 
 def excess(content: dict, plan: str) -> Dict[str, int]:

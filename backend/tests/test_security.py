@@ -180,7 +180,7 @@ def test_users_cannot_reach_each_others_data(database):
     assert len(a.call("GET", "/wedding/rsvps").json()) == 1
     assert a.call("DELETE", f"/wedding/rsvps/{rid}").status_code == 200
     public = requests.get(f"{API}/public/wedding/{slug}").json()
-    assert set(public) == {"slug", "content", "branding"} and "notifications" not in public["content"]
+    assert set(public) == {"slug", "content", "branding", "is_over"} and "notifications" not in public["content"]
 
 
 @pytest.mark.parametrize("method,path", [

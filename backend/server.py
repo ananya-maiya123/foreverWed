@@ -46,7 +46,7 @@ from security import (
     SecurityHeadersMiddleware, client_ip,
 )
 from plans import (
-    FREE_PLAN_OPEN, PLANS, RANK, has_ended, new_problem, offline_at, paid_plan_of, plan_of, price_now, problems,
+    FREE_PLAN_OPEN, PLANS, RANK, has_ended, is_over, new_problem, offline_at, paid_plan_of, plan_of, price_now, problems,
 )
 from storage import store_from_env
 
@@ -105,17 +105,29 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def rsvp_news(rsvp: dict) -> str:
+    """The reply as you would tell it to the family."""
+    if not rsvp.get("attending"):
+        return f"{rsvp.get('name')} can’t make it"
+    others = (rsvp.get("guests") or 1) - 1
+    return f"{rsvp.get('name')} is coming" + (f", with {others} {'other' if others == 1 else 'others'}!" if others > 0 else "!")
+
+
 def _send_rsvp_email(to_email: str, couple: str, rsvp: dict):
     attending = "Joyfully Accepts" if rsvp.get("attending") else "Regretfully Declines"
+    news = rsvp_news(rsvp)
     esc = lambda value: html.escape(str(value))
+    wish = "" if not rsvp.get("message") else (
+        '<p style="margin:0 0 16px;padding:14px 18px;background:#F8F1E6;border-radius:12px;font-size:17px;white-space:pre-line">'
+        f"“{esc(rsvp['message'])}”</p>")
     body = f"""
     <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;background:#FAF9F6;border:1px solid #E5E0D8;border-radius:16px;overflow:hidden">
       <div style="background:#5A0A1E;color:#fff;padding:24px 28px">
-        <div style="font-size:13px;letter-spacing:3px;text-transform:uppercase;opacity:.85">New RSVP</div>
-        <div style="font-size:24px;margin-top:6px">{esc(couple)}</div>
+        <div style="font-size:13px;letter-spacing:3px;text-transform:uppercase;opacity:.85">{esc(couple)}</div>
+        <div style="font-size:26px;margin-top:6px">{esc(news)}</div>
       </div>
       <div style="padding:24px 28px;color:#2C2C2C">
-        <p style="margin:0 0 16px">You have a new RSVP response for your invitation 🎉</p>
+        {wish}
         <table style="width:100%;border-collapse:collapse;font-size:15px">
           <tr><td style="padding:8px 0;color:#5C564F">Name</td><td style="padding:8px 0;text-align:right;font-weight:600">{esc(rsvp.get('name'))}</td></tr>
           <tr><td style="padding:8px 0;color:#5C564F">Phone</td><td style="padding:8px 0;text-align:right">{esc(rsvp.get('phone'))}</td></tr>
@@ -129,7 +141,7 @@ def _send_rsvp_email(to_email: str, couple: str, rsvp: dict):
     resend.Emails.send({
         "from": f"ForeverWed <{SENDER_EMAIL}>",
         "to": [to_email],
-        "subject": f"New RSVP: {rsvp.get('name')} {'is coming!' if rsvp.get('attending') else 'can’t make it'}",
+        "subject": news,
         "html": body,
     })
 
@@ -279,6 +291,7 @@ def serialize_wedding(w: dict, include_private: bool = False) -> dict:
         end = offline_at(data["content"], plan)
         data["plan"] = plan
         data["offline_at"] = end.isoformat() if end else None
+        data["is_over"] = is_over(data["content"])
         data["is_live"] = bool(data["is_published"] and plan and not has_ended(data["content"], plan))
         data["offers"] = plan_offers(w, data["content"])
         data["owner_id"] = w.get("owner_id")
@@ -1104,7 +1117,8 @@ async def public_wedding(slug: str, request: Request):
     # Answers to another event's questions stay saved for the owner, but never leave the server.
     asked = EVENTS[content["event_type"]]["details"]
     content["details"] = {k: v for k, v in content["details"].items() if k in asked}
-    return {"slug": w["slug"], "content": content, "branding": plan_of(w) == "free"}
+    return {"slug": w["slug"], "content": content, "branding": plan_of(w) == "free",
+            "is_over": is_over(content) and bool(content["thanks"].get("enabled"))}
 
 
 # ===========================================================================
@@ -1115,6 +1129,13 @@ class RsvpBody(BaseModel):
     phone: str = Field(pattern=r"^[0-9+()\-. ]{3,25}$")
     attending: bool
     guests: int = Field(default=1, ge=0, le=20)
+    message: str = Field(default="", max_length=300)  # a wish for the hosts
+
+    @field_validator("message")
+    @classmethod
+    def clean_message(cls, value: str) -> str:
+        lines = [" ".join(line.split()) for line in value.splitlines()]
+        return "\n".join(line for line in lines if line)
 
     @field_validator("name")
     @classmethod
@@ -1139,6 +1160,7 @@ async def submit_rsvp(slug: str, body: RsvpBody, request: Request, background: B
         "phone": body.phone.strip(),
         "attending": body.attending,
         "guests": max(1, body.guests) if body.attending else 0,
+        "message": body.message,
         "created_at": now_iso(),
     }
     await db.rsvps.insert_one(dict(doc))
@@ -1178,11 +1200,11 @@ async def guest_list(w: dict = Depends(current_wedding)):
         raise HTTPException(status_code=402, detail="The guest list download is part of Premium")
     out = io.StringIO()
     rows = csv.writer(out)
-    rows.writerow(["Name", "Phone", "Attending", "Guests", "Replied on"])
+    rows.writerow(["Name", "Phone", "Attending", "Guests", "Replied on", "Wish"])
     for r in reversed(await visible_rsvps(w)):
-        # A name starting with = or similar would run as a formula in Excel.
-        name = f"'{r['name']}" if r["name"][:1] in "=+-@" else r["name"]
-        rows.writerow([name, r["phone"], "Yes" if r["attending"] else "No", r["guests"], r["created_at"][:10]])
+        # Text starting with = or similar would run as a formula in Excel.
+        name, wish = (f"'{text}" if text[:1] in ("=", "+", "-", "@") else text for text in (r["name"], r.get("message") or ""))
+        rows.writerow([name, r["phone"], "Yes" if r["attending"] else "No", r["guests"], r["created_at"][:10], wish])
     return Response("\ufeff" + out.getvalue(), media_type="text/csv; charset=utf-8",  # the mark makes Excel read UTF-8
                     headers={"Content-Disposition": 'attachment; filename="guest-list.csv"', "Cache-Control": "no-store"})
 

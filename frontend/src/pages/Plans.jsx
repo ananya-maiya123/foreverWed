@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Check, ChevronLeft, Loader2 } from "lucide-react";
+import FreeCard from "@/components/FreeCard";
 import PlanPrice, { OfferNote } from "@/components/PlanPrice";
 import { usePageTitle } from "@/components/SiteParts";
 import { Button } from "@/components/ui/button";
@@ -59,7 +60,7 @@ export default function Plans() {
       if (await payFor(plan, id)) {
         clearCard();
         toast.success("Payment successful! Now pick your design.");
-        navigate(`/start?invitation=${id}`, { replace: true });
+        navigate(`/start?invitation=${id}`, { replace: true, state: { celebrate: true } });
         return;
       }
       toast.info("No payment was made. Your details are still here.");
@@ -78,12 +79,17 @@ export default function Plans() {
           {user && <Link to="/invitations" className="text-sm text-wed-accent">My invitations</Link>}
         </div>
       </header>
-      <main className="max-w-5xl mx-auto px-5 py-8">
+      <main className="max-w-6xl mx-auto px-5 py-8">
         <Link to={`/create?event=${event.key}${card.idea ? `&idea=${card.idea}` : ""}`} data-testid="back-to-card" className="-ml-2 mb-3 min-h-11 px-2 inline-flex items-center gap-1 text-sm text-wed-accent"><ChevronLeft aria-hidden="true" className="h-5 w-5" /> Back to the free card</Link>
         <h1 className="font-display text-3xl sm:text-4xl [overflow-wrap:anywhere]">Customise the invitation for {namesOf(event, card).join(" & ")}</h1>
         <p className="mt-2 text-wed-muted">Pay once, with no subscription. After paying, you pick a design, set your own background if you like, and add your photos and details. You can change everything whenever you like, except the type of event.</p>
         <OfferNote offer={offerNow()} className="mt-3" />
-        <div className="mt-8 grid gap-5 md:grid-cols-2">
+        <div className="mt-8 grid items-start gap-8 lg:grid-cols-[17rem_1fr]">
+        <figure data-testid="your-card" className="mx-auto w-40 lg:sticky lg:top-6 lg:w-full">
+          <FreeCard eventType={event.key} card={card} theme={event.key === "party" ? ideaOf(card.idea)?.theme : undefined} />
+          <figcaption className="mt-3 text-center text-wed-muted">Your card</figcaption>
+        </figure>
+        <div className="grid gap-5 md:grid-cols-2">
           {plansFor(event.key).filter((p) => p.price).map((p) => (
             <section key={p.key} aria-label={p.name} data-testid={`plan-${p.key}`} className={`flex flex-col rounded-3xl bg-white p-7 ${p.best ? "border-2 border-wed-accent shadow-lg" : "border border-wed-line"}`}>
               <h2 className="flex flex-wrap items-center justify-between gap-2 font-display text-2xl">{p.name}{p.best && <span className="rounded-full bg-wed-accent px-3 py-1 font-body text-sm text-white">Best value</span>}</h2>
@@ -96,8 +102,10 @@ export default function Plans() {
               <Button data-testid={`buy-${p.key}`} disabled={!!busy || loading} onClick={() => buy(p.key)} className="mt-auto h-12 rounded-full bg-wed-accent hover:bg-wed-ink text-white gap-2">
                 {busy === p.key && <Loader2 className="h-4 w-4 animate-spin" />} {user ? `Pay ${rupees(p.price)}` : `Choose ${p.name}`}
               </Button>
+              <p className="mt-3 text-center text-sm text-wed-muted">Pay once. Change your details any time.</p>
             </section>
           ))}
+        </div>
         </div>
         {!user && <p className="mt-5 text-sm text-wed-muted">Next, you make an account, so you can come back and edit.</p>}
       </main>
