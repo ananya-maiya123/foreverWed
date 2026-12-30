@@ -91,7 +91,7 @@ export default function Invitations() {
             <h1 className="font-display text-3xl sm:text-4xl">My invitations</h1>
             <p className="mt-2 text-wed-muted">Each one has its own link, guest list and plan.</p>
           </div>
-          <Button asChild className="rounded-full bg-wed-accent hover:bg-wed-ink text-white h-11 px-6 gap-2"><Link to="/start" data-testid="new-invitation-btn"><Plus className="h-4 w-4" /> New invitation</Link></Button>
+          <Button asChild className="rounded-full bg-wed-accent hover:bg-wed-ink text-white h-11 px-6 gap-2"><Link to="/create" data-testid="new-invitation-btn"><Plus className="h-4 w-4" /> New invitation</Link></Button>
         </div>
 
         {failed && <div className="mt-10 text-wed-muted">We could not load your invitations. <button onClick={load} className="text-wed-accent underline">Try again</button></div>}

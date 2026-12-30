@@ -29,7 +29,7 @@ export default function Auth() {
       if (mode === "login") await login(form.email, form.password);
       else await register(form.name, form.email, form.password);
       toast.success("Welcome to ForeverWed");
-      navigate(event ? `/dashboard?event=${event.key}` : "/dashboard");
+      navigate(event ? `/${searchParams.get("buy") ? "plans" : "create"}?event=${event.key}` : "/dashboard");
     } catch (err) {
       toast.error(formatApiError(err.response?.data?.detail) || "Authentication failed");
     } finally {
@@ -58,7 +58,7 @@ export default function Auth() {
             {mode === "login" ? "Welcome back" : "Create your account"}
           </h1>
           <p className="mt-2 text-wed-muted text-sm">
-            {mode === "login" ? "Sign in to manage your invitation." : `Design your ${event ? `${event.one} ` : ""}invitation for free. Choose a plan only when you publish.`}
+            {mode === "login" ? "Sign in to manage your invitation." : searchParams.get("buy") ? "One step before you pay. Your invitation details are saved." : "Keep your invitations in one place."}
           </p>
 
           <form onSubmit={submit} className="mt-8 space-y-5">

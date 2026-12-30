@@ -12,6 +12,7 @@ import { sectionsFor } from "@/lib/sections";
 import ThemeScene from "@/components/ThemeScenes";
 import PlanPicker from "@/components/PlanPicker";
 import { useAuth } from "@/context/AuthContext";
+import { payFor } from "@/lib/pay";
 import { ownBackground, themeOf, themesFor } from "@/lib/themes";
 import DeleteAccount from "@/components/DeleteAccount";
 import { Button } from "@/components/ui/button";
@@ -141,10 +142,10 @@ function Editor() {
   const load = useCallback(async () => {
     setLoadFailed(false);
     try {
-      if (asked) return navigate(`/start?event=${encodeURIComponent(asked)}`, { replace: true }); // from an event's page
+      if (asked) return navigate(`/create?event=${encodeURIComponent(asked)}`, { replace: true }); // from an event's page
       if (!requested) {
         const { data: all } = await api.get("/invitations");
-        if (all.length !== 1) return navigate(all.length ? "/invitations" : "/start", { replace: true });
+        if (all.length !== 1) return navigate(all.length ? "/invitations" : "/create", { replace: true });
       }
       const { data: w } = await api.get("/wedding", requested ? forInvitation(requested) : undefined);
       const [{ data: s }, { data: r }] = await Promise.all([
@@ -218,16 +219,6 @@ function Editor() {
     }
   };
 
-  const loadRazorpayScript = () =>
-    new Promise((resolve) => {
-      if (window.Razorpay) return resolve(true);
-      const s = document.createElement("script");
-      s.src = "https://checkout.razorpay.com/v1/checkout.js";
-      s.onload = () => resolve(true);
-      s.onerror = () => resolve(false);
-      document.body.appendChild(s);
-    });
-
   // Save first, so the plan choices are checked against what is really there.
   const openPlans = async () => {
     const { hero } = wedding.content;
@@ -259,7 +250,7 @@ function Editor() {
 
   const choosePlan = async (plan) => {
     setChoosing(false); // an open dialog would block the payment window
-    if (plan !== "free") return payFor(plan);
+    if (plan !== "free") return payNow(plan);
     setPaying(true);
     try {
       const { data } = await api.post("/wedding/publish", { plan }, mine);
@@ -272,47 +263,16 @@ function Editor() {
     }
   };
 
-  const payFor = async (plan) => {
+  const payNow = async (plan) => {
     setPaying(true);
     try {
-      const ok = await loadRazorpayScript();
-      if (!ok) { toast.error("Failed to load payment gateway"); setPaying(false); return; }
-      const { data: order } = await api.post("/payments/create-order", { plan }, mine);
-      if (order.already_paid) { // an earlier payment went through
-        await load();
-        setPaying(false);
-        return;
+      if (await payFor(plan, wedding.id)) {
+        await load(); // replies that were waiting can now be shown
+        toast.success("Payment successful! Your website is live 🎉");
       }
-      const rzp = new window.Razorpay({
-        key: order.key_id,
-        amount: order.amount,
-        currency: order.currency,
-        name: "ForeverWed",
-        description: `Invitation website: ${order.plan}`,
-        order_id: order.order_id,
-        prefill: { name: order.name, email: order.email },
-        theme: { color: "#7D0C26" },
-        handler: async (resp) => {
-          try {
-            const { data } = await api.post("/payments/verify", {
-              razorpay_order_id: resp.razorpay_order_id,
-              razorpay_payment_id: resp.razorpay_payment_id,
-              razorpay_signature: resp.razorpay_signature,
-            });
-            setWedding(data.wedding);
-            load(); // replies that were waiting can now be shown
-            toast.success("Payment successful! Your website is live 🎉");
-          } catch (err) {
-            toast.error(formatApiError(err.response?.data?.detail) || "Verification failed");
-          } finally {
-            setPaying(false);
-          }
-        },
-        modal: { ondismiss: () => setPaying(false) },
-      });
-      rzp.open();
     } catch (err) {
-      toast.error(formatApiError(err.response?.data?.detail));
+      toast.error(err.response ? formatApiError(err.response.data?.detail) : err.message);
+    } finally {
       setPaying(false);
     }
   };
@@ -411,9 +371,9 @@ function Editor() {
         ) : (
           <div data-testid="draft-banner" className="bg-[#3d0614] text-white rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
             <div>
-              <div className="flex items-center gap-2 text-wed-gold text-sm"><Sparkles className="h-4 w-4" /> Free to design</div>
+              <div className="flex items-center gap-2 text-wed-gold text-sm"><Sparkles className="h-4 w-4" /> Not published yet</div>
               <div className="mt-2 font-display text-2xl">Only you can see this draft</div>
-              <p className="mt-1 text-sm text-white/75">Publish when you love it. You will get a link to share and can collect RSVPs. There is a free plan, and you can keep editing afterwards.</p>
+              <p className="mt-1 text-sm text-white/75">Choose a plan to publish it. You will get a link to share and can collect RSVPs, and you can keep editing afterwards.</p>
             </div>
             <div className="flex flex-wrap gap-3 shrink-0">
               <Button data-testid="preview-btn" onClick={() => leaveFor(`/preview?invitation=${wedding.id}`)} disabled={saving || paying}

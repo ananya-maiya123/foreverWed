@@ -12,6 +12,8 @@ const EventPage = lazy(() => import("@/pages/EventPage"));
 const Dashboard = lazy(() => import("@/pages/Dashboard"));
 const Invitations = lazy(() => import("@/pages/Invitations"));
 const Start = lazy(() => import("@/pages/Start"));
+const CreateCard = lazy(() => import("@/pages/CreateCard"));
+const Plans = lazy(() => import("@/pages/Plans"));
 const PasswordReset = lazy(() => import("@/pages/PasswordReset"));
 const PublicWedding = lazy(() => import("@/pages/PublicWedding"));
 
@@ -46,6 +48,8 @@ function AppRouter() {
     <Routes>
       <Route path="/" element={<Home />} />
       {EVENTS.map((e) => <Route key={e.key} path={e.path} element={<EventPage key={e.key} type={e.key} />} />)}
+      <Route path="/create" element={<CreateCard />} />
+      <Route path="/plans" element={<Plans />} />
       <Route path="/auth" element={<Auth />} />
       <Route path="/reset-password" element={<PasswordReset />} />
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />

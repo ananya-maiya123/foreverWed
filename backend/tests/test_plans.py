@@ -1,6 +1,7 @@
 """Free, Classic and Premium: prices, limits, upgrades and going offline."""
 import csv
 import io
+import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 
@@ -254,3 +255,14 @@ def test_free_plan_can_be_closed(monkeypatch):
     u = couple()
     assert u.call("POST", "/wedding/publish", json={"plan": "free"}).status_code == 403
     assert [o["plan"] for o in site(u)["offers"]] == ["classic", "premium"]
+
+
+def test_free_websites_are_off_unless_switched_on():
+    import subprocess
+    import sys
+    from pathlib import Path
+    for value, expected in ((None, "False"), ("", "False"), ("yes", "False"), ("true", "True")):
+        env = {k: v for k, v in os.environ.items() if k != "FREE_PLAN_OPEN"} | ({} if value is None else {"FREE_PLAN_OPEN": value})
+        out = subprocess.run([sys.executable, "-c", "import plans; print(plans.FREE_PLAN_OPEN)"], env=env, capture_output=True, text=True,
+                             cwd=Path(__file__).resolve().parents[1])
+        assert out.stdout.strip() == expected, out.stderr

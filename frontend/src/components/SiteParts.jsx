@@ -17,12 +17,8 @@ export function usePageTitle(title, description) {
   }, [title, description]);
 }
 
-// Starting from an event's page carries that event into the editor.
-export function useStart(eventType) {
-  const { user } = useAuth();
-  const query = eventType ? `event=${eventType}` : "";
-  return user ? `/dashboard${query && `?${query}`}` : `/auth?mode=signup${query && `&${query}`}`;
-}
+// Everything starts with the free card. An event's page carries that event into it.
+export const startFor = (eventType) => (eventType ? `/create?event=${eventType}` : "/create");
 
 export function SiteHeader({ start, eventPage }) {
   const { user } = useAuth();
@@ -34,7 +30,7 @@ export function SiteHeader({ start, eventPage }) {
           {eventPage && <Link to="/" data-testid="all-events" className="min-h-10 inline-flex items-center text-sm sm:text-base underline-offset-4 hover:underline">All events</Link>}
           {!eventPage && !user && <Link to="/auth" data-testid="nav-signin" className="min-h-10 inline-flex items-center text-sm sm:text-base underline-offset-4 hover:underline">Sign in</Link>}
           <Button asChild className="rounded-full bg-white hover:bg-[#e3bf72] text-[#2f0410] px-5 sm:px-6 h-10">
-            <Link to={start} data-testid="nav-cta-btn">{user ? "My dashboard" : "Get started"}</Link>
+            <Link to={user ? "/dashboard" : start} data-testid="nav-cta-btn">{user ? "My dashboard" : "Make a card"}</Link>
           </Button>
         </div>
       </div>
@@ -62,20 +58,23 @@ export function Pricing({ eventType }) {
     <section id="pricing" className="py-20 md:py-28" style={{ background: "var(--p-cream)" }}>
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
         <h2 className={HEADING} style={{ color: "var(--p-deep)" }}>Pay once, for your celebration</h2>
-        <p className="mt-3 text-lg max-w-xl">There is no subscription. Choose a plan when you publish, and if you upgrade later you pay only the difference.</p>
+        <p className="mt-3 text-lg max-w-xl">Make a card for free, or turn it into your own website. There is no subscription, and if you upgrade later you pay only the difference.</p>
         <div className="mt-12 grid gap-5 lg:grid-cols-3">
           {plansFor(eventType).map((p) => {
             const deep = p.key === "premium";
             return (
-              <div key={p.key} data-testid={`price-${p.key}`} className={`rounded-3xl p-8 ${deep ? "text-white" : "bg-white"}`} style={deep ? { background: "var(--p-band)" } : undefined}>
+              <div key={p.key} data-testid={`price-${p.key}`} className={`flex flex-col rounded-3xl p-8 ${deep ? "text-white" : "bg-white"}`} style={deep ? { background: "var(--p-band)" } : undefined}>
                 <h3 className="font-display text-2xl">{p.name}</h3>
                 <p className="mt-1">{p.blurb}</p>
                 <p className="mt-6 font-display text-6xl" style={{ color: deep ? "#e3bf72" : "var(--p-button)", "--font-heading": "initial", "--name-weight": 600 }}>{rupees(p.price)}</p>
-                <ul className="mt-7 space-y-3">
+                <ul className="mt-7 mb-8 space-y-3">
                   {p.features.map((f) => (
                     <li key={f} className="flex gap-3"><Check aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" style={{ color: deep ? "#e3bf72" : "var(--p-button)" }} /> {f}</li>
                   ))}
                 </ul>
+                <Button asChild className={`mt-auto h-12 rounded-full ${deep ? "bg-[#e3bf72] hover:bg-white text-[#2f0410]" : "bg-[color:var(--p-button)] hover:bg-[color:var(--p-night)] text-white"}`}>
+                  <Link to={p.price && eventType ? `/plans?event=${eventType}` : startFor(eventType)} data-testid={`start-${p.key}`}>{p.price ? `Start with ${p.name}` : "Make a free card"}</Link>
+                </Button>
               </div>
             );
           })}
@@ -99,7 +98,7 @@ export function SiteFooter() {
 export const pageColors = (c) => Object.fromEntries(Object.entries(c).map(([k, v]) => [`--p-${k}`, v]));
 
 export function Steps({ first }) {
-  const steps = [["Add your details", first], ["See it as your guests will", "Preview it on your phone and change anything you want. This part is free."], ["Send one link", "Share it on WhatsApp, and replies arrive in your dashboard."]];
+  const steps = [["Add your details", first], ["Download it free, or customise it", "The card is yours to keep. For photos, maps, music and RSVPs, choose a plan and make it a website."], ["Send one link", "Share it on WhatsApp, and with a website, replies arrive in your dashboard."]];
   return (
     <ol className="mt-9 space-y-7">
       {steps.map(([t, d], i) => (
