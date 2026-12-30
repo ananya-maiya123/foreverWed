@@ -26,11 +26,11 @@ const WORDS = {
 const capital = (s) => s[0].toUpperCase() + s.slice(1);
 export const CARDS = [
   ...EVENTS.map((e) => ({
-    key: e.key, name: capital(e.one), eventType: e.key, to: `/create?event=${e.key}`, testid: `event-${e.key}`,
+    key: e.key, name: capital(e.one), eventType: e.key, to: `/create?event=${e.key}`,
     card: { bride_name: e.page.posters[0][0], groom_name: e.page.posters[0][1] || "", number: { birthday: "5", anniversary: "25" }[e.key] || "", ...(e.key === "housewarming" && { venue: "Shanti Nilaya" }) },
   })),
   ...IDEAS.map((i) => ({
-    key: i.key, name: i.name, eventType: "party", theme: i.theme, to: `/create?event=party&idea=${i.key}`, testid: `idea-${i.key}`,
+    key: i.key, name: i.name, eventType: "party", theme: i.theme, to: `/create?event=party&idea=${i.key}`,
     card: { bride_name: i.name, message: i.message },
   })),
 ];

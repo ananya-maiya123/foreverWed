@@ -26,4 +26,20 @@ export function plansFor(eventType) {
   ];
 }
 
+// The paid plans side by side: [what, Classic, Premium]. true and false show as a tick and a dash.
+export const comparePlans = (eventType) => {
+  const designs = `All ${themesFor(eventType).length}`;
+  return [
+    ["Your own invitation website", true, true],
+    ["Designs to choose from", designs, designs],
+    ["Photos", "20", "100"],
+    ["Background music", true, true],
+    ["Video background", false, true],
+    ["RSVPs you can see", "Up to 150", "Unlimited"],
+    ["Guest list download", false, true],
+    ["No “Made with ForeverWed” line", true, true],
+    ["Stays online after the event", "1 month", "1 year"],
+  ];
+};
+
 export const rupees = (n) => `₹${Number(n).toLocaleString("en-IN")}`;
