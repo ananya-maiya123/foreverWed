@@ -14,6 +14,8 @@ import PlanPicker from "@/components/PlanPicker";
 import { useAuth } from "@/context/AuthContext";
 import { payFor } from "@/lib/pay";
 import { ownBackground, themeOf, themesFor } from "@/lib/themes";
+import Celebration, { copyLink, WhatsApp } from "@/components/Celebration";
+import { newsOf, shareText, whatsappLink } from "@/lib/share";
 import DeleteAccount from "@/components/DeleteAccount";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,7 +23,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 
-const planInfo = ({ plan, offers, offline_at, is_live }) => ({ plan, offers, offline_at, is_live });
+const planInfo = ({ plan, offers, offline_at, is_live, is_over }) => ({ plan, offers, offline_at, is_live, is_over });
 
 const GROUPS = [
   { key: "start", label: "Start here" },
@@ -70,7 +72,7 @@ function FileField({ value, onChange, accept, audio }) {
 function Field({ cfg, value, onChange }) {
   const common = "bg-white border-wed-line";
   if (cfg.type === "textarea")
-    return <Textarea value={value || ""} onChange={(e) => onChange(e.target.value)} className={common} rows={cfg.rows || 3} placeholder={cfg.ph} />;
+    return <Textarea value={value || ""} onChange={(e) => onChange(e.target.value)} className={common} rows={cfg.rows || 3} placeholder={cfg.ph} maxLength={cfg.max} />;
   if (cfg.type === "image")
     return <FileField value={ownBackground({ background_image_url: value })} onChange={onChange} accept="image/*,video/*" />;
   if (cfg.type === "audio")
@@ -138,6 +140,11 @@ function Editor() {
   const [choosing, setChoosing] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [unsaved, setUnsaved] = useState([]);
+  const [celebrating, setCelebrating] = useState(!!location.state?.celebrate);
+  const endCelebration = () => {
+    setCelebrating(false);
+    if (location.state?.celebrate) navigate(location.pathname + location.search, { replace: true }); // not again after a refresh
+  };
 
   const load = useCallback(async () => {
     setLoadFailed(false);
@@ -255,7 +262,7 @@ function Editor() {
     try {
       const { data } = await api.post("/wedding/publish", { plan }, mine);
       setWedding(data);
-      toast.success("Your invitation is live 🎉");
+      setCelebrating(true);
     } catch (err) {
       toast.error(formatApiError(err.response?.data?.detail));
     } finally {
@@ -268,7 +275,8 @@ function Editor() {
     try {
       if (await payFor(plan, wedding.id)) {
         await load(); // replies that were waiting can now be shown
-        toast.success("Payment successful! Your website is live 🎉");
+        if (wedding.plan) toast.success("Your plan is upgraded 🎉");
+        else setCelebrating(true);
       }
     } catch (err) {
       toast.error(err.response ? formatApiError(err.response.data?.detail) : err.message);
@@ -295,6 +303,7 @@ function Editor() {
   const onlineUntil = wedding.offline_at && new Date(new Date(wedding.offline_at) - 24 * 3600 * 1000)
     .toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   const waiting = stats?.waiting_rsvps || 0;
+  const wishes = rsvps.filter((r) => r.message);
   const isDone = (s) => !!s.done?.(wedding.content) && !unsaved.includes(s.key);
   const ready = essentials.filter(isDone).length;
   // A section this event seldom needs still shows when it holds something, because guests see it.
@@ -341,6 +350,28 @@ function Editor() {
           ))}
         </div>}
 
+        {rsvps.length > 0 && !wedding.is_over && (
+          <section data-testid="good-news" aria-label="Latest reply" className="mt-4 flex items-start gap-4 rounded-2xl border border-wed-gold/60 bg-[#fdf5e3] p-5">
+            <Heart aria-hidden="true" className={`mt-1 h-6 w-6 shrink-0 text-wed-accent ${rsvps[0].attending ? "fill-current" : ""}`} />
+            <div className="min-w-0">
+              <p className="font-display text-2xl leading-snug [overflow-wrap:anywhere]">{newsOf(rsvps[0])}</p>
+              {rsvps[0].message && <p className="mt-1 whitespace-pre-line text-lg [overflow-wrap:anywhere]">“{rsvps[0].message}”</p>}
+            </div>
+          </section>
+        )}
+        {wedding.is_over && wedding.is_live && wedding.content.thanks?.enabled && (
+          <section data-testid="after-event" className="mt-4 flex flex-col gap-4 rounded-2xl border border-wed-gold/60 bg-[#fdf5e3] p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="font-display text-2xl">We hope it was a wonderful day</p>
+              <p className="mt-1">Your link is now a thank-you page. Add your photos, then send it to everyone again.</p>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-3">
+              <Button data-testid="after-photos" onClick={() => { setTab("content"); setActive("gallery"); }} className="rounded-full bg-wed-accent hover:bg-wed-ink text-white">Add photos</Button>
+              <Button data-testid="after-message" variant="outline" onClick={() => { setTab("content"); setActive("thanks"); }} className="rounded-full border-wed-line bg-white">Write a message</Button>
+            </div>
+          </section>
+        )}
+
         {wedding.plan ? (
         <div className="mt-6">
           <div data-testid="published-banner" className="bg-[#3d0614] text-white rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -360,7 +391,12 @@ function Editor() {
                   {paying && <Loader2 className="h-4 w-4 animate-spin" />} Upgrade
                 </Button>
               )}
-              <Button data-testid="copy-link-btn" onClick={() => { navigator.clipboard.writeText(publicUrl); toast.success("Link copied"); }}
+              {wedding.is_live && (
+                <Button asChild className="rounded-full bg-[#25d366] hover:bg-[#5be28d] text-[#052e16] gap-2">
+                  <a data-testid="whatsapp-btn" href={whatsappLink(shareText(wedding.content, publicUrl, wedding.is_over && wedding.content.thanks?.enabled))} target="_blank" rel="noreferrer"><WhatsApp className="h-4 w-4" /> WhatsApp</a>
+                </Button>
+              )}
+              <Button data-testid="copy-link-btn" onClick={() => copyLink(publicUrl)}
                 className="rounded-full bg-white text-wed-ink hover:bg-wed-gold gap-2"><Copy className="h-4 w-4" /> Copy Link</Button>
               <a href={publicUrl} target="_blank" rel="noreferrer">
                 <Button data-testid="view-site-btn" variant="outline" className="rounded-full border-white/40 text-white hover:bg-white/10 gap-2"><ExternalLink className="h-4 w-4" /> View</Button>
@@ -388,9 +424,9 @@ function Editor() {
 
         {/* Tabs */}
         <div className="mt-8 flex gap-2 border-b border-wed-line">
-          {[{ k: "content", l: "Content" }, { k: "rsvp", l: `RSVPs (${rsvps.length + waiting})` }].map((t) => (
+          {[{ k: "content", l: "Content" }, { k: "rsvp", l: `RSVPs (${rsvps.length + waiting})` }, ...(wedding.plan ? [{ k: "wishes", l: `Wishes (${wishes.length})` }] : [])].map((t) => (
             <button key={t.k} data-testid={`tab-${t.k}`} onClick={() => setTab(t.k)}
-              className={`px-5 py-3 text-sm font-medium border-b-2 -mb-px transition-colors ${tab === t.k ? "border-wed-accent text-wed-ink" : "border-transparent text-wed-muted"}`}>
+              className={`px-3 sm:px-5 py-3 text-sm font-medium border-b-2 -mb-px transition-colors ${tab === t.k ? "border-wed-accent text-wed-ink" : "border-transparent text-wed-muted"}`}>
               {t.l}
             </button>
           ))}
@@ -458,6 +494,9 @@ function Editor() {
                       </div>
                     </div>
                   ))}
+                  {active === "thanks" && (
+                    <Button data-testid="see-thanks" variant="outline" disabled={saving || paying} onClick={() => leaveFor(`/preview?invitation=${wedding.id}&after=1`)} className="rounded-full border-wed-line gap-2"><Eye className="h-4 w-4" /> See the thank-you page</Button>
+                  )}
                 </div>
               )}
 
@@ -472,6 +511,17 @@ function Editor() {
             </div>
             </div>
           </div>
+        ) : tab === "wishes" ? (
+          wishes.length ? (
+            <div data-testid="wishes" className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {wishes.map((r) => (
+                <figure key={r.id} className="rounded-2xl border border-wed-line bg-white p-6">
+                  <blockquote className="whitespace-pre-line text-lg leading-relaxed [overflow-wrap:anywhere]">“{r.message}”</blockquote>
+                  <figcaption className="mt-3 font-display text-xl text-wed-accent [overflow-wrap:anywhere]">{r.name}</figcaption>
+                </figure>
+              ))}
+            </div>
+          ) : <p className="mt-6 rounded-2xl border border-wed-line bg-white p-12 text-center text-wed-muted">Guests can leave you a wish when they reply. You will find them all here.</p>
         ) : (
           <div className="mt-6 space-y-4">
           {waiting > 0 && (
@@ -493,42 +543,27 @@ function Editor() {
             {rsvps.length === 0 ? (
               <div className="p-12 text-center text-wed-muted">{wedding.plan ? "No RSVPs yet. Share your link to start collecting responses." : "Guest replies will appear here after you publish."}</div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm" data-testid="rsvp-table">
-                  <thead className="bg-wed-surface text-wed-muted">
-                    <tr>
-                      {["Name", "Phone", "Attending", "Guests", "Date", ""].map((h) => (
-                        <th key={h} className="text-left font-medium px-5 py-3">{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rsvps.map((r) => (
-                      <tr key={r.id} className="border-t border-wed-line">
-                        <td className="px-5 py-3 font-medium">{r.name}</td>
-                        <td className="px-5 py-3">{r.phone}</td>
-                        <td className="px-5 py-3">
-                          <span className={`px-2.5 py-1 rounded-full text-xs ${r.attending ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
-                            {r.attending ? "Yes" : "No"}
-                          </span>
-                        </td>
-                        <td className="px-5 py-3">{r.guests}</td>
-                        <td className="px-5 py-3 text-wed-muted">{new Date(r.created_at).toLocaleDateString()}</td>
-                        <td className="px-5 py-3">
-                          <button data-testid={`delete-rsvp-${r.id}`} aria-label={`Delete RSVP from ${r.name}`} onClick={() => deleteRsvp(r)} className="text-wed-muted hover:text-red-600">
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <ul data-testid="rsvp-list" className="divide-y divide-wed-line">
+                {rsvps.map((r) => (
+                  <li key={r.id} className="flex items-start gap-4 px-5 py-4">
+                    <Heart aria-hidden="true" className={`mt-1 h-5 w-5 shrink-0 ${r.attending ? "fill-current text-wed-accent" : "text-wed-muted"}`} />
+                    <div className="min-w-0 flex-1">
+                      <p className={`text-lg [overflow-wrap:anywhere] ${r.attending ? "font-medium" : "text-wed-muted"}`}>{newsOf(r)}</p>
+                      {r.message && <p className="mt-0.5 whitespace-pre-line [overflow-wrap:anywhere]">“{r.message}”</p>}
+                      <p className="mt-1 text-sm text-wed-muted"><a href={`tel:${r.phone.replace(/[^+\d]/g, "")}`} className="underline-offset-4 hover:underline">{r.phone}</a>, replied on {new Date(r.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "long" })}</p>
+                    </div>
+                    <button data-testid={`delete-rsvp-${r.id}`} aria-label={`Delete RSVP from ${r.name}`} onClick={() => deleteRsvp(r)} className="grid h-10 w-10 shrink-0 place-items-center text-wed-muted hover:text-red-600">
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
           </div>
         )}
         <div className="mt-12 text-center"><DeleteAccount /></div>
+        {wedding.plan && <Celebration open={celebrating} onClose={endCelebration} content={wedding.content} url={publicUrl} />}
         <PlanPicker eventType={event.key} open={choosing} onOpenChange={setChoosing} offers={wedding.offers} upgrading={!!wedding.plan} onChoose={choosePlan} />
       </div>
     </div>

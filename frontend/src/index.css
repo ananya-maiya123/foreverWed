@@ -93,3 +93,26 @@ html { scroll-behavior: smooth; }
 
 /* Lets a drawing size itself to the picture it fills */
 .scene { container-type: size; }
+
+/* The moment after publishing */
+.petal { position: absolute; top: -8%; border-radius: 90% 10% 90% 10%; opacity: 0; animation: petal-fall 5s linear 2 both; }
+@keyframes petal-fall {
+  0% { transform: translate(0, 0) rotate(0); opacity: 0; }
+  10%, 80% { opacity: .85; }
+  100% { transform: translate(var(--drift), 100vh) rotate(420deg); opacity: 0; }
+}
+
+/* The sealed envelope guests open: the seal goes, the flap lifts, the letter rises, then it all fades */
+.envelope { transition: opacity .5s ease 1.8s; }
+.envelope-body { perspective: 900px; }
+.envelope-letter { z-index: 1; transition: transform .8s cubic-bezier(.3, .8, .4, 1) .8s; }
+.envelope-pocket { z-index: 2; }
+.envelope-flap { z-index: 3; transform-origin: top; transition: transform .6s ease-in-out .25s, z-index 0s .55s; }
+.envelope-seal { z-index: 4; transition: opacity .3s, scale .3s; }
+.envelope-words { transition: opacity .3s; }
+.envelope.is-open { opacity: 0; }
+.is-open .envelope-letter { transform: translateY(-62%); }
+.is-open .envelope-flap { transform: rotateX(180deg); z-index: 0; }
+.is-open .envelope-seal { opacity: 0; scale: 1.25; }
+.is-open .envelope-words { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .envelope, .envelope * { transition: none !important; } }

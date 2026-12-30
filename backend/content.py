@@ -5,8 +5,8 @@ from urllib.parse import urlsplit
 
 from events import ALL_THEMES, EVENTS
 
-OBJECT_SECTIONS = {"hero", "details", "venue", "family", "gifts", "music", "notifications"}
-LIST_SECTIONS = {"story", "gallery", "events", "schedule", "dress_code", "accommodation"}
+OBJECT_SECTIONS = {"hero", "details", "venue", "family", "gifts", "music", "notifications", "thanks"}
+LIST_SECTIONS = {"elders", "story", "gallery", "events", "schedule", "dress_code", "accommodation"}
 
 MAX_ITEMS = 200
 MAX_FIELDS = 20
@@ -37,8 +37,10 @@ def default_content(event_type: str = "wedding") -> dict:
             "welcome_message": event["welcome"],
             "background_image_url": "",
             "background_type": "image",
+            "envelope": True,  # guests open a sealed envelope first
         },
         "details": {},  # answers to the questions only this kind of event asks
+        "elders": [],
         "story": [],
         "gallery": [],
         "events": [],
@@ -54,6 +56,7 @@ def default_content(event_type: str = "wedding") -> dict:
         "accommodation": [],
         "gifts": {"message": event["gifts"], "upi_qr_url": "", "registry_link": ""},
         "music": {"track_url": "", "track_name": "", "enabled": False},
+        "thanks": {"enabled": True, "message": ""},  # the page guests see once the event is over
         "notifications": {"email_enabled": True},
         "theme": event["theme"],
     }

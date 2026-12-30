@@ -7,7 +7,9 @@ import { api, forInvitation, formatApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import Countdown from "@/components/Countdown";
+import Envelope, { useEnvelope } from "@/components/Envelope";
 import MusicPlayer from "@/components/MusicPlayer";
 import ThemeScene, { ThemeCrest } from "@/components/ThemeScenes";
 import { eventOf, namesOf } from "@/lib/events";
@@ -65,13 +67,17 @@ export default function PublicWedding({ preview = false }) {
   const [error, setError] = useState(null); // the HTTP status, or 0 without a connection
   const [branding, setBranding] = useState(false);
   const [lightbox, setLightbox] = useState(null);
-  const [rsvp, setRsvp] = useState({ name: "", phone: "", attending: "yes", guests: 1 });
+  const [rsvp, setRsvp] = useState({ name: "", phone: "", attending: "yes", guests: 1, message: "" });
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [isOver, setIsOver] = useState(false);
+  // Once the event is over, the invitation becomes a thank-you page. The owner can look at it before that.
+  const over = isOver || (preview && params.get("after") === "1");
+  const [sealed, unseal] = useEnvelope(slug || invitation || "preview", !!content && content.hero.envelope !== false && !over);
 
   useEffect(() => {
     (preview ? api.get("/wedding", invitation ? forInvitation(invitation) : undefined) : api.get(`/public/wedding/${slug}`))
-      .then(({ data }) => { setContent(data.content); setBranding(!!data.branding || data.plan === "free"); })
+      .then(({ data }) => { setContent(data.content); setIsOver(!!data.is_over && data.content.thanks?.enabled !== false); setBranding(!!data.branding || data.plan === "free"); })
       .catch((err) => setError(err.response?.status || 0));
   }, [slug, preview, invitation]);
 
@@ -95,7 +101,7 @@ export default function PublicWedding({ preview = false }) {
     return <div className="min-h-screen flex items-center justify-center bg-wed-bg font-display text-2xl text-wed-muted">Loading…</div>;
   }
 
-  const { hero, story = [], gallery = [], events = [], venue = {}, family = {}, schedule = [], dress_code = [], accommodation = [], gifts = {}, music = {} } = content;
+  const { hero, thanks = {}, elders = [], story = [], gallery = [], events = [], venue = {}, family = {}, schedule = [], dress_code = [], accommodation = [], gifts = {}, music = {} } = content;
   const mapsLink = venue.map_link || (venue.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue.address)}` : "");
 
   const submitRsvp = async (e) => {
@@ -111,6 +117,7 @@ export default function PublicWedding({ preview = false }) {
         phone: rsvp.phone,
         attending: rsvp.attending === "yes",
         guests: Number(rsvp.guests) || 1,
+        message: rsvp.message,
       });
       setSubmitted(true);
       toast.success("Thank you! Your RSVP has been recorded.");
@@ -129,9 +136,29 @@ export default function PublicWedding({ preview = false }) {
   const details = event.editor.details[2].filter(([key]) => String(content.details?.[key] ?? "").trim());
   const number = words.number && String(hero.number || "").trim();
 
+  const photos = gallery.length > 0 && (
+    <Section theme={theme} id="gallery" eyebrow="Memories" title={over ? "The Photos" : "Photo Gallery"} surface>
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+        {gallery.map((g, i) => (
+          <button
+            key={g.id || i}
+            data-testid={`gallery-img-${i}`}
+            onClick={() => setLightbox(g.image || g.url)}
+            className={`overflow-hidden rounded-[var(--wed-radius)] border border-wed-line ${i % 5 === 0 ? "row-span-2 col-span-2 md:col-span-1 md:row-span-2" : ""}`}
+          >
+            <img src={g.image || g.url} alt="" className="h-full w-full object-cover aspect-square transition-transform duration-500 hover:scale-105" />
+          </button>
+        ))}
+      </div>
+    </Section>
+  );
+  const blessings = elders.filter((p) => [p.name, p.blessing, p.image].some((v) => v?.trim()));
+
   return (
     <div className="bg-wed-bg text-wed-ink font-body" style={getThemeVars(content.theme)}>
       {preview && <PreviewFrame invitation={invitation} />}
+      {sealed && <Envelope event={event} hero={hero} theme={theme} photo={hero.background_type !== "video" && background} onOpened={unseal} />}
+      <div inert={sealed}>
       {/* HERO */}
       <section className={`relative min-h-screen flex flex-col items-center justify-center text-center ${background ? "text-white" : "pt-32 pb-[33vh] text-[color:var(--s-text)]"}`}>
         <div className="absolute inset-0">
@@ -145,20 +172,40 @@ export default function PublicWedding({ preview = false }) {
           {background && <div className="absolute inset-0 hero-overlay" />}
         </div>
         <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="relative px-10">
-          <p className="text-lg">{words.intro}</p>
+          <p className="text-lg">{over ? "Thank you for celebrating with us" : words.intro}</p>
           <h1 className="mt-6 font-brand text-[calc(clamp(1.7rem,7.2vw,4rem)*var(--name-scale))] max-w-4xl mx-auto leading-[1.15] text-balance [overflow-wrap:anywhere]">
             {names[0]}{names[1] && <> <span>&amp;</span> {names[1]}</>}
           </h1>
-          {number && <p data-testid="number" className="mt-3 font-display text-2xl sm:text-3xl">{words.number(number)}</p>}
-          <p className="mt-6 text-base sm:text-lg max-w-xl mx-auto font-body">{hero.welcome_message}</p>
+          {number && !over && <p data-testid="number" className="mt-3 font-display text-2xl sm:text-3xl">{words.number(number)}</p>}
+          <p className="mt-6 text-base sm:text-lg max-w-xl mx-auto font-body">{over ? thanks.message?.trim() || "Having you there made our day complete." : hero.welcome_message}</p>
           {hero.wedding_date && <p className="mt-6 font-display text-xl sm:text-3xl">{formatDate(hero.wedding_date)}</p>}
         </motion.div>
-        {hero.wedding_date && (
+        {hero.wedding_date && !over && (
           <div className="relative mt-8 px-6">
             <Countdown date={hero.wedding_date} light />
           </div>
         )}
       </section>
+
+      {over && photos}
+
+      {/* PARENTS AND GRANDPARENTS */}
+      {blessings.length > 0 && (
+        <Section theme={theme} id="elders" eyebrow="Our parents and grandparents" title="With Their Blessings">
+          <div className="flex flex-wrap justify-center gap-x-10 gap-y-14">
+            {blessings.map((p, i) => (
+              <figure key={p.id || i} data-testid={`elder-${i}`} className="w-full max-w-[18rem] text-center">
+                {p.image && <img src={p.image} alt={p.name || ""} className="mx-auto h-44 w-44 rounded-full border-4 border-wed-card object-cover outline outline-2 outline-wed-gold" />}
+                <figcaption className="mt-5">
+                  <span className="block font-display text-2xl text-wed-accent [overflow-wrap:anywhere]">{p.name}</span>
+                  {p.relation && <span className="mt-1 block text-wed-muted">{p.relation}</span>}
+                </figcaption>
+                {p.blessing?.trim() && <blockquote className="mt-3 whitespace-pre-line text-lg leading-relaxed text-balance [overflow-wrap:anywhere]">“{p.blessing.trim()}”</blockquote>}
+              </figure>
+            ))}
+          </div>
+        </Section>
+      )}
 
       {/* OUR STORY */}
       {story.length > 0 && (
@@ -184,24 +231,10 @@ export default function PublicWedding({ preview = false }) {
         </Section>
       )}
 
-      {/* GALLERY */}
-      {gallery.length > 0 && (
-        <Section theme={theme} id="gallery" eyebrow="Memories" title="Photo Gallery" surface>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            {gallery.map((g, i) => (
-              <button
-                key={g.id || i}
-                data-testid={`gallery-img-${i}`}
-                onClick={() => setLightbox(g.image || g.url)}
-                className={`overflow-hidden rounded-[var(--wed-radius)] border border-wed-line ${i % 5 === 0 ? "row-span-2 col-span-2 md:col-span-1 md:row-span-2" : ""}`}
-              >
-                <img src={g.image || g.url} alt="" className="h-full w-full object-cover aspect-square transition-transform duration-500 hover:scale-105" />
-              </button>
-            ))}
-          </div>
-        </Section>
-      )}
+      {!over && photos}
 
+      {/* What guests need before the event */}
+      {!over && <>
       {/* EVENTS */}
       {events.length > 0 && (
         <Section theme={theme} id="events" eyebrow="Join the celebration" title={words.events}>
@@ -283,6 +316,8 @@ export default function PublicWedding({ preview = false }) {
         </Section>
       )}
 
+      </>}
+
       {/* FAMILY */}
       {(family.bride_description || (words.families[1] && family.groom_description)) && (
         <Section theme={theme} id="family" eyebrow={words.family[0]} title={words.family[1]} surface>
@@ -299,6 +334,7 @@ export default function PublicWedding({ preview = false }) {
         </Section>
       )}
 
+      {!over && <>
       {/* DRESS CODE */}
       {dress_code.length > 0 && (
         <Section theme={theme} id="dresscode" eyebrow="What to wear" title="Dress Code">
@@ -336,7 +372,7 @@ export default function PublicWedding({ preview = false }) {
           {submitted ? (
             <div className="text-center bg-wed-card border border-wed-line rounded-[var(--wed-radius)] p-10">
               <h3 className="font-display text-3xl">Thank you!</h3>
-              <p className="mt-3 text-wed-muted">Your response has been recorded. We can't wait to celebrate with you.</p>
+              <p className="mt-3 text-wed-muted">Your response has been recorded. {rsvp.attending === "yes" ? "We can't wait to celebrate with you." : "We will miss you."}{rsvp.message.trim() && " Your wish is on its way."}</p>
             </div>
           ) : (
             <form onSubmit={submitRsvp} className="bg-wed-card border border-wed-line rounded-[var(--wed-radius)] p-8 space-y-5">
@@ -368,6 +404,12 @@ export default function PublicWedding({ preview = false }) {
                     className="mt-2 bg-transparent border-0 border-b border-wed-line rounded-none px-0 focus-visible:ring-0 focus-visible:border-wed-accent" />
                 </div>
               )}
+              <div>
+                <Label htmlFor="rsvp-message" className="text-base text-wed-ink">A wish for {names.join(" & ") || "your hosts"} (optional)</Label>
+                <Textarea id="rsvp-message" data-testid="rsvp-message-input" rows={3} maxLength={300} value={rsvp.message} onChange={(e) => setRsvp({ ...rsvp, message: e.target.value })}
+                  className="mt-3 bg-transparent border-wed-line focus-visible:ring-0 focus-visible:border-wed-accent" />
+                <p className="mt-1.5 text-sm text-wed-muted">Only your hosts can read it.</p>
+              </div>
               <Button data-testid="rsvp-submit-btn" type="submit" disabled={submitting} className="w-full rounded-full bg-wed-accent hover:bg-wed-ink text-wed-on-accent hover:text-wed-bg h-11">
                 {submitting ? "Sending…" : "Send RSVP"}
               </Button>
@@ -399,13 +441,17 @@ export default function PublicWedding({ preview = false }) {
         </Section>
       )}
 
+      </>}
+
       <footer className="relative isolate pt-48 pb-72 px-6 text-center text-[color:var(--s-text)]">
         <ThemeScene theme={theme} className="-z-10" />
         <p className="font-brand text-[calc(clamp(1.5rem,5vw,2.25rem)*var(--name-scale))] leading-tight">{names[0]}{names[1] && <> <span>&amp;</span> {names[1]}</>}</p>
         {branding && <p className="mt-3 text-base">Made with <Link to="/" data-testid="branding" className="underline underline-offset-4">ForeverWed</Link></p>}
       </footer>
 
-      {music.enabled && music.track_url && <MusicPlayer src={music.track_url} name={music.track_name} />}
+      </div>
+
+      {!sealed && music.enabled && music.track_url && <MusicPlayer src={music.track_url} name={music.track_name} />}
 
       {/* Lightbox */}
       {lightbox && (

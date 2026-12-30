@@ -246,7 +246,7 @@ export const EVENTS = [
         ["children", "Can guests bring children or a friend?", "Families welcome. Just count everyone in your RSVP.", "Who can come"],
         ["parking", "Parking and transport", "Street parking only, so please share cabs.", "Getting there"],
         ["contact", "Who can guests call?", "Meera, +91 98765 43210", "Questions?"]]],
-      storyLabels: ["When", "Moment", "Tell the story", "Add Moment"], eventLabels: ["What's Happening", "Add Item"], dressFor: "Who is it for?", registry: "Wish list link", skip: ["story", "accommodation"],
+      storyLabels: ["When", "Moment", "Tell the story", "Add Moment"], eventLabels: ["What's Happening", "Add Item"], dressFor: "Who is it for?", registry: "Wish list link", skip: ["elders", "story", "accommodation"],
       names: ["Name of Your Event"], date: "Date & Time", welcome: "Good food, good music and our favourite people.",
       events: ["What's On", "Add each part of the event.", ["Dinner on the Terrace", "8:00 PM", "Our place", "Bring your appetite, and a card game."]],
       story: ["The Story", "Tell guests what you are celebrating, if it needs a word.", ["Last year", "The one with the power cut", "Best party we ever had."]],

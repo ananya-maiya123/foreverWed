@@ -34,6 +34,7 @@ function allSections(event) {
         { key: "welcome_message", label: "Welcome Message", type: "textarea", ph: e.welcome },
         { key: "background_type", label: "Background Type", type: "select", options: ["image", "video"] },
         { key: "background_image_url", label: "Background photo (leave empty for the drawn scene)", type: "image" },
+        { key: "envelope", label: "Guests open a sealed envelope first", type: "switch" },
       ],
     },
     {
@@ -63,6 +64,17 @@ function allSections(event) {
       hint: `${detailsHint} All optional: guests only see what you fill in.`,
       done: (c) => details.some(([key]) => filled(c.details[key])),
       fields: details.map(([key, label, ph]) => ({ key, label, type: "textarea", rows: 2, ph })),
+    },
+    {
+      key: "elders", group: "extra", label: "Parents & Grandparents", type: "array", addLabel: "Add Person",
+      hint: "A place of honour near the top, with a photo and their blessing. Photos count towards your plan.",
+      done: (c) => (c.elders || []).some((p) => filled(p.name)),
+      item: [
+        { key: "name", label: "Name", type: "text", ph: "Smt. Lakshmi Rao" },
+        { key: "relation", label: "Who they are", type: "text", ph: "Grandmother" },
+        { key: "blessing", label: "Their blessing", type: "textarea", ph: "May your home always be full of laughter." },
+        { key: "image", label: "Photo", type: "image" },
+      ],
     },
     {
       key: "story", group: "extra", label: storyLabel, type: "array", addLabel: storyAdd, hint: storyHint,
@@ -133,6 +145,15 @@ function allSections(event) {
         { key: "enabled", label: "Enable Background Music", type: "switch" },
         { key: "track_name", label: "Track Name", type: "text", ph: "Our song" },
         { key: "track_url", label: "Music File", type: "audio" },
+      ],
+    },
+    {
+      key: "thanks", group: "extra", label: "After the Event", type: "object",
+      hint: "The day after your event, the invitation turns into a thank-you page with your photos. The time, place and RSVP form go away.",
+      done: (c) => !!c.thanks?.enabled && filled(c.thanks.message),
+      fields: [
+        { key: "enabled", label: "Turn into a thank-you page", type: "switch" },
+        { key: "message", label: "Your thank-you message", type: "textarea", ph: "Having you there made our day complete." },
       ],
     },
     {

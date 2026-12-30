@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { CheckCircle2, ChevronLeft } from "lucide-react";
 import EventChoice, { choiceCard } from "@/components/EventChoice";
@@ -14,6 +14,7 @@ import { themeOf, themesFor } from "@/lib/themes";
 // back button works. Nothing changes until a design is picked.
 export default function Start() {
   const navigate = useNavigate();
+  const { state } = useLocation(); // just paid: the editor opens with the good news
   const [params, setParams] = useSearchParams();
   const id = params.get("invitation");
   const [current, setCurrent] = useState(null);
@@ -44,7 +45,7 @@ export default function Start() {
         }
       }
       await api.put("/wedding/content", { section: "theme", data: theme }, forInvitation(id));
-      navigate(editor, { replace: true });
+      navigate(editor, { replace: true, state });
     } catch (err) {
       toast.error(formatApiError(err.response?.data?.detail));
       setBusy(false);
@@ -59,13 +60,13 @@ export default function Start() {
     return <div className="min-h-screen flex items-center justify-center bg-wed-bg font-display text-2xl text-wed-muted">Loading…</div>;
   }
 
-  const back = event && !published ? () => setParams({ invitation: id }) : () => navigate(editor);
+  const back = event && !published ? () => setParams({ invitation: id }) : () => navigate(editor, { state });
   return (
     <div className="min-h-screen bg-wed-bg font-body">
       <header className="bg-white border-b border-wed-line">
         <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
           <Link to="/" className="font-brand text-xl sm:text-2xl text-wed-accent">ForeverWed</Link>
-          <Button asChild variant="outline" size="sm" className="rounded-full border-wed-line"><Link to={editor} data-testid="keep-as-is">Keep it as it is</Link></Button>
+          <Button asChild variant="outline" size="sm" className="rounded-full border-wed-line"><Link to={editor} state={state} data-testid="keep-as-is">Keep it as it is</Link></Button>
         </div>
       </header>
       <main className="max-w-6xl mx-auto px-5 py-8">
