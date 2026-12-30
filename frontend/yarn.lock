@@ -1370,6 +1370,11 @@
   resolved "https://registry.yarnpkg.com/@fontsource/abril-fatface/-/abril-fatface-5.3.1.tgz#ef24f6511a4273b30261ecc042c589c313003caf"
   integrity sha512-YpdrHgEDl2vhUW5hfylpkHvqzAAchMdVEIp8vUm4OGMsSW+CoIM8Mkv9W09O2WkSTPleJ8VxDYlCnjyC6V3Faw==
 
+"@fontsource/alegreya-sans@^6.0.2":
+  version "6.0.2"
+  resolved "https://registry.yarnpkg.com/@fontsource/alegreya-sans/-/alegreya-sans-6.0.2.tgz#87b4688dd4c7dc4c618ad42678660cb0e51e0c04"
+  integrity sha512-SyUKcLGB7xQSEvB6SwToAGcVvTfSXo4KoZvUraBn6TyGE6OJRLotlLdyC9Lz1r3uDSdxRY1TrXo1NBQYg1KIeg==
+
 "@fontsource/aref-ruqaa@5":
   version "5.3.1"
   resolved "https://registry.yarnpkg.com/@fontsource/aref-ruqaa/-/aref-ruqaa-5.3.1.tgz#e93e9fc37ec6dd49ca1d84f36cea78ff283ef5cf"
@@ -1379,6 +1384,16 @@
   version "5.3.1"
   resolved "https://registry.yarnpkg.com/@fontsource/berkshire-swash/-/berkshire-swash-5.3.1.tgz#930247a1995e246c5c4ed7571e0f11cccfc16ba8"
   integrity sha512-3eQplt7TIrc4UKjYGoVjSb8awpvGUva1aYCBmrWa9bJSycS+ZZ3Zkgar7+bySG6UWwKy/EQr3eRSJ7WipyTjrw==
+
+"@fontsource/bodoni-moda@^6.0.1":
+  version "6.0.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/bodoni-moda/-/bodoni-moda-6.0.1.tgz#21cae69934279c6ab3b3af4897640e6f0c294daa"
+  integrity sha512-uB9FFThrqTj3GTzJFPXREFMYllOiD1XQ0x7kZXdjNV5w2S+DWruG6rUdqdn1cLef8OQRnNvJ8c9+7mlib9wzog==
+
+"@fontsource/caprasimo@^6.0.0":
+  version "6.0.0"
+  resolved "https://registry.yarnpkg.com/@fontsource/caprasimo/-/caprasimo-6.0.0.tgz#688f5a9b6be48698a2f8d620855229f0ed6dc90f"
+  integrity sha512-X6FgMVaQ2fHDEt0vV9VE3F3Oj5uXiePZISujB9lja93C+hukLo2iZX6/IPCyQaOSiPwtsmkfpiS8CvP2raKC5w==
 
 "@fontsource/chonburi@5":
   version "5.3.1"
@@ -1494,6 +1509,11 @@
   version "5.3.1"
   resolved "https://registry.yarnpkg.com/@fontsource/yatra-one/-/yatra-one-5.3.1.tgz#27a836cd750aa1f9090cfa333f8a83a4752d7c50"
   integrity sha512-j8EdEUzTxSxuNRWZ5a+s+LyLZb6gTW3N1QaYvnCPr16NEiACcLUDp6wQODeSlBmwCMmBDVsYfGXJ6pbqYGBLxw==
+
+"@fontsource/yeseva-one@^6.0.1":
+  version "6.0.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/yeseva-one/-/yeseva-one-6.0.1.tgz#45f2f4eea79e424ef47698ea080b12909b22804e"
+  integrity sha512-Tvow7XBH8HgzWElXR4JdAiZa9q97p+46+wto7mURs4cto8a4EjW1CwcihTnD5yXGcZMsTqal6mBozz6j2QNstw==
 
 "@humanfs/core@^0.19.2":
   version "0.19.2"

@@ -30,6 +30,11 @@ import "@fontsource/graduate/400.css";
 import "@fontsource/abril-fatface/400.css";
 import "@fontsource/pacifico/400.css";
 import "@fontsource/special-elite/400.css";
+import "@fontsource/bodoni-moda/500-italic.css";
+import "@fontsource/yeseva-one/400.css";
+import "@fontsource/caprasimo/400.css";
+import "@fontsource/alegreya-sans/500.css";
+import "@fontsource/alegreya-sans/700.css";
 import "@/index.css";
 import App from "@/App";
 
