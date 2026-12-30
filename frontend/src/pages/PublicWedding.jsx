@@ -283,9 +283,11 @@ export default function PublicWedding({ preview = false }) {
           <div className="max-w-2xl mx-auto">
             {schedule.map((s, i) => (
               <div key={s.id || i} className="flex gap-4 sm:gap-6 pb-8">
-                <div className="text-right w-[4.25rem] sm:w-24 shrink-0 font-display text-lg sm:text-xl text-wed-accent">{s.time}</div>
+                <div className="hidden sm:block text-right w-28 shrink-0 font-display text-xl text-wed-accent">{s.time}</div>
                 <div className="relative min-w-0 flex-1 border-l border-wed-line pl-5 sm:pl-6 [overflow-wrap:anywhere]">
                   <span className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full bg-wed-accent" />
+                  {/* On a phone the time goes above, because beside it "5:00 PM" breaks in two */}
+                  {s.time && <p className="sm:hidden font-display text-lg text-wed-accent">{s.time}</p>}
                   <h3 className="font-display text-2xl">{s.title}</h3>
                   {s.description && <p className="mt-1 text-sm text-wed-muted">{s.description}</p>}
                 </div>

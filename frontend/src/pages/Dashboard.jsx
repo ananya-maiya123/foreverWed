@@ -16,6 +16,7 @@ import { payFor } from "@/lib/pay";
 import { ownBackground, themeOf, themesFor } from "@/lib/themes";
 import Celebration, { copyLink, WhatsApp } from "@/components/Celebration";
 import { newsOf, shareText, whatsappLink } from "@/lib/share";
+import Writer, { canWrite, WriterContext } from "@/components/Writer";
 import DeleteAccount from "@/components/DeleteAccount";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -69,10 +70,15 @@ function FileField({ value, onChange, accept, audio }) {
   );
 }
 
-function Field({ cfg, value, onChange }) {
+function Field({ cfg, value, onChange, section, title }) {
   const common = "bg-white border-wed-line";
   if (cfg.type === "textarea")
-    return <Textarea value={value || ""} onChange={(e) => onChange(e.target.value)} className={common} rows={cfg.rows || 3} placeholder={cfg.ph} maxLength={cfg.max} />;
+    return (
+      <>
+        <Textarea value={value || ""} onChange={(e) => onChange(e.target.value)} className={common} rows={cfg.rows || 3} placeholder={cfg.ph} maxLength={cfg.max} />
+        {canWrite(section, cfg.key) && <Writer section={section} field={cfg.key} title={title} value={value || ""} onUse={onChange} />}
+      </>
+    );
   if (cfg.type === "image")
     return <FileField value={ownBackground({ background_image_url: value })} onChange={onChange} accept="image/*,video/*" />;
   if (cfg.type === "audio")
@@ -297,6 +303,10 @@ function Editor() {
     return <div className="min-h-screen flex items-center justify-center bg-wed-bg font-display text-2xl text-wed-muted">Loading…</div>;
   }
 
+  const writer = wedding.writer && {
+    ...wedding.writer, invitation: wedding.id, seePlans: openPlans,
+    setLeft: (left) => setWedding((w) => ({ ...w, writer: { ...w.writer, left } })),
+  };
   const publicUrl = wedding.slug ? `${window.location.origin}/w/${wedding.slug}` : "";
   const sectionCfg = sections.find((s) => s.key === active);
   const planName = PLAN_NAMES[wedding.plan];
@@ -312,6 +322,7 @@ function Editor() {
 
   return (
     <OpenInvitation.Provider value={wedding.id}>
+    <WriterContext.Provider value={writer}>
     <div className="min-h-screen bg-wed-bg font-body">
       {/* Header */}
       <header className="sticky top-0 z-30 bg-white border-b border-wed-line">
@@ -486,10 +497,10 @@ function Editor() {
               {sectionCfg.type === "object" && (
                 <div className="space-y-5 max-w-2xl">
                   {sectionCfg.fields.map((f) => (
-                    <div key={f.key}>
+                    <div key={`${active}-${f.key}`}>
                       <Label className="text-xs uppercase tracking-wider text-wed-muted">{f.label}</Label>
                       <div className="mt-2">
-                        <Field cfg={f} value={wedding.content[active]?.[f.key]}
+                        <Field cfg={f} section={active} value={wedding.content[active]?.[f.key]}
                           onChange={(v) => setContent(active, { ...wedding.content[active], [f.key]: v })} />
                       </div>
                     </div>
@@ -567,6 +578,7 @@ function Editor() {
         <PlanPicker eventType={event.key} open={choosing} onOpenChange={setChoosing} offers={wedding.offers} upgrading={!!wedding.plan} onChoose={choosePlan} />
       </div>
     </div>
+    </WriterContext.Provider>
     </OpenInvitation.Provider>
   );
 }
@@ -610,7 +622,7 @@ function ArrayEditor({ section, cfg, items, onItems }) {
               <div key={f.key} className={f.type === "textarea" || f.type === "image" ? "sm:col-span-2" : ""}>
                 <Label className="text-xs uppercase tracking-wider text-wed-muted">{f.label}</Label>
                 <div className="mt-2">
-                  <Field cfg={f} value={it[f.key]} onChange={(v) => update(i, f.key, v)} />
+                  <Field cfg={f} section={section} title={it.name || it.title} value={it[f.key]} onChange={(v) => update(i, f.key, v)} />
                 </div>
               </div>
             ))}
