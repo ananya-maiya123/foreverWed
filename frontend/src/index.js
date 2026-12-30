@@ -19,6 +19,17 @@ import "@fontsource/berkshire-swash/400.css";
 import "@fontsource/yatra-one/400.css";
 import "@fontsource/pinyon-script/400.css";
 import "@fontsource/rakkas/400.css";
+import "@fontsource/rozha-one/400.css";
+import "@fontsource/chonburi/400.css";
+import "@fontsource/modak/400.css";
+import "@fontsource/tangerine/700.css";
+import "@fontsource/aref-ruqaa/700.css";
+import "@fontsource/monoton/400.css";
+import "@fontsource/federo/400.css";
+import "@fontsource/graduate/400.css";
+import "@fontsource/abril-fatface/400.css";
+import "@fontsource/pacifico/400.css";
+import "@fontsource/special-elite/400.css";
 import "@/index.css";
 import App from "@/App";
 

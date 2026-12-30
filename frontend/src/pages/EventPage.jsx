@@ -7,6 +7,7 @@ import ThemeScene, { ThemeCrest } from "@/components/ThemeScenes";
 import { HEADING, Poster, Pricing, SiteFooter, SiteHeader, Steps, pageColors, startFor, usePageTitle } from "@/components/SiteParts";
 import { REPLIES, eventOf } from "@/lib/events";
 import { rupees } from "@/lib/plans";
+import { IDEAS } from "@/lib/ideas";
 import { BRAND_SCENE, getThemeVars, themeOf, themesFor } from "@/lib/themes";
 
 const ICONS = { map: MapPin, photos: Images, music: Music, gift: Gift };
@@ -28,8 +29,9 @@ export default function EventPage({ type }) {
   const themes = themesFor(type);
   const own = themeOf(event.theme);
   const start = startFor(type);
-  const [look, setLook] = useState(themes[wedding ? 1 : 0].key);
-  const posterNames = (key) => page.posters[themes.findIndex((t) => t.key === key)];
+  const [look, setLook] = useState(themes[0].key);
+  const everyday = themes.filter((t) => !t.occasion);
+  const posterNames = (key) => { const idea = IDEAS.find((i) => i.theme === key); return idea ? [idea.name] : page.posters[everyday.findIndex((t) => t.key === key)]; };
   usePageTitle(`${event.plural}: invitation websites by ForeverWed`, page.lead);
 
   // Scenes with a pale sky need the deep button, dark ones the gold.
@@ -74,7 +76,7 @@ export default function EventPage({ type }) {
           <h2 className={HEADING} style={{ color: "var(--p-deep)" }}>{page.looks[0]}</h2>
           <p className="mt-3 text-lg max-w-xl">{page.looks[1]}</p>
         </div>
-        <div className={`mt-12 max-w-7xl mx-auto flex lg:grid gap-5 overflow-x-auto snap-x px-5 sm:px-8 pb-4 ${themes.length === 6 ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}>
+        <div className={`mt-12 max-w-7xl mx-auto flex lg:grid gap-5 overflow-x-auto snap-x px-5 sm:px-8 pb-4 ${themes.length > 6 ? "lg:grid-cols-4" : themes.length === 6 ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}>
           {themes.map((t) => (
             <figure key={t.key} className="w-60 lg:w-auto shrink-0 snap-center">
               <Poster theme={t} names={posterNames(t.key)} top={page.posterTop} />
@@ -133,7 +135,7 @@ export default function EventPage({ type }) {
           </div>
           <div className="flex items-center justify-center gap-6 sm:gap-10">
             <div className="w-56 sm:w-72 rounded-[2.6rem] bg-[#a97a2f] p-2.5 shadow-2xl"><Poster theme={themeOf(look)} names={posterNames(look)} top={page.posterTop} className="shadow-none !rounded-[2.1rem]" /></div>
-            <div role="group" aria-label="Try a look" className="flex flex-col gap-3">
+            <div role="group" aria-label="Try a look" className={themes.length > 6 ? "grid grid-cols-2 gap-3" : "flex flex-col gap-3"}>
               {themes.map((t) => (
                 <button key={t.key} type="button" aria-label={t.name} aria-pressed={look === t.key} data-testid={`look-${t.key}`} onClick={() => setLook(t.key)}
                   className={`h-12 w-12 rounded-full border-4 border-white transition-shadow ${look === t.key ? "ring-[3px] ring-[color:var(--p-button)]" : "ring-1 ring-black/15"}`}

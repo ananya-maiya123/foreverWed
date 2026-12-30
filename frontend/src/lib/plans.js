@@ -8,7 +8,7 @@ export const PLAN_NAMES = { free: "Free", classic: "Classic", premium: "Premium"
 export function plansFor(eventType) {
   const event = eventOf(eventType);
   // Without an event, on the home page, the design's name depends on what they choose.
-  const own = eventType ? `${themeOf(event.theme).name} theme` : "The theme made for your event";
+  const own = eventType === "party" ? "A design for each occasion" : eventType ? `${themeOf(event.theme).name} theme` : "The theme made for your event";
   const all = eventType ? `All ${themesFor(eventType).length} themes` : "All themes for your event";
   return [
     {
@@ -25,5 +25,21 @@ export function plansFor(eventType) {
     },
   ];
 }
+
+// The paid plans side by side: [what, Classic, Premium]. true and false show as a tick and a dash.
+export const comparePlans = (eventType) => {
+  const designs = `All ${themesFor(eventType).length}`;
+  return [
+    ["Your own invitation website", true, true],
+    ["Designs to choose from", designs, designs],
+    ["Photos", "20", "100"],
+    ["Background music", true, true],
+    ["Video background", false, true],
+    ["RSVPs you can see", "Up to 150", "Unlimited"],
+    ["Guest list download", false, true],
+    ["No “Made with ForeverWed” line", true, true],
+    ["Stays online after the event", "1 month", "1 year"],
+  ];
+};
 
 export const rupees = (n) => `₹${Number(n).toLocaleString("en-IN")}`;

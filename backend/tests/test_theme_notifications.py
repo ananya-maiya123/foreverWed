@@ -42,7 +42,7 @@ class TestThemePersistence:
         content = r.json()["content"]
         # default theme present (from default_content())
         assert "theme" in content
-        assert content["theme"] in {"romance", "emerald", "midnight", "coastal", "blush"}
+        assert content["theme"] in {"mandap", "romance", "emerald", "midnight", "coastal", "blush"}
 
     @pytest.mark.parametrize("theme_key", ["emerald", "midnight", "coastal", "blush", "romance"])
     def test_update_theme_persists(self, admin_headers, theme_key):

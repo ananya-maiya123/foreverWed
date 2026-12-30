@@ -1,72 +1,138 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowRight, ChevronLeft, Download, Loader2, Share2 } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, Download, Loader2, Search, Share2, X } from "lucide-react";
+import CardDeck from "@/components/CardDeck";
 import FreeCard, { CARD } from "@/components/FreeCard";
-import Scene, { Crest } from "@/components/Scene";
-import { HEADING, SiteFooter, pageColors, startFor, usePageTitle } from "@/components/SiteParts";
+import Scene from "@/components/Scene";
+import { SiteFooter, pageColors, startFor, usePageTitle } from "@/components/SiteParts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
-import { EMPTY, cardPicture, missing, saveCard, savedCard } from "@/lib/card";
+import { cardPicture, missing, saveCard, savedCard } from "@/lib/card";
 import { EVENTS, eventOf, namesOf } from "@/lib/events";
-import { IDEAS, ideaOf } from "@/lib/ideas";
+import { ideaOf } from "@/lib/ideas";
+import { comparePlans, plansFor, rupees } from "@/lib/plans";
+import { findCards } from "@/lib/search";
 import { BRAND_SCENE } from "@/lib/themes";
 
 const LINE = "bg-white border-wed-line";
 
-const EXAMPLE = { ...EMPTY, wedding_date: "2027-02-14T18:30", venue: "Lakeside Palace" };
-
-// A real card with example details, so people see what they will get.
-function Sample({ to, testid, label, note, eventType, card, theme }) {
+// What paying adds to the card in front. The card's details come first, because the website is made from them.
+function PaidPlans({ card }) {
+  const eventType = card?.eventType || "party", saved = savedCard(eventType);
+  const ready = card && !missing(eventType, saved) && (saved.idea || "") === (card.theme ? card.key : "");
+  const to = ready ? `/plans?event=${eventType}` : card?.to || startFor("party");
+  const paid = plansFor(eventType).filter((p) => p.price);
+  const cell = (v) => v === true ? <><Check aria-hidden="true" className="mx-auto h-5 w-5" strokeWidth={2.5} /><span className="sr-only">Yes</span></>
+    : v === false ? <><span aria-hidden="true">–</span><span className="sr-only">No</span></> : v;
+  const tint = (key) => (key === "premium" ? "bg-[#7d0c26] text-[#fbf1dc]" : "bg-white");
   return (
-    <Link to={to} data-testid={testid} className="group block rounded-2xl outline-offset-4">
-      <div aria-hidden="true" className="transition-transform duration-300 group-hover:-translate-y-2 motion-reduce:transform-none"><FreeCard eventType={eventType} card={{ ...EXAMPLE, ...card }} theme={theme} /></div>
-      <h3 className="mt-4 font-display text-lg sm:text-xl leading-snug" style={{ color: "var(--p-deep)" }}>{label}</h3>
-      {note && <p className="mt-1 text-sm text-wed-muted">{note}</p>}
-      <span className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium" style={{ color: "var(--p-button)" }}>Make this card <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
-    </Link>
+    <section data-testid="paid-plans" className="px-3 py-14 sm:px-5 sm:py-20" style={{ background: "var(--p-cream)" }}>
+      <div className="mx-auto max-w-3xl">
+        <h2 className="text-center font-display text-3xl sm:text-4xl leading-tight text-balance" style={{ color: "var(--p-deep)" }}>Turn your card into a website</h2>
+        <p className="mx-auto mt-3 max-w-lg text-center text-lg text-balance">Share one link with your guests. They see your photos and details, and reply to you there.</p>
+        <table className="mt-9 w-full table-fixed border-separate border-spacing-x-1.5 sm:border-spacing-x-3 border-spacing-y-0 text-[15px] sm:text-lg">
+          <caption className="sr-only">What the paid plans include</caption>
+          <colgroup><col className="w-[38%] sm:w-[44%]" /><col /><col /></colgroup>
+          <thead>
+            <tr>
+              <td />
+              {paid.map((p) => (
+                <th key={p.key} scope="col" className={`rounded-t-3xl px-1 pt-6 pb-5 font-normal ${tint(p.key)}`}>
+                  <span className="block font-display text-[1.05rem] sm:text-2xl">{p.name}</span>
+                  <span className={`mt-1 block font-display text-2xl sm:text-4xl ${p.key === "premium" ? "text-[#f0d08a]" : "text-[#7d0c26]"}`}>{rupees(p.price)}</span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {comparePlans(eventType).map(([what, ...values]) => (
+              <tr key={what}>
+                <th scope="row" className="border-t border-[#e0cda9] py-3.5 pr-1 text-left font-normal leading-snug">{what}</th>
+                {values.map((v, i) => <td key={paid[i].key} className={`border-t px-1 py-3.5 text-center leading-snug ${tint(paid[i].key)} ${i ? "border-[#a04055]" : "border-[#efe3cc]"}`}>{cell(v)}</td>)}
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td />
+              {paid.map((p) => (
+                <td key={p.key} className={`rounded-b-3xl px-2 pt-4 pb-6 text-center ${tint(p.key)}`}>
+                  <Link to={to} data-testid={`choose-${p.key}`} aria-label={`Start with ${p.name}`} className={`inline-flex min-h-12 w-full max-w-[11rem] items-center justify-center rounded-full font-medium transition-colors ${p.key === "premium" ? "bg-[#e3bf72] text-[#2f0410] hover:bg-[#f0d08a]" : "bg-[#7d0c26] text-white hover:bg-[#2f0410]"}`}>Start</Link>
+                </td>
+              ))}
+            </tr>
+          </tfoot>
+        </table>
+        <p className="mt-6 text-center">Pay once, with no subscription. You fill in your card first, then choose a plan.</p>
+      </div>
+    </section>
   );
 }
 
 function Gallery() {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const [text, setText] = useState(params.get("q") || "");
+  const cards = useMemo(() => findCards(text), [text]);
+  const [front, setFront] = useState("");
+  const at = Math.max(0, cards.findIndex((c) => c.key === front)); // a new search starts at its best match
+  const top = useRef(null);
+
+  const search = (value) => {
+    setText(value);
+    setFront("");
+    setParams(value.trim() ? { q: value } : {}, { replace: true }); // still there after going back
+  };
+  const show = (key) => {
+    setFront(key);
+    top.current.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+  // Nothing drawn for it: use what they typed as the title of a party card.
+  const makeOwn = () => {
+    const title = text.trim().slice(0, 60);
+    saveCard("party", { ...savedCard("party"), idea: "", message: "", bride_name: title[0].toUpperCase() + title.slice(1) });
+    navigate(startFor("party"));
+  };
+
   return (
     <div className="min-h-screen bg-white font-body text-wed-ink overflow-x-clip" style={{ ...BRAND_SCENE, ...pageColors(eventOf("wedding").page.colors) }}>
       <section className="relative isolate overflow-hidden text-center text-[#fbf1dc]">
-        <Scene colors={BRAND_SCENE} className="-z-10 !top-16 !-bottom-60" />
+        <Scene colors={BRAND_SCENE} className="-z-10 !top-16 !-bottom-96" />
         <header style={{ background: "var(--p-night)" }}>
           <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
             <Link to="/" className="font-brand text-xl sm:text-2xl">ForeverWed</Link>
             <Link to={user ? "/invitations" : "/auth"} className="min-h-10 inline-flex items-center underline-offset-4 hover:underline">{user ? "My invitations" : "Sign in"}</Link>
           </div>
         </header>
-        <div className="px-5 pt-20 pb-40 sm:pt-24 sm:pb-52">
-          <Crest className="mx-auto mb-4" />
+        <div className="px-5 pt-[5.75rem] sm:pt-[6.25rem]">
           <h1 className="mx-auto max-w-3xl font-display text-[2.05rem] sm:text-5xl leading-[1.12] text-balance">What are you celebrating?</h1>
-          <p className="mx-auto mt-4 max-w-md text-lg">Pick a card, add your details and download it. It's free, and you don't need an account.</p>
+          <p className="mx-auto mt-3 max-w-xl text-lg text-balance">Make a card and download it free. You don't need an account.</p>
+          <form role="search" onSubmit={(e) => { e.preventDefault(); e.target.querySelector("input").blur(); if (cards.length) show(cards[at].key); }} className="relative mx-auto mt-5 max-w-lg">
+            <Search aria-hidden="true" className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#7d0c26]" />
+            <input type="text" enterKeyHint="search" autoComplete="off" maxLength={80} data-testid="card-search" aria-label="Search for a card" placeholder="Try Diwali or shaadi" value={text} onChange={(e) => search(e.target.value)}
+              className="h-14 w-full rounded-full border-2 border-[#e3bf72] bg-[#fffaf0] pl-[3.25rem] pr-14 text-lg text-[#2f0410] placeholder:text-[#7a5a55] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#e3bf72]/50" />
+            {text && <button type="button" data-testid="clear-search" aria-label="Clear search" onClick={(e) => { search(""); e.currentTarget.form.querySelector("input").focus(); }} className="absolute right-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-[#7d0c26] hover:bg-[#f3e2c4]"><X aria-hidden="true" className="h-5 w-5" /></button>}
+          </form>
+          <p role="status" data-testid="search-count" className="mt-1 min-h-6 text-[#f3dfc0]">{!text.trim() || !cards.length ? "" : cards.length === 1 ? "1 card found" : `${cards.length} cards found`}</p>
+        </div>
+        <div ref={top} className="scroll-mt-4 pb-12">
+          {cards.length ? <CardDeck cards={cards} at={at} onMove={(i) => setFront(cards[i].key)} /> : (
+            <div data-testid="no-cards" className="mx-auto max-w-md px-5 py-14">
+              <h2 className="font-display text-2xl [overflow-wrap:anywhere]">No card for “{text.trim()}” yet</h2>
+              <p className="mt-3 text-lg">Our party card suits any occasion. You can write your own title and message on it.</p>
+              <button type="button" data-testid="make-own" onClick={makeOwn} className="mt-6 inline-flex min-h-12 items-center rounded-full bg-[#e3bf72] px-8 text-lg font-medium text-[#2f0410] hover:bg-[#f0d08a]">Use the party card</button>
+              <button type="button" onClick={() => search("")} className="mt-4 block mx-auto min-h-11 underline underline-offset-4">See all the cards</button>
+            </div>
+          )}
+          {!!cards.length && <p className="mt-5 text-sm text-[#f3dfc0]">Example names and dates</p>}
         </div>
       </section>
-      <section className="pb-16" style={{ background: "var(--p-cream)" }}>
-        <div className="relative -mt-28 sm:-mt-36 max-w-6xl mx-auto px-5 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
-          {EVENTS.map((e) => (
-            <Sample key={e.key} to={startFor(e.key)} testid={`event-${e.key}`} label={e.plural} note={e.card} eventType={e.key}
-              card={{ bride_name: e.key === "party" ? "Family Get-Together" : e.page.posters[0][0], groom_name: e.page.posters[0][1] || "", number: { birthday: "5", anniversary: "25" }[e.key] || "", ...(e.key === "housewarming" && { venue: "Shanti Nilaya" }) }} />
-          ))}
-        </div>
-        <p className="mt-12 text-center text-sm">Example names and dates</p>
-      </section>
-      <section className="bg-white py-20">
-        <div className="max-w-6xl mx-auto px-5">
-          <h2 className={HEADING} style={{ color: "var(--p-deep)" }}>More reasons to get together</h2>
-          <p className="mt-3 text-lg max-w-xl">Festivals, functions and big days. The wording is started for you, and you can change it.</p>
-          <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-5">
-            {IDEAS.map((i) => <Sample key={i.key} to={`${startFor("party")}&idea=${i.key}`} testid={`idea-${i.key}`} label={i.name} eventType="party" theme={i.theme} card={{ bride_name: i.name, message: i.message }} />)}
-          </div>
-        </div>
-      </section>
+      <PaidPlans card={cards[at]} />
       <SiteFooter />
     </div>
   );

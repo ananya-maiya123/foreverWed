@@ -1,4 +1,6 @@
 // Each theme has its own drawing, frame and ornament. Emerald uses the palace in Scene.jsx.
+import { OCCASION_ORNAMENTS, OCCASION_SCENES } from "@/components/OccasionScenes";
+import WeddingScene, { WEDDING_ORNAMENT } from "@/components/WeddingScene";
 import { EVENT_ORNAMENTS, EVENT_SCENES } from "@/components/EventScenes";
 import Scene, { ArchFrames, Leaf, Lotus, Palace, V, range } from "@/components/Scene";
 
@@ -271,7 +273,7 @@ const Blush = () => (
 );
 
 const Emerald = ({ frame }) => <><Palace />{frame && <ArchFrames />}</>;
-const SCENES = { romance: Romance, emerald: Emerald, midnight: Midnight, coastal: Coastal, blush: Blush, ...EVENT_SCENES };
+const SCENES = { romance: Romance, emerald: Emerald, midnight: Midnight, coastal: Coastal, blush: Blush, ...EVENT_SCENES, ...OCCASION_SCENES, mandap: WeddingScene };
 
 // Fills its parent, which must be positioned. `frame` adds the border drawn around the couple's names.
 export default function ThemeScene({ theme, colors, frame = false, className = "" }) {
@@ -287,6 +289,7 @@ export default function ThemeScene({ theme, colors, frame = false, className = "
 
 const ORNAMENTS = {
   romance: <><Leaf x={92} y={26} turn={186} size={0.8} /><Leaf x={128} y={26} turn={-6} size={0.8} /><RedRose x={110} y={24} r={21} /></>,
+  mandap: WEDDING_ORNAMENT,
   emerald: <Lotus x={110} y={45} />,
   midnight: <>{range(9).map((i) => <path key={i} d={`M110 44L${110 + 40 * Math.cos((i * Math.PI) / 8)} ${44 - 40 * Math.sin((i * Math.PI) / 8)}`} stroke={V("gold")} strokeWidth="2" />)}<path d="M96 44A14 14 0 0 1 124 44Z" fill={V("gold")} /></>,
   coastal: <><path d="M110 44C92 44 82 32 84 20C90 10 100 6 110 6S130 10 136 20C138 32 128 44 110 44Z" fill={V("shell")} stroke={V("gold2")} strokeWidth="2" /><path d="M110 43V8M108 43L96 11M112 43L124 11M106 43L86 21M114 43L134 21" stroke={V("gold2")} strokeWidth="1.6" /></>,
@@ -299,7 +302,7 @@ export function ThemeCrest({ theme, className = "" }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 220 48" className={`h-12 w-[220px] ${className}`}>
       <path d={theme === "coastal" ? "M4 26q9 -8 18 0t18 0t18 0M162 26q9 -8 18 0t18 0t18 0" : theme === "midnight" ? "M4 44H64M4 38H52M156 44H216M168 38H216" : `M6 ${y}H70M150 ${y}H214`} fill="none" stroke={V("gold2")} strokeWidth="1.6" strokeLinecap="round" />
-      {ORNAMENTS[theme] || EVENT_ORNAMENTS[theme] || ORNAMENTS.romance}
+      {ORNAMENTS[theme] || EVENT_ORNAMENTS[theme] || OCCASION_ORNAMENTS[theme] || ORNAMENTS.romance}
     </svg>
   );
 }

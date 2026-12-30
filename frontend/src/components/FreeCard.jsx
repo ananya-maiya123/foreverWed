@@ -45,7 +45,7 @@ const FreeCard = forwardRef(function FreeCard({ eventType, card, theme: themeKey
       <div ref={ref} data-testid="free-card" className="absolute left-0 top-0 origin-top-left isolate overflow-hidden font-body"
         style={{ ...theme.vars, width: CARD.width, height: CARD.height, transform: `scale(${scale})`, color: theme.scene["--s-text"] }}>
         <ThemeScene theme={theme.key} colors={theme.scene} frame />
-        <div ref={text} className={`absolute inset-x-[72px] top-[118px] ${theme.key === "romance" ? "bottom-[170px]" : "bottom-[318px]"} flex flex-col items-center justify-center text-center [overflow-wrap:anywhere]`}>
+        <div ref={text} className={`absolute inset-x-[72px] top-[118px] ${{ romance: "bottom-[170px]", mandap: "bottom-[330px]" }[theme.key] || "bottom-[318px]"} flex flex-col items-center justify-center text-center [overflow-wrap:anywhere]`}>
           <p style={px(23)}>{words.intro}</p>
           <p className="my-3 font-brand leading-[1.12] text-balance" style={{ fontSize: `calc(${names.length > 1 ? 40 : 44}px * var(--name-scale) * var(--fit))` }}>
             {names[0]}{names[1] && <><br /><span style={px(30)}>&amp;</span><br />{names[1]}</>}

@@ -40,14 +40,14 @@ export function SiteHeader({ start, eventPage }) {
 
 export function Poster({ theme, names, top, date = "Sunday, 14 February", className = "" }) {
   return (
-    <div className={`relative isolate aspect-[9/16] overflow-hidden rounded-[1.75rem] shadow-xl ${className}`} style={{ ...theme.vars, color: theme.scene["--s-text"] }}>
+    <div className={`relative isolate [container-type:inline-size] aspect-[9/16] overflow-hidden rounded-[1.75rem] shadow-xl ${className}`} style={{ ...theme.vars, color: theme.scene["--s-text"] }}>
       <ThemeScene theme={theme.key} colors={theme.scene} frame />
-      <div className={`absolute inset-x-0 px-5 text-center ${names.length > 1 ? "top-[21%]" : "top-[26%]"}`}>
-        <p className="text-[13px]">{top[0]}<br />{top[1]}</p>
-        <p className="mt-3 font-brand text-[calc(1.7rem*var(--name-scale))] leading-[1.1] text-balance">
-          {names[0]}{names[1] && <><br /><span className="text-xl">&amp;</span><br />{names[1]}</>}
+      <div className={`absolute inset-x-0 px-[8cqw] text-center ${names.length > 1 ? "top-[17%]" : "top-[26%]"}`}>
+        <p className="text-[5.6cqw] leading-normal">{top[0]}<br />{top[1]}</p>
+        <p className="mt-[3cqw] font-brand leading-[1.1] text-balance" style={{ fontSize: `calc(${names.length > 1 ? 10.4 : 9}cqw * var(--name-scale))` }}>
+          {names[0]}{names[1] && <><br /><span className="text-[7.5cqw]">&amp;</span><br />{names[1]}</>}
         </p>
-        <p className="mt-3 text-sm">{date}</p>
+        <p className="mt-[4cqw] text-[6cqw] leading-normal">{date}</p>
       </div>
     </div>
   );
