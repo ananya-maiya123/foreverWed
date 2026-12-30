@@ -5,8 +5,8 @@ import FreeCard from "@/components/FreeCard";
 import { EMPTY } from "@/lib/card";
 import { themeOf } from "@/lib/themes";
 import { eventOf } from "@/lib/events";
+import { SAMPLES } from "@/lib/samples";
 
-const EXAMPLE = { ...EMPTY, wedding_date: "2027-02-14T18:30", venue: "Lakeside Palace" };
 const SEEN = 4; // how many cards show on each side, the last one faded out
 const ARROW = "h-12 w-12 shrink-0 grid place-items-center rounded-full border border-[#e3bf72]/70 text-[#fbf1dc] transition-colors hover:bg-[#e3bf72] hover:text-[#2f0410] disabled:opacity-30 disabled:pointer-events-none";
 
@@ -85,7 +85,7 @@ export default function CardDeck({ cards, at, onMove }) {
             return (
               <div key={c.key} aria-hidden="true" data-card={c.key} data-front={i === at || undefined} onClick={() => press(i)}
                 className={`absolute inset-0 cursor-pointer ${start.current !== null && moved.current ? "" : "transition-[transform,opacity] duration-500 ease-out motion-reduce:transition-none"}`} style={place(d, spread)}>
-                <FreeCard eventType={c.eventType} card={{ ...EXAMPLE, ...c.card }} theme={c.theme} />
+                <FreeCard eventType={c.eventType} card={{ ...EMPTY, ...c.card, ...SAMPLES[c.key] }} theme={c.theme} />
                 <div className="absolute inset-0 rounded-2xl bg-[#1c0208] pointer-events-none transition-opacity duration-500" style={{ opacity: Math.min(Math.abs(d), 3) * 0.17 }} />
               </div>
             );
