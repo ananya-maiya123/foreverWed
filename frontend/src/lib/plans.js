@@ -13,20 +13,20 @@ export function plansFor(eventType) {
   return [
     {
       key: "free", name: "Free", price: 0, blurb: "A card to download and share",
-      features: [own, "Your names, date, place and message", "Download it as a picture", "No account needed", "Shows a small “Made with ForeverWed”"],
+      features: [own, "Your names, date, place and message", "Download it as a picture", "No account needed", "Small ForeverWed watermark"],
     },
     {
       key: "classic", name: "Classic", price: 799, blurb: eventType ? event.page.plan : "Everything most events need",
-      features: ["Your own invitation website", all, "20 photos and music", "See up to 150 RSVPs", "No “Made with” line", "Online for 1 month after"],
+      features: ["Your own invitation website", all, "20 photos and music", "See up to 150 RSVPs", "No watermark", "Online for 1 month after"],
     },
     {
       key: "premium", name: "Premium", price: 1499, blurb: "The full experience, and a keepsake",
-      features: ["Your own invitation website", all, "100 photos, music and video", "Unlimited RSVPs", "Guest list download", "No “Made with” line", "Online for 1 year after"],
+      features: ["Your own invitation website", all, "100 photos, music and video", "Unlimited RSVPs", "Guest list download", "No watermark", "Online for 1 year after"],
     },
   ];
 }
 
-// The paid plans side by side: [what, Classic, Premium]. true and false show as a tick and a dash.
+// The paid plans side by side: [what, Classic, Premium]. true and false show as a tick and a cross.
 export const comparePlans = (eventType) => {
   const designs = `All ${themesFor(eventType).length}`;
   return [
@@ -37,7 +37,7 @@ export const comparePlans = (eventType) => {
     ["Video background", false, true],
     ["RSVPs you can see", "Up to 150", "Unlimited"],
     ["Guest list download", false, true],
-    ["No “Made with ForeverWed” line", true, true],
+    ["Watermark", false, false],
     ["Stays online after the event", "1 month", "1 year"],
   ];
 };
