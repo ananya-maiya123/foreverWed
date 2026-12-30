@@ -17,11 +17,11 @@ export function plansFor(eventType) {
     },
     {
       key: "classic", name: "Classic", price: 799, blurb: eventType ? event.page.plan : "Everything most events need",
-      features: ["Your own invitation website", all, "20 photos and music", "See up to 150 RSVPs", "No watermark", "Online for 1 month after"],
+      features: ["Your own invitation website", all, "Your own background photo", "20 photos and music", "See up to 150 RSVPs", "No watermark", "Online for 1 month after"],
     },
     {
       key: "premium", name: "Premium", price: 1499, blurb: "The full experience, and a keepsake",
-      features: ["Your own invitation website", all, "100 photos, music and video", "Unlimited RSVPs", "Guest list download", "No watermark", "Online for 1 year after"],
+      features: ["Your own invitation website", all, "Your own background photo or video", "100 photos and music", "Unlimited RSVPs", "Guest list download", "No watermark", "Online for 1 year after"],
     },
   ];
 }
@@ -32,9 +32,9 @@ export const comparePlans = (eventType) => {
   return [
     ["Your own invitation website", true, true],
     ["Designs to choose from", designs, designs],
+    ["Your own background", "Photo", "Photo or video"],
     ["Photos", "20", "100"],
     ["Background music", true, true],
-    ["Video background", false, true],
     ["RSVPs you can see", "Up to 150", "Unlimited"],
     ["Guest list download", false, true],
     ["Watermark", false, false],
