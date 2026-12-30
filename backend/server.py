@@ -46,7 +46,7 @@ from security import (
     SecurityHeadersMiddleware, client_ip,
 )
 from plans import (
-    FREE_PLAN_OPEN, PLANS, RANK, has_ended, new_problem, offline_at, paid_plan_of, plan_of, problems,
+    FREE_PLAN_OPEN, PLANS, RANK, has_ended, new_problem, offline_at, paid_plan_of, plan_of, price_now, problems,
 )
 from storage import store_from_env
 
@@ -289,7 +289,7 @@ def serialize_wedding(w: dict, include_private: bool = False) -> dict:
 
 def amount_due(w: dict, plan: str) -> int:
     """Rupees still to pay for a plan. An upgrade costs only the difference."""
-    return max(1, PLANS[plan]["price"] - (w.get("paid_total") or 0))
+    return max(1, price_now(plan) - (w.get("paid_total") or 0))
 
 
 def plan_offers(w: dict, content: dict) -> list:
@@ -300,7 +300,7 @@ def plan_offers(w: dict, content: dict) -> list:
         if (current and RANK[key] <= RANK[current]) or (key == "free" and not FREE_PLAN_OPEN):
             continue
         offers.append({
-            "plan": key, "name": p["name"], "price": p["price"],
+            "plan": key, "name": p["name"], "price": price_now(key),
             "due": 0 if key == "free" else amount_due(w, key), "problems": problems(content, key),
         })
     return offers
@@ -1211,7 +1211,7 @@ async def wedding_stats(w: dict = Depends(current_wedding)):
 
 @api_router.get("/")
 async def root():
-    return {"message": "ForeverBegins API", "price": WEDDING_PRICE_INR}
+    return {"message": "ForeverBegins API", "price": price_now("premium")}
 
 
 @api_router.get("/health")

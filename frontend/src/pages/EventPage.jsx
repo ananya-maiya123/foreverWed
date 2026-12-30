@@ -6,12 +6,12 @@ import Scene, { Crest, Pavilion } from "@/components/Scene";
 import ThemeScene, { ThemeCrest } from "@/components/ThemeScenes";
 import { HEADING, Poster, Pricing, SiteFooter, SiteHeader, Steps, pageColors, startFor, usePageTitle } from "@/components/SiteParts";
 import { REPLIES, eventOf } from "@/lib/events";
-import { rupees } from "@/lib/plans";
+import { lowestPrice, rupees } from "@/lib/plans";
 import { IDEAS } from "@/lib/ideas";
 import { BRAND_SCENE, getThemeVars, themeOf, themesFor } from "@/lib/themes";
 
 const ICONS = { map: MapPin, photos: Images, music: Music, gift: Gift };
-const PRICE_LINE = `A free card to download, or your own website from ${rupees(799)}`;
+const PRICE_LINE = `A free card to download, or your own website from ${rupees(lowestPrice())}`;
 
 function StartButton({ to, testid, light, className = "" }) {
   return (
