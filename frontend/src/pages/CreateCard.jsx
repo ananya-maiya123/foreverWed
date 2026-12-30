@@ -1,70 +1,99 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowRight, ChevronLeft, Download, Loader2, Share2 } from "lucide-react";
+import { ArrowRight, ChevronLeft, Download, Loader2, Search, Share2, X } from "lucide-react";
+import CardDeck from "@/components/CardDeck";
 import FreeCard, { CARD } from "@/components/FreeCard";
-import Scene, { Crest } from "@/components/Scene";
-import { HEADING, SiteFooter, pageColors, startFor, usePageTitle } from "@/components/SiteParts";
+import Scene from "@/components/Scene";
+import { SiteFooter, pageColors, startFor, usePageTitle } from "@/components/SiteParts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
-import { EMPTY, cardPicture, missing, saveCard, savedCard } from "@/lib/card";
+import { cardPicture, missing, saveCard, savedCard } from "@/lib/card";
 import { EVENTS, eventOf, namesOf } from "@/lib/events";
-import { IDEAS, ideaOf } from "@/lib/ideas";
-import { BRAND_SCENE } from "@/lib/themes";
+import { ideaOf } from "@/lib/ideas";
+import { CARDS, findCards } from "@/lib/search";
+import { BRAND_SCENE, themeOf } from "@/lib/themes";
 
 const LINE = "bg-white border-wed-line";
 
-const EXAMPLE = { ...EMPTY, wedding_date: "2027-02-14T18:30", venue: "Lakeside Palace" };
-
-// A real card with example details, so people see what they will get.
-function Sample({ to, testid, label, note, eventType, card, theme }) {
-  return (
-    <Link to={to} data-testid={testid} className="group block rounded-2xl outline-offset-4">
-      <div aria-hidden="true" className="transition-transform duration-300 group-hover:-translate-y-2 motion-reduce:transform-none"><FreeCard eventType={eventType} card={{ ...EXAMPLE, ...card }} theme={theme} /></div>
-      <h3 className="mt-4 font-display text-lg sm:text-xl leading-snug" style={{ color: "var(--p-deep)" }}>{label}</h3>
-      {note && <p className="mt-1 text-sm text-wed-muted">{note}</p>}
-      <span className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium" style={{ color: "var(--p-button)" }}>Make this card <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
-    </Link>
-  );
-}
-
 function Gallery() {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const [text, setText] = useState(params.get("q") || "");
+  const cards = useMemo(() => findCards(text), [text]);
+  const [front, setFront] = useState("");
+  const at = Math.max(0, cards.findIndex((c) => c.key === front)); // a new search starts at its best match
+  const top = useRef(null);
+
+  const search = (value) => {
+    setText(value);
+    setFront("");
+    setParams(value.trim() ? { q: value } : {}, { replace: true }); // still there after going back
+  };
+  const show = (key) => {
+    setFront(key);
+    top.current.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+  // Nothing drawn for it: use what they typed as the title of a party card.
+  const makeOwn = () => {
+    const title = text.trim().slice(0, 60);
+    saveCard("party", { ...savedCard("party"), idea: "", message: "", bride_name: title[0].toUpperCase() + title.slice(1) });
+    navigate(startFor("party"));
+  };
+
   return (
     <div className="min-h-screen bg-white font-body text-wed-ink overflow-x-clip" style={{ ...BRAND_SCENE, ...pageColors(eventOf("wedding").page.colors) }}>
       <section className="relative isolate overflow-hidden text-center text-[#fbf1dc]">
-        <Scene colors={BRAND_SCENE} className="-z-10 !top-16 !-bottom-60" />
+        <Scene colors={BRAND_SCENE} className="-z-10 !top-16 !-bottom-96" />
         <header style={{ background: "var(--p-night)" }}>
           <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
             <Link to="/" className="font-brand text-xl sm:text-2xl">ForeverWed</Link>
             <Link to={user ? "/invitations" : "/auth"} className="min-h-10 inline-flex items-center underline-offset-4 hover:underline">{user ? "My invitations" : "Sign in"}</Link>
           </div>
         </header>
-        <div className="px-5 pt-20 pb-40 sm:pt-24 sm:pb-52">
-          <Crest className="mx-auto mb-4" />
+        <div className="px-5 pt-[5.75rem] sm:pt-[6.25rem]">
           <h1 className="mx-auto max-w-3xl font-display text-[2.05rem] sm:text-5xl leading-[1.12] text-balance">What are you celebrating?</h1>
-          <p className="mx-auto mt-4 max-w-md text-lg">Pick a card, add your details and download it. It's free, and you don't need an account.</p>
+          <p className="mx-auto mt-3 max-w-xl text-lg text-balance">Make a card and download it free. You don't need an account.</p>
+          <form role="search" onSubmit={(e) => { e.preventDefault(); e.target.querySelector("input").blur(); if (cards.length) show(cards[at].key); }} className="relative mx-auto mt-5 max-w-lg">
+            <Search aria-hidden="true" className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#7d0c26]" />
+            <input type="text" enterKeyHint="search" autoComplete="off" maxLength={80} data-testid="card-search" aria-label="Search for a card" placeholder="Try Diwali or shaadi" value={text} onChange={(e) => search(e.target.value)}
+              className="h-14 w-full rounded-full border-2 border-[#e3bf72] bg-[#fffaf0] pl-[3.25rem] pr-14 text-lg text-[#2f0410] placeholder:text-[#7a5a55] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#e3bf72]/50" />
+            {text && <button type="button" data-testid="clear-search" aria-label="Clear search" onClick={(e) => { search(""); e.currentTarget.form.querySelector("input").focus(); }} className="absolute right-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-[#7d0c26] hover:bg-[#f3e2c4]"><X aria-hidden="true" className="h-5 w-5" /></button>}
+          </form>
+          <p role="status" data-testid="search-count" className="mt-1 min-h-6 text-[#f3dfc0]">{!text.trim() || !cards.length ? "" : cards.length === 1 ? "1 card found" : `${cards.length} cards found`}</p>
+        </div>
+        <div ref={top} className="scroll-mt-4 pb-12">
+          {cards.length ? <CardDeck cards={cards} at={at} onMove={(i) => setFront(cards[i].key)} /> : (
+            <div data-testid="no-cards" className="mx-auto max-w-md px-5 py-14">
+              <h2 className="font-display text-2xl [overflow-wrap:anywhere]">No card for “{text.trim()}” yet</h2>
+              <p className="mt-3 text-lg">Our party card suits any occasion. You can write your own title and message on it.</p>
+              <button type="button" data-testid="make-own" onClick={makeOwn} className="mt-6 inline-flex min-h-12 items-center rounded-full bg-[#e3bf72] px-8 text-lg font-medium text-[#2f0410] hover:bg-[#f0d08a]">Use the party card</button>
+              <button type="button" onClick={() => search("")} className="mt-4 block mx-auto min-h-11 underline underline-offset-4">See all the cards</button>
+            </div>
+          )}
         </div>
       </section>
-      <section className="pb-16" style={{ background: "var(--p-cream)" }}>
-        <div className="relative -mt-28 sm:-mt-36 max-w-6xl mx-auto px-5 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
-          {EVENTS.map((e) => (
-            <Sample key={e.key} to={startFor(e.key)} testid={`event-${e.key}`} label={e.plural} note={e.card} eventType={e.key}
-              card={{ bride_name: e.page.posters[0][0], groom_name: e.page.posters[0][1] || "", number: { birthday: "5", anniversary: "25" }[e.key] || "", ...(e.key === "housewarming" && { venue: "Shanti Nilaya" }) }} />
-          ))}
-        </div>
-        <p className="mt-12 text-center text-sm">Example names and dates</p>
-      </section>
-      <section className="bg-white py-20">
-        <div className="max-w-6xl mx-auto px-5">
-          <h2 className={HEADING} style={{ color: "var(--p-deep)" }}>More reasons to get together</h2>
-          <p className="mt-3 text-lg max-w-xl">Festivals, functions and big days. The wording is started for you, and you can change it.</p>
-          <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-5">
-            {IDEAS.map((i) => <Sample key={i.key} to={`${startFor("party")}&idea=${i.key}`} testid={`idea-${i.key}`} label={i.name} eventType="party" theme={i.theme} card={{ bride_name: i.name, message: i.message }} />)}
-          </div>
+      <section className="py-14" style={{ background: "var(--p-cream)" }}>
+        <div className="max-w-5xl mx-auto px-5 text-center">
+          <h2 className="font-display text-2xl sm:text-3xl" style={{ color: "var(--p-deep)" }}>All the occasions</h2>
+          <ul className="mt-7 grid grid-cols-2 gap-2.5 text-left sm:flex sm:flex-wrap sm:justify-center sm:gap-3">
+            {CARDS.map((c) => {
+              const t = themeOf(c.theme || eventOf(c.eventType).theme), on = cards[at]?.key === c.key;
+              return (
+                <li key={c.key}>
+                  <button type="button" data-testid={c.testid} aria-pressed={on} onClick={() => { if (text) search(""); show(c.key); }}
+                    className={`inline-flex w-full min-h-12 items-center gap-2 sm:gap-3 rounded-full border-2 bg-white text-left pl-2 pr-2 sm:pr-5 text-[15px] sm:text-base leading-tight transition-colors ${on ? "border-[color:var(--p-button)]" : "border-[#e6d5b8] hover:border-[#c9a558]"}`}>
+                    <span aria-hidden="true" className="h-7 w-7 sm:h-8 sm:w-8 shrink-0 rounded-full border border-black/10" style={{ background: `linear-gradient(${t.scene["--s-sky"]}, ${t.scene["--s-sky2"]})` }} />{c.name}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-9 text-sm">The cards above show example names and dates.</p>
         </div>
       </section>
       <SiteFooter />
