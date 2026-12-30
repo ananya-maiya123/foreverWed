@@ -60,7 +60,8 @@ export default function Plans() {
       }
       toast.info("No payment was made. Your details are still here.");
     } catch (err) {
-      toast.error(err.response ? formatApiError(err.response.data?.detail) : err.message);
+      toast.error(err.response ? formatApiError(err.response.data?.detail) : err.message, err.response?.status === 409
+        ? { duration: 15000, action: { label: "My invitations", onClick: () => navigate("/invitations") } } : undefined);
     }
     setBusy("");
   };

@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 import requests
 
+import server
 from test_plans import SOON, view
 from test_security import API, BASE, User, new_ip, photo, rsvp, verify_body
 
@@ -164,6 +165,14 @@ def test_limit_on_unpaid_invitations():
     assert len(u.call("GET", "/invitations").json()) <= 3
     first.buy("classic")
     assert u.call("POST", "/invitations", json={"event_type": "party"}).status_code == 200
+
+
+def test_old_drafts_do_not_stop_a_purchase(monkeypatch):
+    monkeypatch.setattr(server, "FREE_PLAN_OPEN", False)
+    u, *_ = pair()
+    made = [u.call("POST", "/invitations", json={"event_type": "party"}).status_code for _ in range(19)]
+    assert made == [200] * 18 + [409]  # 20 in all
+    assert len(u.call("GET", "/invitations").json()) == 20
 
 
 @pytest.mark.parametrize("bad", ["", "hacked", None, {"$gt": ""}])

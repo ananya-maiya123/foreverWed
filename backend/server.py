@@ -97,7 +97,7 @@ STORE_LIMIT_BYTES = int(float(os.environ.get('STORAGE_LIMIT_GB', '9')) * 1000 **
 LINK_SECONDS, DRAFT_LINK_SECONDS = 6 * 3600, 600
 MAX_RSVPS_PER_WEDDING = 5000
 MAX_INVITATIONS = 20  # per account
-MAX_UNPAID_INVITATIONS = 3  # drafts and Free ones, so one account cannot fill the site
+MAX_UNPAID_INVITATIONS = 3  # only while free websites are open, so one account cannot fill the site
 HOUR = 3600
 
 
@@ -816,8 +816,9 @@ async def create_invitation(body: NewInvitation, user: dict = Depends(get_curren
     w = new_wedding(user["user_id"], body.event_type)
     await db.weddings.insert_one(dict(w))
     # Counted after adding, so that parallel requests cannot slip past the limits.
+    # Buying a plan starts with a draft, so drafts must not stop anyone from paying.
     over = None
-    if await db.weddings.count_documents({**mine, "is_paid": {"$ne": True}}) > MAX_UNPAID_INVITATIONS:
+    if FREE_PLAN_OPEN and await db.weddings.count_documents({**mine, "is_paid": {"$ne": True}}) > MAX_UNPAID_INVITATIONS:
         over = f"You can have {MAX_UNPAID_INVITATIONS} free or unfinished invitations at a time. Delete one, or move one to a paid plan, to start another."
     elif await db.weddings.count_documents(mine) > MAX_INVITATIONS:
         over = f"You can have {MAX_INVITATIONS} invitations. Delete an old one to start another."
