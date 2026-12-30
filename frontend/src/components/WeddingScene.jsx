@@ -5,7 +5,7 @@ const unit = (n) => `calc(min(100cqw, 56.25cqh) * ${n / 540})`;
 const GOLD = "#e0ad45", GOLD2 = "#a8741f", RUBY = "#a50f2f", RUBY2 = "#6c0720", ROSE = "#d42547", BLUSH = "#f7c3c0", IVORY = "#fff6e4";
 const ring = (n, r, draw) => range(n).map((i) => <g key={i} transform={`rotate(${(i * 360) / n + r})`}>{draw(i)}</g>);
 
-const Bloom = ({ x, y, r, c = "red", turn = 0 }) => {
+export const Bloom = ({ x, y, r, c = "red", turn = 0 }) => {
   const [a, b, d, e] = { red: ["#7d0a22", "#ab1332", "#d42547", "#ef5a6f"], pink: ["#d98b8f", "#eeaaaa", "#f9cdc8", "#fff0ea"], ivory: ["#d9bd8a", "#eedcb2", "#fbf0d6", "#fffdf6"] }[c];
   return (
     <g transform={`translate(${x} ${y}) scale(${r / 40}) rotate(${turn})`}>

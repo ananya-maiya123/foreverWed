@@ -839,6 +839,45 @@ export const themeOf = (key) => THEMES.find((t) => t.key === key) || THEMES[0];
 export const themesFor = (eventType) => [...THEMES.filter((t) => t.event === eventType), ...THEMES.filter((t) => !t.event)];
 export const getThemeVars = (key) => ({ ...themeOf(key).vars, ...themeOf(key).scene });
 
+// Colours for the page below the opening picture, mixed from that picture so that both match.
+const rgb = (hex) => (hex.length === 4 ? [...hex.slice(1)].map((c) => c + c) : hex.match(/\w\w/g)).map((c) => parseInt(c, 16));
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const light = (c) => { const [r, g, b] = c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+export const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+const channels = (c) => {
+  const [r, g, b] = c.map((v) => v / 255), max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
+  const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return `${(h * 60).toFixed(1)} ${(d ? (d / (1 - Math.abs(2 * l - 1))) * 100 : 0).toFixed(1)}% ${(l * 100).toFixed(1)}%`;
+};
+const fromChannels = (s) => {
+  const [h, sat, l] = s.split(" ").map(parseFloat), a = (sat / 100) * Math.min(l / 100, 1 - l / 100);
+  return [0, 8, 4].map((n) => { const k = (n + h / 30) % 12; return 255 * (l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))); });
+};
+const WHITE = [255, 255, 255], BLACK = [0, 0, 0];
+
+export function getPageVars(key) {
+  const { scene, vars } = themeOf(key);
+  const [sky, sky2, text, gold, gold2] = ["--s-sky", "--s-sky2", "--s-text", "--s-gold", "--s-gold2"].map((k) => rgb(scene[k]));
+  const dark = light(text) > light(sky2);
+  const card = dark ? mix(sky2, BLACK, 0.3) : mix(sky2, WHITE, 0.72);
+  // Moves a colour towards the text colour until it reads well on the page and on its cards.
+  const readable = (from, to) => { let t = 0; while (t < 1 && [sky, sky2, card].some((bg) => contrast(mix(from, to, t), bg) < 4.6)) t += 0.05; return mix(from, to, Math.min(t, 1)); };
+  const accent = dark ? readable(gold, WHITE) : readable(fromChannels(vars["--wed-accent"]), text);
+  return {
+    ...(key === "countdown" && { "--font-name": vars["--font-heading"] }), // its neon letters are hard to read in long headings
+    "--wed-bg": channels(dark ? mix(sky2, BLACK, 0.45) : mix(sky2, WHITE, 0.85)),
+    "--wed-surface": channels(card),
+    "--wed-card": channels(card),
+    "--wed-sage": channels(card),
+    "--wed-ink": channels(text),
+    "--wed-muted": channels(readable(mix(text, sky2, 0.2), text)),
+    "--wed-accent": channels(accent),
+    "--wed-on-accent": channels(dark ? mix(sky, BLACK, 0.5) : WHITE),
+    "--wed-gold": channels(gold),
+    "--wed-line": channels(mix(dark ? gold : gold2, card, 0.45)),
+  };
+}
+
 // Invitations started before the drawn scenes hold this picture's address. Treat it as "none chosen".
 export const ownBackground = (hero) => {
   const url = hero?.background_image_url || "";
