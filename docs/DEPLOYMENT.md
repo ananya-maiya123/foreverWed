@@ -134,8 +134,8 @@ If a secret leaks, replace it at the provider first, then in Render. Changing
 
 ## 11. Several invitations per account
 
-An account can have up to 20 invitations, of which 3 can be free or unfinished at a time
-(`MAX_INVITATIONS` and `MAX_UNPAID_INVITATIONS` in `backend/server.py`). Each has its own link,
+An account can have up to 20 invitations, drafts included (`MAX_INVITATIONS` in
+`backend/server.py`). If free websites are open, only 3 can be free or unfinished at a time. Each has its own link,
 photos, replies and plan.
 
 **Do not roll back to a version from before this change.** Those versions expect one invitation
