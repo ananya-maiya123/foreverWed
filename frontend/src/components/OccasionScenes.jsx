@@ -3,7 +3,7 @@
 import { range } from "@/components/Scene";
 
 const unit = (n) => `calc(min(100cqw, 56.25cqh) * ${n / 540})`;
-const ring = (n, draw) => range(n).map((i) => <g key={i} transform={`rotate(${(i * 360) / n})`}>{draw(i)}</g>);
+export const ring = (n, draw) => range(n).map((i) => <g key={i} transform={`rotate(${(i * 360) / n})`}>{draw(i)}</g>);
 
 // Pictures that keep one size on tall and wide screens. They may draw past their sides.
 const Low = ({ children }) => <svg viewBox="0 0 540 320" className="absolute bottom-0 left-1/2 -translate-x-1/2 w-40 h-auto max-w-none overflow-visible" style={{ width: unit(540) }}>{children}</svg>;
@@ -12,8 +12,8 @@ const Side = ({ right, flip = right, children }) => <svg viewBox="0 0 270 120" c
 const Sides = ({ children }) => <><Side>{children}</Side><Side right>{children}</Side></>;
 
 /* Diwali: a rangoli of coloured powder, seen from above, with a lamp at its heart. */
-const petal = (from, to, w) => `M0 ${-from}C${w} ${-from - (to - from) * 0.35} ${w * 0.75} ${-to + (to - from) * 0.2} 0 ${-to}C${-w * 0.75} ${-to + (to - from) * 0.2} ${-w} ${-from - (to - from) * 0.35} 0 ${-from}Z`;
-const Rangoli = ({ x, y, s = 1 }) => (
+export const petal = (from, to, w) => `M0 ${-from}C${w} ${-from - (to - from) * 0.35} ${w * 0.75} ${-to + (to - from) * 0.2} 0 ${-to}C${-w * 0.75} ${-to + (to - from) * 0.2} ${-w} ${-from - (to - from) * 0.35} 0 ${-from}Z`;
+export const Rangoli = ({ x, y, s = 1 }) => (
   <g transform={`translate(${x} ${y}) scale(${s})`}>
     {ring(32, (i) => <><path d={petal(236, 290, 17)} fill={i % 2 ? "#ffd23f" : "#ff8fb8"} /><circle cy="-303" r="5" fill="#fff6e0" /></>)}
     <circle r="244" fill="#7a0f52" />
@@ -75,7 +75,7 @@ const Drums = () => (
 );
 
 /* Mehendi: two open palms, freshly painted. */
-const HENNA = "#6d2413";
+export const HENNA = "#6d2413";
 const Hand = () => {
   const fingers = [[-34, -146, -48, -232], [-12, -152, -16, -262], [12, -152, 16, -254], [35, -144, 46, -216]];
   return (
@@ -125,7 +125,7 @@ const Mehendi = () => (
 /* Eid: layers of cut paper, a full crescent and hanging lanterns. */
 const onion = (x, y, w) => `M${x - w / 2} ${y}C${x - w * 0.68} ${y - w * 0.42} ${x - w * 0.12} ${y - w * 0.55} ${x} ${y - w * 0.9}C${x + w * 0.12} ${y - w * 0.55} ${x + w * 0.68} ${y - w * 0.42} ${x + w / 2} ${y}Z`;
 const minaret = (x, y, w) => `M${x - w / 2} 420V${y}H${x + w / 2}V420ZM${x - w * 0.85} ${y + 34}h${w * 1.7}v9h${-w * 1.7}ZM${x - w * 0.85} ${y - 3}h${w * 1.7}v8h${-w * 1.7}Z${onion(x, y, w * 1.15)}`;
-const Fanous = ({ x, drop, s = 1, c }) => (
+export const Fanous = ({ x, drop, s = 1, c }) => (
   <g transform={`translate(${x} 0)`}>
     <path d={`M0 0V${drop}`} stroke="#0c4a50" strokeWidth="2" />
     <g transform={`translate(0 ${drop}) scale(${s})`}>
@@ -136,7 +136,7 @@ const Fanous = ({ x, drop, s = 1, c }) => (
     </g>
   </g>
 );
-const star8 = (r) => `M0 ${-r}L${r * 0.29} ${-r * 0.7}L${r * 0.7} ${-r * 0.7}L${r * 0.7} ${-r * 0.29}L${r} 0L${r * 0.7} ${r * 0.29}L${r * 0.7} ${r * 0.7}L${r * 0.29} ${r * 0.7}L0 ${r}L${-r * 0.29} ${r * 0.7}L${-r * 0.7} ${r * 0.7}L${-r * 0.7} ${r * 0.29}L${-r} 0L${-r * 0.7} ${-r * 0.29}L${-r * 0.7} ${-r * 0.7}L${-r * 0.29} ${-r * 0.7}Z`;
+export const star8 = (r) => `M0 ${-r}L${r * 0.29} ${-r * 0.7}L${r * 0.7} ${-r * 0.7}L${r * 0.7} ${-r * 0.29}L${r} 0L${r * 0.7} ${r * 0.29}L${r * 0.7} ${r * 0.7}L${r * 0.29} ${r * 0.7}L0 ${r}L${-r * 0.29} ${r * 0.7}L${-r * 0.7} ${r * 0.7}L${-r * 0.7} ${r * 0.29}L${-r} 0L${-r * 0.7} ${-r * 0.29}L${-r * 0.7} ${-r * 0.7}L${-r * 0.29} ${-r * 0.7}Z`;
 const Crescent = () => (
   <>
     <Low>
@@ -156,7 +156,7 @@ const Crescent = () => (
 );
 
 /* New Year's Eve: one minute to midnight. */
-const Ribbon = ({ x, c, n = 5, w = 20 }) => <path d={`M${x} -10${range(n).map((i) => `q${i % 2 ? -w : w} 14 0 28`).join("")}`} fill="none" stroke={c} strokeWidth="6" strokeLinecap="round" />;
+export const Ribbon = ({ x, c, n = 5, w = 20 }) => <path d={`M${x} -10${range(n).map((i) => `q${i % 2 ? -w : w} 14 0 28`).join("")}`} fill="none" stroke={c} strokeWidth="6" strokeLinecap="round" />;
 const Midnight12 = () => (
   <>
     <svg viewBox="0 0 540 960" preserveAspectRatio="xMidYMin slice" className="absolute inset-0 h-full w-full @wide:hidden">
@@ -214,7 +214,7 @@ const Blackboard = () => (
 );
 
 /* Garba: dancers inside a border of Kutchi mirror work. */
-const Tile = ({ x, y, i }) => {
+export const Tile = ({ x, y, i }) => {
   const [a, b] = [["#ff2e88", "#ffc800"], ["#00b8a9", "#ff7a00"], ["#ffc800", "#ff2e88"], ["#ff7a00", "#00b8a9"]][((i % 4) + 4) % 4];
   return <g transform={`translate(${x} ${y})`}><path d="M1 1H45V45H1Z" fill={a} /><path d="M23 3L43 23L23 43L3 23Z" fill="#1a1033" /><path d="M23 3L43 23L23 43L3 23Z" fill="none" stroke={b} strokeWidth="2.5" strokeDasharray="4 2.5" /><circle cx="23" cy="23" r="10.5" fill={b} /><circle cx="23" cy="23" r="7" fill="#dff3fb" /><path d="M19 25L26 18" stroke="#fff" strokeWidth="2.6" /></g>;
 };
@@ -249,7 +249,7 @@ const Dandiya = () => {
 };
 
 /* Retirement: the open road, as an old travel poster. */
-const Pine = ({ x, y, s }) => <path transform={`translate(${x} ${y}) scale(${s})`} d="M0 -90L20 -56H10L28 -28H14L34 0H-34L-14 -28H-28L-10 -56H-20Z" fill="#17433f" />;
+export const Pine = ({ x, y, s }) => <path transform={`translate(${x} ${y}) scale(${s})`} d="M0 -90L20 -56H10L28 -28H14L34 0H-34L-14 -28H-28L-10 -56H-20Z" fill="#17433f" />;
 const OpenRoad = () => (
   <>
     <Low>
@@ -280,7 +280,7 @@ const OpenRoad = () => (
 
 /* Pool party: looking straight down from the diving board. */
 const Parasol = ({ x, y, r, c }) => <g transform={`translate(${x} ${y})`}><circle cx="10" cy="14" r={r} fill="#04607a" opacity=".25" />{range(12).map((i) => { const a = (i * Math.PI) / 6, b = ((i + 1) * Math.PI) / 6; return <path key={i} d={`M0 0L${r * Math.sin(a)} ${-r * Math.cos(a)}Q${r * 0.99 * Math.sin((a + b) / 2)} ${-r * 0.99 * Math.cos((a + b) / 2)} ${r * Math.sin(b)} ${-r * Math.cos(b)}Z`} fill={i % 2 ? "#fff" : c} />; })}<circle r="9" fill="#ffd23f" /></g>;
-const Float = ({ x, y, r, c, d, children }) => <g transform={`translate(${x} ${y})`}><circle cx="8" cy="12" r={r * 0.72} fill="none" stroke="#04607a" strokeWidth={r * 0.56} opacity=".22" /><circle r={r * 0.72} fill="none" stroke={c} strokeWidth={r * 0.56} /><path d={`M${-r * 0.62} ${-r * 0.5}A${r * 0.8} ${r * 0.8} 0 0 1 ${r * 0.1} ${-r * 0.8}`} fill="none" stroke="#fff" strokeWidth={r * 0.07} strokeLinecap="round" opacity=".8" /><path d={`M${r} 0A${r} ${r} 0 0 1 ${-r * 0.7} ${r * 0.71}L${-r * 0.62} ${r * 0.62}A${r * 0.88} ${r * 0.88} 0 0 0 ${r * 0.88} 0Z`} fill={d} opacity=".6" />{children}</g>;
+export const Float = ({ x, y, r, c, d, children }) => <g transform={`translate(${x} ${y})`}><circle cx="8" cy="12" r={r * 0.72} fill="none" stroke="#04607a" strokeWidth={r * 0.56} opacity=".22" /><circle r={r * 0.72} fill="none" stroke={c} strokeWidth={r * 0.56} /><path d={`M${-r * 0.62} ${-r * 0.5}A${r * 0.8} ${r * 0.8} 0 0 1 ${r * 0.1} ${-r * 0.8}`} fill="none" stroke="#fff" strokeWidth={r * 0.07} strokeLinecap="round" opacity=".8" /><path d={`M${r} 0A${r} ${r} 0 0 1 ${-r * 0.7} ${r * 0.71}L${-r * 0.62} ${r * 0.62}A${r * 0.88} ${r * 0.88} 0 0 0 ${r * 0.88} 0Z`} fill={d} opacity=".6" />{children}</g>;
 const Splash = () => (
   <>
     <svg viewBox="0 0 540 960" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full">

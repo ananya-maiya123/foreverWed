@@ -10,7 +10,7 @@ const around = (n) => range(n).map((i) => (i * 360) / n);
 
 /* Romance Rose: ivory stationery, a gold frame and red roses */
 
-function RedRose({ x, y, r, turn = 0, white = false }) {
+export function RedRose({ x, y, r, turn = 0, white = false }) {
   const [deep, main, light] = white ? [V("b2"), V("b"), "#fff"] : [V("a2"), V("a"), V("a3")];
   const petals = (n, dist, rx, ry, fills, offset) => around(n).map((a, i) => (
     <ellipse key={a + offset} cy={-dist} rx={rx} ry={ry} transform={`rotate(${a + offset})`} fill={fills[i % fills.length]} />
@@ -75,7 +75,7 @@ const Romance = ({ frame }) => (
 
 /* Midnight Gold: art deco, with hanging stars */
 
-const star = (x, y, r) => `M${x} ${y - r}L${x + r * 0.22} ${y - r * 0.22}L${x + r} ${y}L${x + r * 0.22} ${y + r * 0.22}L${x} ${y + r}L${x - r * 0.22} ${y + r * 0.22}L${x - r} ${y}L${x - r * 0.22} ${y - r * 0.22}Z`;
+export const star = (x, y, r) => `M${x} ${y - r}L${x + r * 0.22} ${y - r * 0.22}L${x + r} ${y}L${x + r * 0.22} ${y + r * 0.22}L${x} ${y + r}L${x - r * 0.22} ${y + r * 0.22}L${x - r} ${y}L${x - r * 0.22} ${y - r * 0.22}Z`;
 
 function DecoFrame({ w, h, m, s, className }) {
   const steps = (i, k) => {
@@ -204,14 +204,14 @@ const Coastal = ({ frame }) => (
 
 /* Blush Garden: blossom trees and lanterns at sunset */
 
-const Blossom = ({ x, y, r, turn = 0, tone = "a" }) => (
+export const Blossom = ({ x, y, r, turn = 0, tone = "a" }) => (
   <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${r / 10})`}>
     {around(5).map((a) => <path key={a} transform={`rotate(${a})`} d="M0 0C-7 -4 -6 -11 -1.6 -10.4L0 -9L1.6 -10.4C6 -11 7 -4 0 0Z" fill={V(tone)} />)}
     <circle r="2.6" fill={V("a2")} /><circle r="1.1" fill={V("gold")} />
   </g>
 );
 
-function Lantern({ x, y, s = 1 }) {
+export function Lantern({ x, y, s = 1 }) {
   return (
     <g>
       <path d={`M${x} 0V${y}`} stroke={V("bark")} strokeWidth="1.6" />

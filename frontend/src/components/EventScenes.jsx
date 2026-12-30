@@ -3,7 +3,7 @@ import { V, range } from "@/components/Scene";
 
 const size = (width, min) => ({ width: `max(${min}px, ${width}cqmin)` });
 const around = (n) => range(n).map((i) => (i * 360) / n);
-const spark = (x, y, r) => `M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z`;
+export const spark = (x, y, r) => `M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z`;
 
 // The picture along the bottom. A phone sees x from about 450 to 1150; wide screens see much more.
 const Ground = ({ children, height = "h-[clamp(75px,31%,390px)]" }) => (
@@ -20,7 +20,7 @@ const Scatter = ({ n = 60, draw }) => (
   </svg>
 );
 
-const Marigold = ({ x, y, r, tone = "a" }) => (
+export const Marigold = ({ x, y, r, tone = "a" }) => (
   <g transform={`translate(${x} ${y})`}>
     <circle r={r} fill={V(`${tone}2`)} /><circle r={r * 0.94} fill="none" stroke={V(tone)} strokeWidth={r * 0.3} strokeDasharray={`${r * 0.36} ${r * 0.13}`} />
     <circle r={r * 0.62} fill={V(tone)} /><circle r={r * 0.46} fill="none" stroke={V(`${tone}2`)} strokeWidth={r * 0.14} strokeDasharray={`${r * 0.26} ${r * 0.14}`} />
@@ -36,7 +36,7 @@ const Diya = ({ x, y, s = 1 }) => (
   </g>
 );
 
-const Lotus = ({ x, y, s = 1 }) => (
+export const Lotus = ({ x, y, s = 1 }) => (
   <g transform={`translate(${x} ${y}) scale(${s})`}>
     {[[-62, "b2"], [62, "b2"], [-34, "b"], [34, "b"], [-14, "b2"], [14, "b2"], [0, "b"]].map(([a, t]) => <path key={a} transform={`rotate(${a})`} d="M0 6C-19 -10 -14 -38 0 -54C14 -38 19 -10 0 6Z" fill={V(t)} />)}
     <path d="M-46 6Q0 26 46 6Q0 -6 -46 6Z" fill={V("leaf")} />
@@ -45,7 +45,7 @@ const Lotus = ({ x, y, s = 1 }) => (
 
 /* Engagement: two linked rings among eucalyptus */
 
-function Sprig({ x, y, turn = 0, s = 1, n = 8 }) {
+export function Sprig({ x, y, turn = 0, s = 1, n = 8 }) {
   return (
     <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${s})`}>
       <path d={`M0 0Q${n * 12} -16 ${n * 25} 8`} fill="none" stroke={V("leaf2")} strokeWidth="4" strokeLinecap="round" />
@@ -96,7 +96,7 @@ const Promise_ = ({ frame }) => {
 /* Birthday: balloons, bunting and a cake */
 
 const PARTY = ["p1", "p2", "p3", "p4"];
-const Balloon = ({ x, y, r, tone, end = 430 }) => (
+export const Balloon = ({ x, y, r, tone, end = 430 }) => (
   <g>
     <path d={`M${x} ${y + r * 1.2}C${x - 16} ${y + r * 2} ${x + 18} ${(y + end) / 2 + r} ${x} ${end}`} fill="none" stroke={V("stone")} strokeWidth="2" opacity=".7" />
     <path d={`M${x} ${y - r * 1.12}C${x + r * 1.28} ${y - r * 1.12} ${x + r * 1.1} ${y + r * 0.5} ${x} ${y + r * 1.2}C${x - r * 1.1} ${y + r * 0.5} ${x - r * 1.28} ${y - r * 1.12} ${x} ${y - r * 1.12}Z`} fill={V(tone)} />
@@ -313,7 +313,7 @@ const Champagne = ({ frame }) => (
 
 /* Parties and festivals: lamps, fireworks and lights */
 
-const Firework = ({ x, y, r, tone, tone2 }) => (
+export const Firework = ({ x, y, r, tone, tone2 }) => (
   <g transform={`translate(${x} ${y})`}>
     {around(16).map((a, i) => <g key={a} transform={`rotate(${a})`}><path d={`M0 ${-r * 0.24}V${-r * (i % 2 ? 0.66 : 0.9)}`} stroke={V(i % 2 ? tone2 : tone)} strokeWidth={r * 0.035} strokeLinecap="round" /><circle cy={-r * (i % 2 ? 0.76 : 1)} r={r * 0.04} fill={V(i % 2 ? tone2 : tone)} /></g>)}
     <circle r={r * 0.09} fill={V("glow")} />

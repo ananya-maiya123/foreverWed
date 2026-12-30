@@ -11,23 +11,24 @@ import { Textarea } from "@/components/ui/textarea";
 import Countdown from "@/components/Countdown";
 import Envelope, { useEnvelope } from "@/components/Envelope";
 import MusicPlayer from "@/components/MusicPlayer";
+import ThemePage from "@/components/ThemePage";
 import ThemeScene, { ThemeCrest } from "@/components/ThemeScenes";
 import { eventOf, namesOf } from "@/lib/events";
-import { getThemeVars, ownBackground, themeOf } from "@/lib/themes";
+import { getPageVars, getThemeVars, ownBackground, themeOf } from "@/lib/themes";
 
 const reveal = {
   hidden: { opacity: 0, y: 30 },
   show: { opacity: 1, y: 0, transition: { duration: 0.8 } },
 };
 
-function Section({ theme, id, eyebrow, title, children, surface }) {
+function Section({ theme, id, eyebrow, title, children }) {
   return (
-    <section id={id} className={`py-20 md:py-28 ${surface ? "bg-wed-surface" : ""}`}>
-      <div className="max-w-5xl mx-auto px-6">
+    <section id={id} className={"py-16 md:py-24"}>
+      <div className="max-w-5xl mx-auto">
         <motion.div initial="hidden" whileInView="show" viewport={{ once: true, margin: "-80px" }} variants={reveal}>
           {title && <ThemeCrest theme={theme} className="mx-auto" />}
           {eyebrow && <p className="mt-4 text-center text-base text-wed-accent">{eyebrow}</p>}
-          {title && <h2 className="mt-1 text-center font-brand text-4xl md:text-5xl ">{title}</h2>}
+          {title && <h2 className="mt-1 text-center font-brand text-[clamp(1.45rem,7.4vw,2.25rem)] md:text-5xl leading-tight">{title}</h2>}
           <div className="mt-12">{children}</div>
         </motion.div>
       </div>
@@ -137,7 +138,7 @@ export default function PublicWedding({ preview = false }) {
   const number = words.number && String(hero.number || "").trim();
 
   const photos = gallery.length > 0 && (
-    <Section theme={theme} id="gallery" eyebrow="Memories" title={over ? "The Photos" : "Photo Gallery"} surface>
+    <Section theme={theme} id="gallery" eyebrow="Memories" title={over ? "The Photos" : "Photo Gallery"}>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
         {gallery.map((g, i) => (
           <button
@@ -187,6 +188,9 @@ export default function PublicWedding({ preview = false }) {
         )}
       </section>
 
+      {/* The rest of the page keeps the opening picture's colours and borders */}
+      <div className="relative isolate px-[calc(clamp(26px,7vw,104px)+0.9rem)] text-wed-ink" style={getPageVars(content.theme)}>
+      <ThemePage theme={theme} />
       {over && photos}
 
       {/* PARENTS AND GRANDPARENTS */}
@@ -273,12 +277,12 @@ export default function PublicWedding({ preview = false }) {
 
       {/* SCHEDULE */}
       {schedule.length > 0 && (
-        <Section theme={theme} id="schedule" eyebrow="The big day" title="Schedule" surface>
+        <Section theme={theme} id="schedule" eyebrow="The big day" title="Schedule">
           <div className="max-w-2xl mx-auto">
             {schedule.map((s, i) => (
-              <div key={s.id || i} className="flex gap-6 pb-8">
-                <div className="text-right w-24 shrink-0 font-display text-xl text-wed-accent">{s.time}</div>
-                <div className="relative flex-1 border-l border-wed-line pl-6">
+              <div key={s.id || i} className="flex gap-4 sm:gap-6 pb-8">
+                <div className="text-right w-[4.25rem] sm:w-24 shrink-0 font-display text-lg sm:text-xl text-wed-accent">{s.time}</div>
+                <div className="relative min-w-0 flex-1 border-l border-wed-line pl-5 sm:pl-6 [overflow-wrap:anywhere]">
                   <span className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full bg-wed-accent" />
                   <h3 className="font-display text-2xl">{s.title}</h3>
                   {s.description && <p className="mt-1 text-sm text-wed-muted">{s.description}</p>}
@@ -320,7 +324,7 @@ export default function PublicWedding({ preview = false }) {
 
       {/* FAMILY */}
       {(family.bride_description || (words.families[1] && family.groom_description)) && (
-        <Section theme={theme} id="family" eyebrow={words.family[0]} title={words.family[1]} surface>
+        <Section theme={theme} id="family" eyebrow={words.family[0]} title={words.family[1]}>
           <div className={words.families[1] ? "grid md:grid-cols-2 gap-8" : "max-w-xl mx-auto"}>
             {[{ t: family.bride_title || words.families[0], d: family.bride_description }, { t: family.groom_title || words.families[1], d: words.families[1] && family.groom_description }].map((f, i) => (
               f.d ? (
@@ -352,7 +356,7 @@ export default function PublicWedding({ preview = false }) {
 
       {/* ACCOMMODATION */}
       {accommodation.length > 0 && (
-        <Section theme={theme} id="stay" eyebrow="Where to stay" title="Accommodation" surface>
+        <Section theme={theme} id="stay" eyebrow="Where to stay" title="Accommodation">
           <div className="grid sm:grid-cols-2 gap-6">
             {accommodation.map((a, i) => (
               <div key={a.id || i} className="bg-wed-card border border-wed-line rounded-[var(--wed-radius)] p-7">
@@ -367,7 +371,7 @@ export default function PublicWedding({ preview = false }) {
       )}
 
       {/* RSVP */}
-      <Section theme={theme} id="rsvp" eyebrow="Will you join us?" title="RSVP" surface>
+      <Section theme={theme} id="rsvp" eyebrow="Will you join us?" title="RSVP">
         <div className="max-w-lg mx-auto">
           {submitted ? (
             <div className="text-center bg-wed-card border border-wed-line rounded-[var(--wed-radius)] p-10">
@@ -443,8 +447,10 @@ export default function PublicWedding({ preview = false }) {
 
       </>}
 
-      <footer className="relative isolate pt-48 pb-72 px-6 text-center text-[color:var(--s-text)]">
-        <ThemeScene theme={theme} className="-z-10" />
+      </div>
+
+      <footer className="relative isolate min-h-screen flex flex-col items-center justify-center pt-32 pb-[33vh] px-10 text-center text-[color:var(--s-text)]">
+        <ThemeScene theme={theme} frame className="-z-10" />
         <p className="font-brand text-[calc(clamp(1.5rem,5vw,2.25rem)*var(--name-scale))] leading-tight">{names[0]}{names[1] && <> <span>&amp;</span> {names[1]}</>}</p>
         {branding && <p className="mt-3 text-base">Made with <Link to="/" data-testid="branding" className="underline underline-offset-4">ForeverWed</Link></p>}
       </footer>
