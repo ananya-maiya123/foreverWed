@@ -19,5 +19,5 @@ export default function PlanPrice({ plan, size, dark = false, center = false }) 
 
 // Says plainly why a price is crossed out.
 export const OfferNote = ({ offer, className = "" }) => offer && (
-  <p data-testid="offer-note" className={className}><strong>Launch prices.</strong> They will go up to {rupees(offer.classic)} and {rupees(offer.premium)} later.</p>
+  <p data-testid="offer-note" className={className}><strong>Launch prices.</strong> They will go up to {rupees(offer.classic)} and {rupees(offer.premium)} soon.</p>
 );
