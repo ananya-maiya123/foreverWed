@@ -11,13 +11,12 @@ const PRICES = { classic: { launch: 799, regular: 1099 }, premium: { launch: 149
 export function offerNow(now = Date.now()) {
   const end = Date.parse(`${LAUNCH_LAST_DAY}T00:00:00+05:30`) + 864e5; // midnight in India after the last day
   if (now >= end) return null;
-  const day = (t) => new Date(t).toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
-  return { until: day(end - 1), after: day(end), classic: PRICES.classic.regular, premium: PRICES.premium.regular };
+  return { classic: PRICES.classic.regular, premium: PRICES.premium.regular };
 }
 
 function priceOf(key) {
-  const { launch, regular } = PRICES[key], offer = offerNow();
-  return offer ? { price: launch, regular, off: Math.round((1 - launch / regular) * 100), offer } : { price: regular };
+  const { launch, regular } = PRICES[key];
+  return offerNow() ? { price: launch, regular, off: Math.round((1 - launch / regular) * 100) } : { price: regular };
 }
 export const lowestPrice = () => priceOf("classic").price;
 
