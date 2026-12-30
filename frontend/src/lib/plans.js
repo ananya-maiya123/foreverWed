@@ -17,11 +17,11 @@ export function plansFor(eventType) {
     },
     {
       key: "classic", name: "Classic", price: 799, blurb: eventType ? event.page.plan : "Everything most events need",
-      features: ["Your own invitation website", all, "20 photos and music", "See up to 150 RSVPs", "No “Made with” line", "Online for 1 month after"],
+      features: ["Your own invitation website", all, "20 photos and music", "See up to 150 RSVPs", "Online for 1 month after"],
     },
     {
       key: "premium", name: "Premium", price: 1499, blurb: "The full experience, and a keepsake",
-      features: ["Your own invitation website", all, "100 photos, music and video", "Unlimited RSVPs", "Guest list download", "No “Made with” line", "Online for 1 year after"],
+      features: ["Your own invitation website", all, "100 photos, music and video", "Unlimited RSVPs", "Guest list download", "Online for 1 year after"],
     },
   ];
 }
@@ -37,7 +37,6 @@ export const comparePlans = (eventType) => {
     ["Video background", false, true],
     ["RSVPs you can see", "Up to 150", "Unlimited"],
     ["Guest list download", false, true],
-    ["No “Made with ForeverWed” line", true, true],
     ["Stays online after the event", "1 month", "1 year"],
   ];
 };
