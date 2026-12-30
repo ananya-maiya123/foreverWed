@@ -49,6 +49,7 @@ from plans import (
     FREE_PLAN_OPEN, PLANS, RANK, has_ended, is_over, new_problem, offline_at, paid_plan_of, plan_of, price_now, problems,
 )
 from storage import store_from_env
+import writer
 
 # ---------------------------------------------------------------------------
 # Setup
@@ -297,6 +298,8 @@ def serialize_wedding(w: dict, include_private: bool = False) -> dict:
         data["owner_id"] = w.get("owner_id")
         data["visitor_count"] = w.get("visitor_count", 0)
         data["payment"] = w.get("payment", {})
+        if writer.is_on():
+            data["writer"] = {"open": plan == "premium", "left": max(0, writer.DRAFTS_PER_INVITATION - (w.get("ai_drafts") or 0))}
     return data
 
 
@@ -907,6 +910,50 @@ async def update_content(body: ContentUpdate, invitation: InvitationId = None, u
         owned = db["fs.files"].find({"_id": {"$in": file_keys(removed)}, "metadata.owner_id": user["user_id"]}, {"_id": 1})
         await delete_files([f["_id"] async for f in owned])
     return serialize_wedding(updated, include_private=True)
+
+
+class WriteBody(BaseModel):
+    section: str = Field(max_length=40)
+    field: str = Field(max_length=40)
+    style: Literal["emotional", "royal", "funny", "simple"]
+    notes: str = Field(min_length=3, max_length=writer.MAX_NOTES)
+    title: str = Field(default="", max_length=200)
+    previous: str = Field(default="", max_length=writer.MAX_DRAFT)
+
+
+@api_router.post("/wedding/write")
+async def write_for_me(body: WriteBody, w: dict = Depends(current_wedding), user: dict = Depends(get_current_user)):
+    """Draft one text from the host's notes. Nothing is saved: they read it, edit it and save it themselves."""
+    if not writer.is_on():
+        raise HTTPException(status_code=503, detail="The writing helper is not available right now.")
+    if (body.section, body.field) not in writer.KINDS or not body.notes.strip():
+        raise HTTPException(status_code=422, detail="Add a few words to write from.")
+    if plan_of(w) != "premium":
+        raise HTTPException(status_code=402, detail="The writing helper is part of Premium.")
+    await limiter.check(f"writer:{user['user_id']}", 20, HOUR // 6)
+    if not await limiter.allow("writer-site", writer.DRAFTS_PER_DAY, 24 * HOUR):
+        logger.error("AI writer: the daily limit for the whole site is reached")
+        raise HTTPException(status_code=503, detail="The writing helper is resting. Please try again tomorrow, or write your own text.")
+    # Counted before writing, so that parallel requests cannot slip past the limit.
+    counted = await db.weddings.find_one_and_update(
+        {"id": w["id"], "$or": [{"ai_drafts": None}, {"ai_drafts": {"$lt": writer.DRAFTS_PER_INVITATION}}]},
+        {"$inc": {"ai_drafts": 1}}, projection={"ai_drafts": 1}, return_document=ReturnDocument.AFTER,
+    )
+    if not counted:
+        raise HTTPException(status_code=409, detail="You have used all the AI drafts for this invitation. You can still edit your text as much as you like.")
+    content = normalize_content(w.get("content"))
+    names = title_of(content)
+    if names == title_of(default_content(content["event_type"])):
+        names = ""  # still the sample names
+    prompt = writer.build_prompt(body.section, body.field, body.style, body.notes.strip(), content["event_type"].replace("_", " "), names, body.title.strip(), body.previous.strip())
+    try:
+        text = await writer.write(prompt)
+    except writer.NotUsable:
+        raise HTTPException(status_code=422, detail="We could not write from these notes. Add a few facts about your event and try again.")
+    except writer.WriterError:
+        await db.weddings.update_one({"id": w["id"]}, {"$inc": {"ai_drafts": -1}})
+        raise HTTPException(status_code=503, detail="The writing helper did not answer. Please try again in a minute.")
+    return {"text": text, "left": max(0, writer.DRAFTS_PER_INVITATION - counted["ai_drafts"])}
 
 
 class PublishBody(BaseModel):

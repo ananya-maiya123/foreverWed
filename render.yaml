@@ -18,6 +18,7 @@ services:
       - { key: RAZORPAY_WEBHOOK_SECRET, sync: false }
       - { key: RESEND_API_KEY, sync: false }
       - { key: SENDER_EMAIL, sync: false }
+      - { key: ANTHROPIC_API_KEY, sync: false }
       - { key: R2_ENDPOINT, sync: false }
       - { key: R2_BUCKET, sync: false }
       - { key: R2_ACCESS_KEY_ID, sync: false }

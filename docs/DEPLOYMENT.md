@@ -39,6 +39,7 @@ Never put real keys in this repository. Type them into the host's settings page.
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Test keys first, live keys in step 6 |
 | `RAZORPAY_WEBHOOK_SECRET` | A new random value: `openssl rand -hex 32` |
 | `RESEND_API_KEY`, `SENDER_EMAIL` | From step 2 |
+| `ANTHROPIC_API_KEY` | From platform.claude.com, for the AI writing helper in Premium. Leave empty to switch it off. Use prepaid credit with auto-reload off, so that it can never cost more than you put in. `AI_DRAFTS_PER_DAY` (500) limits the whole site |
 | `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | From section 9; leave all four empty to keep photos in the database |
 | `PUBLIC_APP_URL` | The site address, e.g. `https://example.com`, no trailing slash |
 
