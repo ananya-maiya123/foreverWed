@@ -133,7 +133,7 @@ function Gallery() {
               <button type="button" onClick={() => search("")} className="mt-4 block mx-auto min-h-11 underline underline-offset-4">See all the cards</button>
             </div>
           )}
-          {!!cards.length && <p className="mt-5 text-sm text-[#f3dfc0]">Example names and dates</p>}
+          {!!cards.length && <p className="mt-5 text-sm text-[#f3dfc0]">Example names, dates and places</p>}
         </div>
       </section>
       <PaidPlans card={cards[at]} />
