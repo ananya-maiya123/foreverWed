@@ -29,9 +29,10 @@ export function missing(eventType, card) {
 
 export function whenOf(card) {
   const d = new Date(card.wedding_date);
-  if (!card.wedding_date || Number.isNaN(d.getTime())) return ["", ""];
+  if (!card.wedding_date || Number.isNaN(d.getTime())) return [null, ""];
+  const part = (options) => d.toLocaleDateString("en-IN", options);
   return [
-    d.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
+    { weekday: part({ weekday: "long" }), day: d.getDate(), month: part({ month: "long" }), year: d.getFullYear() },
     d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true }).toUpperCase(),
   ];
 }
