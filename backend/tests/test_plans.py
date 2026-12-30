@@ -66,7 +66,7 @@ def test_free_site_goes_live_with_branding():
 
 
 @pytest.mark.parametrize("section,data,words", [
-    ("gallery", pictures(4), "3 photos"), ("theme", "emerald", "Romance Rose"),
+    ("gallery", pictures(4), "3 photos"), ("theme", "emerald", "Royal Mandap"),
     ("music", {"enabled": True, "track_url": "https://example.com/a.mp3"}, "music"),
     ("hero", {"background_type": "video", "wedding_date": SOON}, "video"), ("hero", {"wedding_date": ""}, "date"),
     ("hero", {"wedding_date": day(-5)}, "passed"),

@@ -14,7 +14,7 @@ const SONG = ["music", "Your song, playing softly", "Guests can turn it on, and 
 
 export const EVENTS = [
   {
-    key: "wedding", path: "/weddings", plural: "Weddings", one: "wedding", both: true, theme: "romance", sample: ["Aanya", "Vihaan"],
+    key: "wedding", path: "/weddings", plural: "Weddings", one: "wedding", both: true, theme: "mandap", sample: ["Aanya", "Vihaan"],
     card: "Every function, both families and all your guests, together on one page.",
     invite: { intro: "We're getting married", story: ["How it began", "Our Story"], events: "Wedding Events", family: ["With blessings from", "Our Families"], families: ["Bride's Family", "Groom's Family"] },
     editor: {
@@ -34,8 +34,8 @@ export const EVENTS = [
     page: {
       colors: { deep: "#650a20", button: "#7d0c26", band: "#052a21", card: "#5a0a1e", cream: "#f8f1e6", night: "#240209" },
       title: "Your wedding invitation, in one lovely link", lead: "Functions, photos, directions and RSVPs, on a page your guests will love opening.",
-      looks: ["Five looks, each with its own mood", "Roses, a palace, the stars, the sea or a garden. Or use your own photo behind your names. You can switch looks at any time."],
-      posterTop: ["Together with", "their families"], posters: [["Meera", "Arjun"], ["Zoya", "Kabir"], ["Tara", "Dev"], ["Anna", "Rohan"], ["Priya", "Sam"]],
+      looks: ["Six looks, each with its own mood", "A mandap and royal elephants, roses, a palace, the stars, the sea or a garden. Or use your own photo behind your names. You can switch looks at any time."],
+      posterTop: ["Together with", "their families"], posters: [["Meera", "Arjun"], ["Diya", "Nikhil"], ["Zoya", "Kabir"], ["Tara", "Dev"], ["Anna", "Rohan"], ["Priya", "Sam"]],
       band: "Fewer “what time?” calls. More celebrating.",
       list: ["Every function in its place", "The time, venue and dress code for each one.", [["Mehendi", "Friday, 4 pm", "Greens and yellows"], ["Haldi", "Saturday, 10 am", "Clothes you can stain"], ["Wedding", "Sunday, 7 am", "Silks and traditional"], ["Reception", "Sunday, 7 pm", "Dress to dance"]]],
       extras: [MAP, ["photos", "Your story, in photos", "How you met, and the pictures you love most."], SONG],

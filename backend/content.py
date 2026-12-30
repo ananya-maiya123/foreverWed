@@ -164,6 +164,8 @@ def normalize_content(stored: Any) -> dict:
         if value is None:
             continue
         result[section] = _salvage(section, value, default)
+    if stored and "theme" not in stored and result["event_type"] == "wedding":
+        result["theme"] = "romance"  # the look these had before designs could be chosen
     return result
 
 

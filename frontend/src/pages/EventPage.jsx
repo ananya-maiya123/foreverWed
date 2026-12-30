@@ -29,7 +29,7 @@ export default function EventPage({ type }) {
   const themes = themesFor(type);
   const own = themeOf(event.theme);
   const start = startFor(type);
-  const [look, setLook] = useState(themes[wedding ? 1 : 0].key);
+  const [look, setLook] = useState(themes[0].key);
   const everyday = themes.filter((t) => !t.occasion);
   const posterNames = (key) => { const idea = IDEAS.find((i) => i.theme === key); return idea ? [idea.name] : page.posters[everyday.findIndex((t) => t.key === key)]; };
   usePageTitle(`${event.plural}: invitation websites by ForeverWed`, page.lead);

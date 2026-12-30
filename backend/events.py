@@ -12,7 +12,7 @@ GIFTS = "Your presence is the greatest gift of all."
 EVENTS = {
     "wedding": {
         "details": ("hashtag", "children", "parking", "contact"),
-        "names": ("Aanya", "Vihaan"), "both": True, "theme": "romance", "theme_name": "Romance Rose",
+        "names": ("Aanya", "Vihaan"), "both": True, "theme": "mandap", "theme_name": "Royal Mandap",
         "welcome": "Together with our families, we joyfully invite you to celebrate our wedding.",
         "gifts": "Your presence is the greatest gift of all. If you wish to bless us further, options are below.",
         "family": ("Bride's Family", "Groom's Family"),

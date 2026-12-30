@@ -145,3 +145,11 @@ def test_occasion_designs_are_for_parties_and_match_the_website():
         assert wedding.save("theme", theme).status_code == 422
     source = (Path(__file__).parents[2] / "frontend/src/lib/themes.js").read_text()
     assert set(re.findall(r'^    key: "(\w+)"', source, re.M)) == ALL_THEMES
+
+
+def test_older_weddings_keep_their_look():
+    assert default_content("wedding")["theme"] == "mandap"
+    assert normalize_content({"hero": {"bride_name": "Asha"}})["theme"] == "romance"
+    assert normalize_content({"theme": "romance"})["theme"] == "romance"
+    old, _ = free()  # a free site with the earlier free design can still be edited
+    assert old.save("theme", "romance").status_code == 200

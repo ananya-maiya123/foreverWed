@@ -75,7 +75,8 @@ def count_photos(content: dict) -> int:
 def excess(content: dict, plan: str) -> Dict[str, int]:
     """How far the content goes beyond the plan. Empty means that it fits."""
     p, event = PLANS[plan], EVENTS[content["event_type"]]
-    themes = {event["theme"]} if p["own_theme_only"] else themes_for(content["event_type"])
+    own = {event["theme"]} | ({"romance"} if content["event_type"] == "wedding" else set())  # romance was the free one before
+    themes = own if p["own_theme_only"] else themes_for(content["event_type"])
     over = {
         "photos": max(0, count_photos(content) - p["photos"]),
         "theme": int(content["theme"] not in themes),

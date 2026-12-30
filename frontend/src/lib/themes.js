@@ -41,6 +41,34 @@ export const THEMES = [
     },
   },
   {
+    key: "mandap",
+    name: "Royal Mandap",
+    event: "wedding",
+    scene: {
+      "--s-gold": "#e3bf72",
+      "--s-gold2": "#a97a2f",
+      "--s-sky": "#fff8ea",
+      "--s-sky2": "#ffeeda",
+      "--s-sky3": "#fcd2bd",
+      "--s-text": "#6c0720",
+    },
+    vars: {
+      "--font-name": "'Great Vibes', cursive",
+      "--font-heading": "'Cormorant Garamond', Georgia, serif",
+      "--name-weight": "400",
+      "--name-scale": "1.5",
+      "--wed-radius": "1.5rem",
+      "--wed-bg": "40 100% 97%",
+      "--wed-surface": "30 78% 93%",
+      "--wed-ink": "345 60% 15%",
+      "--wed-muted": "345 18% 33%",
+      "--wed-accent": "345 78% 30%",
+      "--wed-gold": "40 71% 58%",
+      "--wed-sage": "36 60% 89%",
+      "--wed-line": "32 45% 80%",
+    },
+  },
+  {
     key: "emerald",
     name: "Royal Emerald",
     swatch: { bg: "#F7F6F1", accent: "#1F6B4F", gold: "#C8A97E" },
@@ -807,7 +835,7 @@ export const BRAND_SCENE = {
 };
 
 export const themeOf = (key) => THEMES.find((t) => t.key === key) || THEMES[0];
-// What an event can use: its own design first, then the five shared ones. A wedding's own is Romance Rose.
+// What an event can use: its own design first, then the five shared ones.
 export const themesFor = (eventType) => [...THEMES.filter((t) => t.event === eventType), ...THEMES.filter((t) => !t.event)];
 export const getThemeVars = (key) => ({ ...themeOf(key).vars, ...themeOf(key).scene });
 
