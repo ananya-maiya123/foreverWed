@@ -74,7 +74,7 @@ export default function Plans() {
         </div>
       </header>
       <main className="max-w-5xl mx-auto px-5 py-8">
-        <Link to={`/create?event=${event.key}`} data-testid="back-to-card" className="-ml-2 mb-3 min-h-11 px-2 inline-flex items-center gap-1 text-sm text-wed-accent"><ChevronLeft aria-hidden="true" className="h-5 w-5" /> Back to the free card</Link>
+        <Link to={`/create?event=${event.key}${card.idea ? `&idea=${card.idea}` : ""}`} data-testid="back-to-card" className="-ml-2 mb-3 min-h-11 px-2 inline-flex items-center gap-1 text-sm text-wed-accent"><ChevronLeft aria-hidden="true" className="h-5 w-5" /> Back to the free card</Link>
         <h1 className="font-display text-3xl sm:text-4xl [overflow-wrap:anywhere]">Customise the invitation for {namesOf(event, card).join(" & ")}</h1>
         <p className="mt-2 text-wed-muted">Pay once, with no subscription. After paying, you pick a design and add your photos and details. You can change everything whenever you like, except the type of event.</p>
         <div className="mt-8 grid gap-5 md:grid-cols-2">

@@ -6,10 +6,10 @@ import { themeOf } from "@/lib/themes";
 
 export const CARD = { width: 540, height: 960 };
 
-// The downloadable card. It is always laid out at full size, then scaled to fit the page,
+// The downloadable card. `theme` replaces the event's own design. It is always laid out at full size, then scaled to fit the page,
 // so the picture matches what is on the screen. Long text shrinks until it fits.
-const FreeCard = forwardRef(function FreeCard({ eventType, card }, ref) {
-  const event = eventOf(eventType), theme = themeOf(event.theme), words = event.invite;
+const FreeCard = forwardRef(function FreeCard({ eventType, card, theme: themeKey }, ref) {
+  const event = eventOf(eventType), theme = themeOf(themeKey || event.theme), words = event.invite;
   const typed = namesOf(event, card);
   const names = typed.length ? typed : event.sample.filter(Boolean);
   const [day, time] = whenOf(card);
