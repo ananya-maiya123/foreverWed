@@ -33,7 +33,7 @@ function PaidPlans({ card }) {
     <section data-testid="paid-plans" className="px-3 py-14 sm:px-5 sm:py-20" style={{ background: "var(--p-cream)" }}>
       <div className="mx-auto max-w-3xl">
         <h2 className="text-center font-display text-3xl sm:text-4xl leading-tight text-balance" style={{ color: "var(--p-deep)" }}>Turn your card into a website</h2>
-        <p className="mx-auto mt-3 max-w-lg text-center text-lg text-balance">Share one link with your guests. They see your photos and details, and reply to you there.</p>
+        <p className="mx-auto mt-3 max-w-lg text-center text-lg text-balance">Pick a design, add your own background and photos, and share one link. Your guests reply to you there.</p>
         <table className="mt-9 w-full table-fixed border-separate border-spacing-x-1.5 sm:border-spacing-x-3 border-spacing-y-0 text-[15px] sm:text-lg">
           <caption className="sr-only">What the paid plans include</caption>
           <colgroup><col className="w-[38%] sm:w-[44%]" /><col /><col /></colgroup>
@@ -215,7 +215,7 @@ function Maker({ event, idea }) {
         </div>
         <section data-testid="customise" className="mt-8 rounded-2xl bg-[#3d0614] p-6 text-white">
           <h2 className="font-display text-2xl">Want to customise it?</h2>
-          <p className="mt-2 text-white/80">Turn this card into your own invitation website, with more designs, photos, a map, music and RSVPs. Your details come with you.</p>
+          <p className="mt-2 text-white/80">Turn this card into your own invitation website, with more designs, your own background, photos, a map, music and RSVPs. Your details come with you.</p>
           <Button data-testid="customise-btn" onClick={() => ready() && navigate(`/plans?event=${event.key}`)} className="mt-5 rounded-full bg-[#e3bf72] hover:bg-white text-[#2f0410] gap-2">See the plans <ArrowRight className="h-4 w-4" /></Button>
         </section>
       </div>
