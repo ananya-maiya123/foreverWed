@@ -7,7 +7,7 @@ import { themeOf, themesFor } from "@/lib/themes";
 // backend/plans.py, as "YYYY-MM-DD". While it is empty the owner has not chosen the day yet.
 // Never cross out a price that will not be charged: that is misleading advertising.
 const LAUNCH_LAST_DAY = "";
-const PRICES = { classic: { launch: 799, regular: 1099 }, premium: { launch: 1499, regular: 1999 } };
+const PRICES = { classic: { launch: 799, regular: 1099 }, premium: { launch: 1499, regular: 2099 } };
 
 export function offerNow(now = Date.now(), lastDay = LAUNCH_LAST_DAY) {
   if (lastDay && now >= Date.parse(`${lastDay}T00:00:00+05:30`) + 864e5) return null; // midnight in India after the last day
@@ -16,7 +16,7 @@ export function offerNow(now = Date.now(), lastDay = LAUNCH_LAST_DAY) {
 
 function priceOf(key) {
   const { launch, regular } = PRICES[key];
-  return offerNow() ? { price: launch, regular, off: Math.round((1 - launch / regular) * 100) } : { price: regular };
+  return offerNow() ? { price: launch, regular, off: Math.floor((1 - launch / regular) * 100) } : { price: regular };
 }
 export const lowestPrice = () => priceOf("classic").price;
 

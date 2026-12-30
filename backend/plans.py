@@ -27,7 +27,7 @@ PLANS = {
         "music": True, "video": False, "guest_list": False,
     },
     "premium": {
-        "name": "Premium", "price": int(os.environ.get("WEDDING_PRICE_INR", "1499")), "regular": 1999,
+        "name": "Premium", "price": int(os.environ.get("WEDDING_PRICE_INR", "1499")), "regular": 2099,
         "photos": 100, "rsvps": None,
         "own_theme_only": False, "days_online": 365, "uploads": IMAGE_TYPES | AV_TYPES, "storage": 200 * MB,
         "music": True, "video": True, "guest_list": True,

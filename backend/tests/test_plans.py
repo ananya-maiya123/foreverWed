@@ -276,7 +276,7 @@ def test_launch_prices_really_end(monkeypatch):
     monkeypatch.setattr(plans, "LAUNCH_LAST_DAY", "2027-03-31")
     last_minute = datetime(2027, 3, 31, 18, 29, tzinfo=timezone.utc)  # 23:59 in India
     assert [plans.price_now(p, last_minute) for p in plans.PLANS] == [0, 799, 1499]
-    assert [plans.price_now(p, last_minute + timedelta(minutes=1)) for p in plans.PLANS] == [0, 1099, 1999]
+    assert [plans.price_now(p, last_minute + timedelta(minutes=1)) for p in plans.PLANS] == [0, 1099, 2099]
 
 
 def test_prices_stay_until_a_day_is_chosen(monkeypatch):
@@ -287,7 +287,7 @@ def test_prices_stay_until_a_day_is_chosen(monkeypatch):
 def test_new_price_is_charged_after_the_offer(monkeypatch):
     monkeypatch.setattr(plans, "LAUNCH_LAST_DAY", day(-3))
     assert server.amount_due({}, "classic") == 1099
-    assert server.amount_due({"paid_total": 799}, "premium") == 1200  # an upgrade is still only the difference
+    assert server.amount_due({"paid_total": 799}, "premium") == 1300  # an upgrade is still only the difference
 
 
 def test_site_shows_the_prices_that_are_charged():
