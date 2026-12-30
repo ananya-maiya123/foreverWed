@@ -7,10 +7,10 @@ from events import EVENTS, themes_for
 from media import AV_TYPES, IMAGE_TYPES
 
 MB = 1024 * 1024
-# The launch offer. The site shows the regular price crossed out, which is only honest because the price really
-# changes to it: "price" is charged up to and including this day in India, and "regular" from the next day.
-# Keep the day and the prices in step with frontend/src/lib/plans.js.
-LAUNCH_LAST_DAY = date.fromisoformat(os.environ.get("LAUNCH_LAST_DAY") or "2027-03-31")
+# The launch offer. The site shows the regular price crossed out and says that prices will go up to it, so they
+# have to: set the last day of the offer (India time) here and in frontend/src/lib/plans.js, as "YYYY-MM-DD", and
+# "regular" is charged from the next day. While it is empty the owner has not chosen the day yet, and "price" is charged.
+LAUNCH_LAST_DAY = ""
 INDIA = timezone(timedelta(hours=5, minutes=30))
 AUDIO_TYPES = {t for t in AV_TYPES if t.startswith("audio/")}
 
@@ -42,7 +42,8 @@ FREE_PLAN_OPEN = os.environ.get("FREE_PLAN_OPEN", "false").lower() == "true"
 def price_now(plan: str, now: Optional[datetime] = None) -> int:
     """What a plan costs today, in rupees."""
     p = PLANS[plan]
-    over = (now or datetime.now(timezone.utc)).astimezone(INDIA).date() > LAUNCH_LAST_DAY
+    today = (now or datetime.now(timezone.utc)).astimezone(INDIA).date()
+    over = bool(LAUNCH_LAST_DAY) and today > date.fromisoformat(LAUNCH_LAST_DAY)
     return p.get("regular", p["price"]) if over else p["price"]
 
 

@@ -3,14 +3,14 @@ import { themeOf, themesFor } from "@/lib/themes";
 
 // How the plans are described. The server decides what is charged and enforces the limits
 // (backend/plans.py), so keep the two in step.
-// The launch offer. The server charges the regular price from the day after, so the crossed-out price is a real one.
+// The launch offer. The site says that prices will go up to the regular ones, so they have to. Set the last day here and in
+// backend/plans.py, as "YYYY-MM-DD". While it is empty the owner has not chosen the day yet.
 // Never cross out a price that will not be charged: that is misleading advertising.
-const LAUNCH_LAST_DAY = "2027-03-31";
+const LAUNCH_LAST_DAY = "";
 const PRICES = { classic: { launch: 799, regular: 1099 }, premium: { launch: 1499, regular: 1999 } };
 
-export function offerNow(now = Date.now()) {
-  const end = Date.parse(`${LAUNCH_LAST_DAY}T00:00:00+05:30`) + 864e5; // midnight in India after the last day
-  if (now >= end) return null;
+export function offerNow(now = Date.now(), lastDay = LAUNCH_LAST_DAY) {
+  if (lastDay && now >= Date.parse(`${lastDay}T00:00:00+05:30`) + 864e5) return null; // midnight in India after the last day
   return { classic: PRICES.classic.regular, premium: PRICES.premium.regular };
 }
 
