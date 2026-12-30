@@ -26,7 +26,7 @@ export function plansFor(eventType) {
   ];
 }
 
-// The paid plans side by side: [what, Classic, Premium]. true and false show as a tick and a dash.
+// The paid plans side by side: [what, Classic, Premium]. true and false show as a tick and a cross.
 export const comparePlans = (eventType) => {
   const designs = `All ${themesFor(eventType).length}`;
   return [
@@ -37,7 +37,7 @@ export const comparePlans = (eventType) => {
     ["Video background", false, true],
     ["RSVPs you can see", "Up to 150", "Unlimited"],
     ["Guest list download", false, true],
-    ["No watermark", true, true],
+    ["Watermark", false, false],
     ["Stays online after the event", "1 month", "1 year"],
   ];
 };

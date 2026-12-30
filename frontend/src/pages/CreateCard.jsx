@@ -27,7 +27,7 @@ function PaidPlans({ card }) {
   const to = ready ? `/plans?event=${eventType}` : card?.to || startFor("party");
   const paid = plansFor(eventType).filter((p) => p.price);
   const cell = (v) => v === true ? <><Check aria-hidden="true" className="mx-auto h-5 w-5" strokeWidth={2.5} /><span className="sr-only">Yes</span></>
-    : v === false ? <><span aria-hidden="true">–</span><span className="sr-only">No</span></> : v;
+    : v === false ? <><X aria-hidden="true" className="mx-auto h-5 w-5 opacity-70" strokeWidth={2.5} /><span className="sr-only">No</span></> : v;
   const tint = (key) => (key === "premium" ? "bg-[#7d0c26] text-[#fbf1dc]" : "bg-white");
   return (
     <section data-testid="paid-plans" className="px-3 py-14 sm:px-5 sm:py-20" style={{ background: "var(--p-cream)" }}>
