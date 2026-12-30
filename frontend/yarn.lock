@@ -1370,35 +1370,30 @@
   resolved "https://registry.yarnpkg.com/@fontsource/abril-fatface/-/abril-fatface-5.3.1.tgz#ef24f6511a4273b30261ecc042c589c313003caf"
   integrity sha512-YpdrHgEDl2vhUW5hfylpkHvqzAAchMdVEIp8vUm4OGMsSW+CoIM8Mkv9W09O2WkSTPleJ8VxDYlCnjyC6V3Faw==
 
-"@fontsource/alex-brush@^6.0.2":
+"@fontsource/alegreya-sans@^6.0.2":
   version "6.0.2"
-  resolved "https://registry.yarnpkg.com/@fontsource/alex-brush/-/alex-brush-6.0.2.tgz#cc873723ccdab14c3f2acc10de3207456ccb88cb"
-  integrity sha512-hQ2Dc/uonvLpbZTjD+tC18CuRJgOZpjy21cslN6AqrFCEXcfr+ZZoSwCM5CTo9ZbDZ0M4MJe6gTUpI9AtQEKFw==
+  resolved "https://registry.yarnpkg.com/@fontsource/alegreya-sans/-/alegreya-sans-6.0.2.tgz#87b4688dd4c7dc4c618ad42678660cb0e51e0c04"
+  integrity sha512-SyUKcLGB7xQSEvB6SwToAGcVvTfSXo4KoZvUraBn6TyGE6OJRLotlLdyC9Lz1r3uDSdxRY1TrXo1NBQYg1KIeg==
 
 "@fontsource/aref-ruqaa@5":
   version "5.3.1"
   resolved "https://registry.yarnpkg.com/@fontsource/aref-ruqaa/-/aref-ruqaa-5.3.1.tgz#e93e9fc37ec6dd49ca1d84f36cea78ff283ef5cf"
   integrity sha512-TMjomTwydG9iY1dUiU5fIeLC2s0Fp0gHA5bqOw0YFqiamRVF0ehJCfWCb51m3DPx3O1pYtZ22pA5JO7pR80Y6g==
 
-"@fontsource/baloo-2@^6.0.2":
-  version "6.0.2"
-  resolved "https://registry.yarnpkg.com/@fontsource/baloo-2/-/baloo-2-6.0.2.tgz#98c9e381e5e198dc35a9a868d62e5f135c84395d"
-  integrity sha512-sVH7aiQ+7s4s1BKoXA8rCd2aVRESP2IrtIgreliT9Pde4gc8HDYtNx7ANtSyTkUs2LAjLLTE2j9E3usjQEiNyg==
-
-"@fontsource/baloo-bhai-2@^6.0.2":
-  version "6.0.2"
-  resolved "https://registry.yarnpkg.com/@fontsource/baloo-bhai-2/-/baloo-bhai-2-6.0.2.tgz#02f4626fbbbc48127507844a2645d8f8e6d7b795"
-  integrity sha512-b8PJbJRw3Ct4MAuScRIOZ0gupes7YMICyQz+eVTvoQhcVLnUCRNniiW2I+bpn98hZfEWLIptaFV5pYUDEKcqgg==
-
 "@fontsource/berkshire-swash@5.3.1":
   version "5.3.1"
   resolved "https://registry.yarnpkg.com/@fontsource/berkshire-swash/-/berkshire-swash-5.3.1.tgz#930247a1995e246c5c4ed7571e0f11cccfc16ba8"
   integrity sha512-3eQplt7TIrc4UKjYGoVjSb8awpvGUva1aYCBmrWa9bJSycS+ZZ3Zkgar7+bySG6UWwKy/EQr3eRSJ7WipyTjrw==
 
-"@fontsource/cabin-sketch@^6.0.0":
+"@fontsource/bodoni-moda@^6.0.1":
+  version "6.0.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/bodoni-moda/-/bodoni-moda-6.0.1.tgz#21cae69934279c6ab3b3af4897640e6f0c294daa"
+  integrity sha512-uB9FFThrqTj3GTzJFPXREFMYllOiD1XQ0x7kZXdjNV5w2S+DWruG6rUdqdn1cLef8OQRnNvJ8c9+7mlib9wzog==
+
+"@fontsource/caprasimo@^6.0.0":
   version "6.0.0"
-  resolved "https://registry.yarnpkg.com/@fontsource/cabin-sketch/-/cabin-sketch-6.0.0.tgz#101b4efc44771907088f6bccb08819a91102ffde"
-  integrity sha512-jf5Qo603nEJgXvg11dmtIqH6p9SoFiq1mGjxYYZkmGw/HtQOwko4OAGWp4iz7JSMdxUHv/bG+HUu0P04WSY0bw==
+  resolved "https://registry.yarnpkg.com/@fontsource/caprasimo/-/caprasimo-6.0.0.tgz#688f5a9b6be48698a2f8d620855229f0ed6dc90f"
+  integrity sha512-X6FgMVaQ2fHDEt0vV9VE3F3Oj5uXiePZISujB9lja93C+hukLo2iZX6/IPCyQaOSiPwtsmkfpiS8CvP2raKC5w==
 
 "@fontsource/chonburi@5":
   version "5.3.1"
@@ -1425,35 +1420,15 @@
   resolved "https://registry.yarnpkg.com/@fontsource/cormorant-upright/-/cormorant-upright-5.3.1.tgz#529b8d6779eaac8397aafa53f27a184847a1df88"
   integrity sha512-lfn5HO9A9+OhxPWSytGpJmjQJoY84a8RkAGnPLV3I/SmaGnDF0xjQ3tA0kDILE8FbkyVZaB4i2Y6jhL25CjdYw==
 
-"@fontsource/dancing-script@^6.0.2":
-  version "6.0.2"
-  resolved "https://registry.yarnpkg.com/@fontsource/dancing-script/-/dancing-script-6.0.2.tgz#9a31965a0efcb6a3d6034150fae449d577142595"
-  integrity sha512-SicSBzP73cWVMF7PEXRXxXMX3eqAiEZT/0DPaF3zUWI9UNfg9qdyRo1DPsS5YLeyYKCxYGRg4wZ3MkMawoCwqQ==
-
 "@fontsource/delius-swash-caps@5.3.1":
   version "5.3.1"
   resolved "https://registry.yarnpkg.com/@fontsource/delius-swash-caps/-/delius-swash-caps-5.3.1.tgz#77684440fee3afcdf133580834c56a7b43afa134"
   integrity sha512-ersogcpLPDaizNWuhANYU9mSY2/Z81Gyp1lq0F+/SEGW1iQyAuSFHIAmwgENi9xeEh9UVQE0JCmX3o1vGn5y+A==
 
-"@fontsource/el-messiri@^6.0.0":
-  version "6.0.0"
-  resolved "https://registry.yarnpkg.com/@fontsource/el-messiri/-/el-messiri-6.0.0.tgz#87b8f96de79dcfa5d14ecf0d93ef5e5055cfa111"
-  integrity sha512-/vz1m4Rg9FlQJmhR/2kUCmdb/ouO80IT7Ki2aF0ysX5rJxOZoI3FhgDQE9dyFLqshVI4J+zkOtTDoyOTYZq/Rw==
-
-"@fontsource/elsie-swash-caps@^6.0.0":
-  version "6.0.0"
-  resolved "https://registry.yarnpkg.com/@fontsource/elsie-swash-caps/-/elsie-swash-caps-6.0.0.tgz#b98670ba54a433b0ebfa46f7371fdbd25c3beb9e"
-  integrity sha512-8Ml5+uYEDXOuQYIMFYEQfWx15yhih5MsTHxZzE2I9B0hdoY+rF8x9+kDo6mxGRVdShmLKsmgRuz4/fS47D0/Lg==
-
 "@fontsource/federo@5":
   version "5.3.1"
   resolved "https://registry.yarnpkg.com/@fontsource/federo/-/federo-5.3.1.tgz#32b46083b5eff5a54c1f728b0a6bbaa4af7c2329"
   integrity sha512-/UxBYdc6qt4LCNgvtJBlbDK+9VOyNzpkVRJY7+dmFtpCX5zzDK4supRQI312BVRGiV6S7kWX4lC+KE0T9sSTtA==
-
-"@fontsource/fredoka@^6.0.1":
-  version "6.0.1"
-  resolved "https://registry.yarnpkg.com/@fontsource/fredoka/-/fredoka-6.0.1.tgz#0938adb6502d031a16c91c9bd61a491678c2bbbd"
-  integrity sha512-HDn7Fn4mj8fidoGp0TQABxMED4TmSj13Imt77Olzd/0SpBYlKkDMmry1xdWosbA5Gkbzg/f6U7UXD14L46nYXA==
 
 "@fontsource/graduate@5":
   version "5.3.1"
@@ -1469,21 +1444,6 @@
   version "5.3.1"
   resolved "https://registry.yarnpkg.com/@fontsource/italiana/-/italiana-5.3.1.tgz#aaf1377672ab5fc6d67bece50ecb5c30abb4ae00"
   integrity sha512-Mub6ZIrsGVpEl924exhKDbkwGmXPH2C98o6C0ZqoofpGs6BmVdOuCtu2yXlXBpRmDwukkqQjcBLtXphjTpz/Qg==
-
-"@fontsource/josefin-sans@^6.0.1":
-  version "6.0.1"
-  resolved "https://registry.yarnpkg.com/@fontsource/josefin-sans/-/josefin-sans-6.0.1.tgz#7aef45d191e3c9330bef9bd95efbca0b203ca4c7"
-  integrity sha512-7km9gZoxkmkcarcFWgeKxNSP/E6SA1oACS6sG4zAL3WyXkj4/JE9i8iS8VMBmZ6HOxHVoKRm97oijZUkQmyd6Q==
-
-"@fontsource/jost@^6.0.0":
-  version "6.0.0"
-  resolved "https://registry.yarnpkg.com/@fontsource/jost/-/jost-6.0.0.tgz#cac9bd416e51119519b4f88bad6c97fdacc58faf"
-  integrity sha512-VbEdNZUtC+bKKng9vNSpSAEDVwKkiLSX3z/c0eMSYDFlGIigVt5ch2iyaEOTuUqSujVwoicSI/rrsjXCTzqspg==
-
-"@fontsource/laila@^6.0.0":
-  version "6.0.0"
-  resolved "https://registry.yarnpkg.com/@fontsource/laila/-/laila-6.0.0.tgz#c9609b32d2b06a58e38f52d708eb8a6334ab7b20"
-  integrity sha512-AO0f6Hj2SsKeYFAK1BHVgs1Bne/jme5tz2mqbRgYxInGsInV75jEdcBj+E+NLH+CNfZbhROW6br9W3Aurcle1Q==
 
 "@fontsource/limelight@5.3.1":
   version "5.3.1"
@@ -1505,11 +1465,6 @@
   resolved "https://registry.yarnpkg.com/@fontsource/monoton/-/monoton-5.3.1.tgz#8a36561a88a761fab8e0f774f50f4d7da4025a03"
   integrity sha512-45Ftor3KVy3uoOrcKZpdPBMT0dWOqVfDCrVpLJPCqN12NzPXQbWpEGwkV7ZjvwE0jS4I4a++g0DL9AMBg5vGig==
 
-"@fontsource/mukta@^6.0.0":
-  version "6.0.0"
-  resolved "https://registry.yarnpkg.com/@fontsource/mukta/-/mukta-6.0.0.tgz#2cc7957f27d100fc4be78331c25ba0c305582d3b"
-  integrity sha512-ynoSyslw+d4wszqbJUSJxuWSyK54sV2u96erc44Cz+NvoPCk6QsdX/LLHrnKRXLQkxhjZNXXuBgsWTbK897HVg==
-
 "@fontsource/pacifico@5":
   version "5.3.1"
   resolved "https://registry.yarnpkg.com/@fontsource/pacifico/-/pacifico-5.3.1.tgz#d50a19353dee89b5551e5152a351ce709d1c9554"
@@ -1520,40 +1475,15 @@
   resolved "https://registry.yarnpkg.com/@fontsource/parisienne/-/parisienne-5.3.1.tgz#6004e203a7d49c37cb1360301b66b863abe8d6d1"
   integrity sha512-lm7z2NgPRtfe0N9MqkNQ76kGYuDq00EX3nwshHtevJ0e0IQGh1sxWDzx95RVMPrfp9Wn6Mob1xf71DQidcSj0w==
 
-"@fontsource/patrick-hand@^6.0.1":
-  version "6.0.1"
-  resolved "https://registry.yarnpkg.com/@fontsource/patrick-hand/-/patrick-hand-6.0.1.tgz#94aed70bdc512cbc50cb53767148a7a915166b1d"
-  integrity sha512-fX4Jl/nSFeBYMEGUEw0uHLJVhXHcmM9LQvxda+6fWgYocOfjuoVIgQuHdp0u2ZWwQhB/3wNOiMEcxwZvaSnXoA==
-
-"@fontsource/philosopher@^6.0.1":
-  version "6.0.1"
-  resolved "https://registry.yarnpkg.com/@fontsource/philosopher/-/philosopher-6.0.1.tgz#55d4a54953153e454962b230c1b83b5c0a1012ab"
-  integrity sha512-MtCi0fQqpe652u9X3lUTncer4foTNZ+1rcGBZdVSjJejNnvt3mPsabZp6wxHCfAeh1rtveZqnzZDStRuIfvRVA==
-
 "@fontsource/pinyon-script@5.3.1":
   version "5.3.1"
   resolved "https://registry.yarnpkg.com/@fontsource/pinyon-script/-/pinyon-script-5.3.1.tgz#7827b0da117a9959b25d111b56c8af02dfd021f4"
   integrity sha512-lvUyvf5/mXGIUbzA2qxtnXT2o8scyLDXfpP0Fa3mbLQE0/qwg13KZSW+A2rwMWjSXNOXGbfkfJmMcwpCXuWX1g==
 
-"@fontsource/playball@^6.0.1":
-  version "6.0.1"
-  resolved "https://registry.yarnpkg.com/@fontsource/playball/-/playball-6.0.1.tgz#4c2c3464761371ccf10ee592119d132653690532"
-  integrity sha512-uWqEvw5v0PQ1cVzBy86vCjx8dUR9Tl6KHgkM1SkThALE1i2qOw8qor0AZFtZ/3NVAbJOvLMtwLZxkp1ExklDmw==
-
-"@fontsource/quicksand@^6.0.1":
-  version "6.0.1"
-  resolved "https://registry.yarnpkg.com/@fontsource/quicksand/-/quicksand-6.0.1.tgz#394b0770d5e773cd2c2bc1802a8c74f7b4f1f62e"
-  integrity sha512-VZZXv/SHUnfjD/gPmxkqVhoM6fb1bJUsDTGHIrtwE3U0m+uPfWPK2qGbUlfbvy2sPjYcsItQRcjYSrNDt16hoA==
-
 "@fontsource/rakkas@5.3.1":
   version "5.3.1"
   resolved "https://registry.yarnpkg.com/@fontsource/rakkas/-/rakkas-5.3.1.tgz#0da1d174d40b8d649e4a74e650efa25bdaa02f6b"
   integrity sha512-ZKBu8oEhwU9sdfpmiBI7K7w32W9njF1//BQoDMvX/mrmwFyhtbbfxXBnPpuX0uryxyW4FjT7hi1ImDjUTl06zQ==
-
-"@fontsource/righteous@^6.0.0":
-  version "6.0.0"
-  resolved "https://registry.yarnpkg.com/@fontsource/righteous/-/righteous-6.0.0.tgz#b3f958a74f43e8a093281d291dbf3cb68e9e4d06"
-  integrity sha512-Ey4eCfrrbp73WPi7z24u469fDLuSALFS9PqoFZNgT5NQW/MNG/CSx6EnCgXrdZfJmppvHOI1ze61RlGUKQubGQ==
 
 "@fontsource/rozha-one@5":
   version "5.3.1"
@@ -1564,11 +1494,6 @@
   version "5.3.1"
   resolved "https://registry.yarnpkg.com/@fontsource/shrikhand/-/shrikhand-5.3.1.tgz#247d90c82740eb0956f73d9036e28c29aeb80903"
   integrity sha512-tla7NqpUaY+IwHzmMsNksON8L8f3UTpcr5MRYxDQxZjd0g7undU801m8SYndk+g9lDUBvkUp5yjDj9iA95BvBw==
-
-"@fontsource/sniglet@^6.0.0":
-  version "6.0.0"
-  resolved "https://registry.yarnpkg.com/@fontsource/sniglet/-/sniglet-6.0.0.tgz#3fd1db578afd59fa24aa0cf0e242a2a33b7ec05f"
-  integrity sha512-y96h2fc7VZWHxWLWZWBlaXolta0zzxEk9qNhds9m+kxWaNmp0yFNQGaswEwN75ctSeZf/ksivwx9mEmNSypK2A==
 
 "@fontsource/special-elite@5":
   version "5.3.1"
@@ -1585,10 +1510,10 @@
   resolved "https://registry.yarnpkg.com/@fontsource/yatra-one/-/yatra-one-5.3.1.tgz#27a836cd750aa1f9090cfa333f8a83a4752d7c50"
   integrity sha512-j8EdEUzTxSxuNRWZ5a+s+LyLZb6gTW3N1QaYvnCPr16NEiACcLUDp6wQODeSlBmwCMmBDVsYfGXJ6pbqYGBLxw==
 
-"@fontsource/yellowtail@^6.0.0":
-  version "6.0.0"
-  resolved "https://registry.yarnpkg.com/@fontsource/yellowtail/-/yellowtail-6.0.0.tgz#5ea97f489c6ef0d5cdfa8cf6715aca6cdcc04d1a"
-  integrity sha512-Pg0g10NYBpreaogFYZW3iOiWSlqcN1LanW0ZtTDqKhBiOdsvL+RjFUZBcvJFb0GgJkzcp37OS5gZrre/kpunFw==
+"@fontsource/yeseva-one@^6.0.1":
+  version "6.0.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/yeseva-one/-/yeseva-one-6.0.1.tgz#45f2f4eea79e424ef47698ea080b12909b22804e"
+  integrity sha512-Tvow7XBH8HgzWElXR4JdAiZa9q97p+46+wto7mURs4cto8a4EjW1CwcihTnD5yXGcZMsTqal6mBozz6j2QNstw==
 
 "@humanfs/core@^0.19.2":
   version "0.19.2"
