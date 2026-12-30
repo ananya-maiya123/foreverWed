@@ -12,16 +12,16 @@ export function plansFor(eventType) {
   const all = eventType ? `All ${themesFor(eventType).length} themes` : "All themes for your event";
   return [
     {
-      key: "free", name: "Free", price: 0, blurb: "Try it, or share a small event",
-      features: [own, "3 photos", "See up to 10 RSVPs", "Shows a small “Made with ForeverWed”", "Online until 1 day after your last event"],
+      key: "free", name: "Free", price: 0, blurb: "A card to download and share",
+      features: [own, "Your names, date, place and message", "Download it as a picture", "No account needed", "Shows a small “Made with ForeverWed”"],
     },
     {
       key: "classic", name: "Classic", price: 799, blurb: eventType ? event.page.plan : "Everything most events need",
-      features: [all, "20 photos and music", "See up to 150 RSVPs", "No “Made with” line", "Online for 1 month after"],
+      features: ["Your own invitation website", all, "20 photos and music", "See up to 150 RSVPs", "No “Made with” line", "Online for 1 month after"],
     },
     {
       key: "premium", name: "Premium", price: 1499, blurb: "The full experience, and a keepsake",
-      features: [all, "100 photos, music and video", "Unlimited RSVPs", "Guest list download", "No “Made with” line", "Online for 1 year after"],
+      features: ["Your own invitation website", all, "100 photos, music and video", "Unlimited RSVPs", "Guest list download", "No “Made with” line", "Online for 1 year after"],
     },
   ];
 }

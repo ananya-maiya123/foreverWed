@@ -4,18 +4,18 @@ import { Gift, Images, MapPin, Music } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Scene, { Crest, Pavilion } from "@/components/Scene";
 import ThemeScene, { ThemeCrest } from "@/components/ThemeScenes";
-import { HEADING, Poster, Pricing, SiteFooter, SiteHeader, Steps, pageColors, usePageTitle, useStart } from "@/components/SiteParts";
+import { HEADING, Poster, Pricing, SiteFooter, SiteHeader, Steps, pageColors, startFor, usePageTitle } from "@/components/SiteParts";
 import { REPLIES, eventOf } from "@/lib/events";
 import { rupees } from "@/lib/plans";
 import { BRAND_SCENE, getThemeVars, themeOf, themesFor } from "@/lib/themes";
 
 const ICONS = { map: MapPin, photos: Images, music: Music, gift: Gift };
-const PRICE_LINE = `Publish free, or from ${rupees(799)} once`;
+const PRICE_LINE = `A free card to download, or your own website from ${rupees(799)}`;
 
 function StartButton({ to, testid, light, className = "" }) {
   return (
     <Button asChild className={`rounded-full px-8 h-14 text-lg font-medium ${light ? "bg-[#e3bf72] hover:bg-white text-[#2f0410]" : "bg-[color:var(--p-button)] hover:bg-[color:var(--p-night)] text-white"} ${className}`}>
-      <Link to={to} data-testid={testid}>Design yours free</Link>
+      <Link to={to} data-testid={testid}>Make a free card</Link>
     </Button>
   );
 }
@@ -27,7 +27,7 @@ export default function EventPage({ type }) {
   const wedding = type === "wedding";
   const themes = themesFor(type);
   const own = themeOf(event.theme);
-  const start = useStart(type);
+  const start = startFor(type);
   const [look, setLook] = useState(themes[wedding ? 1 : 0].key);
   const posterNames = (key) => page.posters[themes.findIndex((t) => t.key === key)];
   usePageTitle(`${event.plural}: invitation websites by ForeverWed`, page.lead);

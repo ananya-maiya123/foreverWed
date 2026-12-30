@@ -27,8 +27,9 @@ PLANS = {
     },
 }
 RANK = {name: n for n, name in enumerate(PLANS)}
-# A switch for closing free publishing quickly if it is abused. Sites already live are unaffected.
-FREE_PLAN_OPEN = os.environ.get("FREE_PLAN_OPEN", "true").lower() != "false"
+# The free offer is now a card made in the browser, so new free websites are off unless switched on.
+# Free sites that are already live keep working.
+FREE_PLAN_OPEN = os.environ.get("FREE_PLAN_OPEN", "false").lower() == "true"
 
 
 def plan_of(w: dict) -> Optional[str]:

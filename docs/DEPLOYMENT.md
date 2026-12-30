@@ -114,7 +114,8 @@ do not remove the `R2_` values or roll back to a version without them, or photos
 
 `backend/plans.py` holds the prices and limits; `frontend/src/lib/plans.js` describes them to
 visitors, so change both. `CLASSIC_PRICE_INR` and `WEDDING_PRICE_INR` (Premium) override prices.
-Set `FREE_PLAN_OPEN` to `false` to stop new free sites at once if someone abuses them. Look
+The free offer is a card people make and download in their browser (`/create`), so nothing is stored
+for it. `FREE_PLAN_OPEN=true` would also allow free websites; leave it unset. Look
 for "refund may be due" in the logs: it means one site was paid for twice.
 
 ## Bringing data from an older site

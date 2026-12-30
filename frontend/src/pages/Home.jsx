@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Scene, { Crest, Pavilion } from "@/components/Scene";
 import ThemeScene from "@/components/ThemeScenes";
-import { HEADING, Pricing, SiteFooter, SiteHeader, Steps, pageColors, usePageTitle, useStart } from "@/components/SiteParts";
+import { HEADING, Pricing, SiteFooter, SiteHeader, Steps, pageColors, startFor, usePageTitle } from "@/components/SiteParts";
 import { EVENTS, eventOf } from "@/lib/events";
 import { BRAND_SCENE, themeOf } from "@/lib/themes";
 
@@ -27,7 +27,7 @@ function EventCard({ event }) {
 }
 
 export default function Home() {
-  const start = useStart();
+  const start = startFor();
   const toEvents = () => document.getElementById("events")?.scrollIntoView();
   usePageTitle("ForeverWed: invitation websites for every celebration", LEAD);
 

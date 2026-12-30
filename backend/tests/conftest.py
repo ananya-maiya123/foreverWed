@@ -36,6 +36,7 @@ os.environ.update({
     "CORS_ORIGINS": "*,https://partner.example",
     "TRUSTED_PROXY_HOPS": "1",
     "WEDDING_PRICE_INR": "1499",
+    "FREE_PLAN_OPEN": "true",  # existing free sites must keep working; off by default
     "REACT_APP_BACKEND_URL": BASE_URL,
 })
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
