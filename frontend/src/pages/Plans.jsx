@@ -8,6 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import { api, forInvitation, formatApiError } from "@/lib/api";
 import { clearCard, missing, saveCard, savedCard } from "@/lib/card";
 import { EVENTS, namesOf } from "@/lib/events";
+import { ideaOf } from "@/lib/ideas";
 import { payFor } from "@/lib/pay";
 import { plansFor, rupees } from "@/lib/plans";
 
@@ -31,6 +32,8 @@ async function invitationFor(event, card) {
     ...(card.message.trim() && { welcome_message: card.message.trim() }), ...(card.number.trim() && { number: card.number.trim() }),
   });
   await put("venue", { ...venue, name: card.venue.trim(), address: card.address.trim() });
+  const theme = ideaOf(card.idea)?.theme;
+  if (theme && event.key === "party") await put("theme", theme); // keep the design they chose
   if (card.contact.trim()) await put("details", { ...details, contact: card.contact.trim() });
   return w.id;
 }

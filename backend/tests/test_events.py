@@ -1,8 +1,11 @@
 """Invitations for birthdays, housewarmings and the rest, as well as weddings."""
+import re
+from pathlib import Path
+
 import pytest
 
 from content import clean_section, default_content, normalize_content, switch_event
-from events import EVENTS, title_of
+from events import ALL_THEMES, EVENTS, OCCASION_THEMES, title_of
 from test_plans import SOON, buy, couple, free, site, view
 from test_security import User
 
@@ -132,3 +135,13 @@ def test_details_are_saved_shown_and_kept_when_switching():
     slug = u.call("POST", "/wedding/publish", json={"plan": "free"}).json()["slug"]
     assert requests.get(f"{API}/public/wedding/{slug}").json()["content"]["details"] == {
         "drop_off": "4 PM", "surprise": "Shh"}  # the baby shower answer is not sent to guests
+
+
+def test_occasion_designs_are_for_parties_and_match_the_website():
+    party, wedding = User(), User()
+    party.save("event_type", "party")
+    for theme in OCCASION_THEMES:
+        assert party.save("theme", theme).status_code == 200
+        assert wedding.save("theme", theme).status_code == 422
+    source = (Path(__file__).parents[2] / "frontend/src/lib/themes.js").read_text()
+    assert set(re.findall(r'^    key: "(\w+)"', source, re.M)) == ALL_THEMES

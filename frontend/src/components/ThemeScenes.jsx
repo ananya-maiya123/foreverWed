@@ -1,4 +1,5 @@
 // Each theme has its own drawing, frame and ornament. Emerald uses the palace in Scene.jsx.
+import { OCCASION_ORNAMENTS, OCCASION_SCENES } from "@/components/OccasionScenes";
 import { EVENT_ORNAMENTS, EVENT_SCENES } from "@/components/EventScenes";
 import Scene, { ArchFrames, Leaf, Lotus, Palace, V, range } from "@/components/Scene";
 
@@ -271,7 +272,7 @@ const Blush = () => (
 );
 
 const Emerald = ({ frame }) => <><Palace />{frame && <ArchFrames />}</>;
-const SCENES = { romance: Romance, emerald: Emerald, midnight: Midnight, coastal: Coastal, blush: Blush, ...EVENT_SCENES };
+const SCENES = { romance: Romance, emerald: Emerald, midnight: Midnight, coastal: Coastal, blush: Blush, ...EVENT_SCENES, ...OCCASION_SCENES };
 
 // Fills its parent, which must be positioned. `frame` adds the border drawn around the couple's names.
 export default function ThemeScene({ theme, colors, frame = false, className = "" }) {
@@ -299,7 +300,7 @@ export function ThemeCrest({ theme, className = "" }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 220 48" className={`h-12 w-[220px] ${className}`}>
       <path d={theme === "coastal" ? "M4 26q9 -8 18 0t18 0t18 0M162 26q9 -8 18 0t18 0t18 0" : theme === "midnight" ? "M4 44H64M4 38H52M156 44H216M168 38H216" : `M6 ${y}H70M150 ${y}H214`} fill="none" stroke={V("gold2")} strokeWidth="1.6" strokeLinecap="round" />
-      {ORNAMENTS[theme] || EVENT_ORNAMENTS[theme] || ORNAMENTS.romance}
+      {ORNAMENTS[theme] || EVENT_ORNAMENTS[theme] || OCCASION_ORNAMENTS[theme] || ORNAMENTS.romance}
     </svg>
   );
 }

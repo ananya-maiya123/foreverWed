@@ -27,7 +27,7 @@ html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 /* Names and the logo, headings, then reading text */
-.font-brand { font-family: var(--font-name, 'Cinzel Decorative', 'Cinzel', Georgia, serif); font-weight: var(--name-weight, 700); }
+.font-brand { font-family: var(--font-name, 'Cinzel Decorative', 'Cinzel', Georgia, serif); font-weight: var(--name-weight, 700); word-spacing: var(--name-space, normal); }
 .font-display { font-family: var(--font-heading, 'Cinzel', Georgia, serif); font-weight: var(--name-weight, 600); }
 .font-body { font-family: 'Marcellus', Georgia, serif; }
 

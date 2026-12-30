@@ -8,7 +8,7 @@ export const PLAN_NAMES = { free: "Free", classic: "Classic", premium: "Premium"
 export function plansFor(eventType) {
   const event = eventOf(eventType);
   // Without an event, on the home page, the design's name depends on what they choose.
-  const own = eventType ? `${themeOf(event.theme).name} theme` : "The theme made for your event";
+  const own = eventType === "party" ? "A design for each occasion" : eventType ? `${themeOf(event.theme).name} theme` : "The theme made for your event";
   const all = eventType ? `All ${themesFor(eventType).length} themes` : "All themes for your event";
   return [
     {

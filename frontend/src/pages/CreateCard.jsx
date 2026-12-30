@@ -53,7 +53,7 @@ function Gallery() {
         <div className="relative -mt-28 sm:-mt-36 max-w-6xl mx-auto px-5 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
           {EVENTS.map((e) => (
             <Sample key={e.key} to={startFor(e.key)} testid={`event-${e.key}`} label={e.plural} note={e.card} eventType={e.key}
-              card={{ bride_name: e.key === "party" ? "Family Get-Together" : e.page.posters[0][0], groom_name: e.page.posters[0][1] || "", number: { birthday: "5", anniversary: "25" }[e.key] || "", ...(e.key === "housewarming" && { venue: "Shanti Nilaya" }) }} />
+              card={{ bride_name: e.page.posters[0][0], groom_name: e.page.posters[0][1] || "", number: { birthday: "5", anniversary: "25" }[e.key] || "", ...(e.key === "housewarming" && { venue: "Shanti Nilaya" }) }} />
           ))}
         </div>
         <p className="mt-12 text-center text-sm">Example names and dates</p>

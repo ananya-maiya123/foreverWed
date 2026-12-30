@@ -257,8 +257,8 @@ export const EVENTS = [
     page: {
       colors: { deep: "#3b1a6b", button: "#4a2184", band: "#1d0f47", card: "#a13a12", cream: "#f8f1fa", night: "#150a36" },
       title: "Any reason to celebrate is a good one", lead: "Festivals, graduations, farewells or Friday night. Say what's on, and see who's coming.",
-      looks: ["Six looks for any occasion", "Lamps and fireworks to begin with. Or gold and stars for a formal night, or the sea for a day by the pool."],
-      posterTop: ["You're", "invited to"], posters: [["Diwali Night"], ["Eid Dinner"], ["New Year's Eve"], ["Pool Party"], ["Garden Lunch"], ["Farewell"]],
+      looks: ["Sixteen looks, from Diwali to pool day", "A rangoli, a chalkboard, a camper van, dancers with dandiya sticks. Each occasion has its own drawing, colours and lettering."],
+      posterTop: ["You're", "invited to"], posters: [["Family Get-Together"], ["Kitty Party"], ["Sufi Evening"], ["Cocktail Night"], ["Beach Day"], ["Garden Lunch"]],
       band: "Stop counting replies in the group chat.",
       list: ["What's on, and when", "Guests can turn up for the part they like best.", [["Lighting the lamps", "Friday, 6:30 pm", "Children first"], ["Snacks and games", "7 pm", "Bring small change"], ["Dinner", "8:30 pm", "Potluck, main dish by us"], ["Fireworks", "10 pm", "From the terrace"]]],
       extras: [MAP, ["photos", "Last year's photos", "Remind them why they should come."], ["music", "Set the mood", "Guests can turn it on, and off again."]],

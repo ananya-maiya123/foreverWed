@@ -61,11 +61,15 @@ EVENTS = {
     },
 }
 SHARED_THEMES = {"romance", "emerald", "midnight", "coastal", "blush"}
-ALL_THEMES = SHARED_THEMES | {e["theme"] for e in EVENTS.values()}
+# Designs for party occasions such as Diwali or a graduation. Same keys as in the frontend's lib/themes.js.
+OCCASION_THEMES = {
+    "rangoli", "dholak", "henna", "crescent", "countdown", "chalkboard", "dandiya", "openroad", "splash", "airmail",
+}
+ALL_THEMES = SHARED_THEMES | OCCASION_THEMES | {e["theme"] for e in EVENTS.values()}
 
 
 def themes_for(event_type: str) -> set:
-    return SHARED_THEMES | {EVENTS[event_type]["theme"]}
+    return SHARED_THEMES | {EVENTS[event_type]["theme"]} | (OCCASION_THEMES if event_type == "party" else set())
 
 
 def title_of(content: dict) -> str:
