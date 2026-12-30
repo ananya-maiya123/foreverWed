@@ -23,13 +23,15 @@ const reveal = {
 
 function Section({ theme, id, eyebrow, title, children }) {
   return (
-    <section id={id} className={"py-16 md:py-24"}>
-      <div className="max-w-5xl mx-auto">
+    <section id={id} className="py-4 md:py-7">
+      {/* A framed sheet, so that it is clear where each section starts and ends */}
+      <div data-testid="panel" className="relative max-w-5xl mx-auto rounded-[var(--wed-radius)] border-2 border-wed-gold bg-wed-surface px-4 py-10 sm:px-10 md:px-14 md:py-16 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.35)]">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-1.5 rounded-[max(0px,calc(var(--wed-radius)-0.5rem))] border border-wed-gold/50" />
         <motion.div initial="hidden" whileInView="show" viewport={{ once: true, margin: "-80px" }} variants={reveal}>
           {title && <ThemeCrest theme={theme} className="mx-auto" />}
           {eyebrow && <p className="mt-4 text-center text-base text-wed-accent">{eyebrow}</p>}
           {title && <h2 className="mt-1 text-center font-brand text-[clamp(1.45rem,7.4vw,2.25rem)] md:text-5xl leading-tight">{title}</h2>}
-          <div className="mt-12">{children}</div>
+          <div className="mt-9 md:mt-12">{children}</div>
         </motion.div>
       </div>
     </section>
@@ -189,7 +191,7 @@ export default function PublicWedding({ preview = false }) {
       </section>
 
       {/* The rest of the page keeps the opening picture's colours and borders */}
-      <div className="relative isolate px-[calc(clamp(26px,7vw,104px)+0.9rem)] text-wed-ink" style={getPageVars(content.theme)}>
+      <div className="relative isolate px-[calc(clamp(26px,7vw,104px)+0.4rem)] py-8 md:py-14 text-wed-ink" style={getPageVars(content.theme)}>
       <ThemePage theme={theme} />
       {over && photos}
 
@@ -246,7 +248,7 @@ export default function PublicWedding({ preview = false }) {
             {events.map((ev, i) => (
               <div key={ev.id || i} className="bg-wed-card border border-wed-line rounded-[var(--wed-radius)] overflow-hidden">
                 <div aria-hidden="true" className="h-1.5 bg-wed-gold" />
-                <div className="p-7">
+                <div className="p-5 sm:p-7">
                 <h3 className="font-display text-4xl text-wed-accent">{ev.name}</h3>
                 <div className="mt-4 space-y-2 text-sm text-wed-muted">
                   {ev.date && <div className="flex items-center gap-2"><Calendar className="h-4 w-4" /> {formatDate(ev.date)}</div>}
@@ -328,7 +330,7 @@ export default function PublicWedding({ preview = false }) {
           <div className={words.families[1] ? "grid md:grid-cols-2 gap-8" : "max-w-xl mx-auto"}>
             {[{ t: family.bride_title || words.families[0], d: family.bride_description }, { t: family.groom_title || words.families[1], d: words.families[1] && family.groom_description }].map((f, i) => (
               f.d ? (
-                <div key={i} className="bg-wed-card border border-wed-line rounded-[var(--wed-radius)] p-8 text-center">
+                <div key={i} className="bg-wed-card border border-wed-line rounded-[var(--wed-radius)] p-5 sm:p-8 text-center">
                   {f.t !== words.family[1] && <h3 className="mb-4 font-display text-3xl text-wed-accent">{f.t}</h3>}
                   <p className="text-wed-muted leading-relaxed whitespace-pre-line">{f.d}</p>
                 </div>
@@ -342,7 +344,7 @@ export default function PublicWedding({ preview = false }) {
       {/* DRESS CODE */}
       {dress_code.length > 0 && (
         <Section theme={theme} id="dresscode" eyebrow="What to wear" title="Dress Code">
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className={dress_code.length === 1 ? "max-w-xl mx-auto" : `grid sm:grid-cols-2 gap-6 ${dress_code.length === 2 ? "max-w-3xl mx-auto" : "lg:grid-cols-3"}`}>
             {dress_code.map((d, i) => (
               <div key={d.id || i} className="bg-wed-card border border-wed-line rounded-[var(--wed-radius)] p-6 text-center">
                 <Shirt className="h-6 w-6 mx-auto text-wed-accent" />
@@ -357,9 +359,9 @@ export default function PublicWedding({ preview = false }) {
       {/* ACCOMMODATION */}
       {accommodation.length > 0 && (
         <Section theme={theme} id="stay" eyebrow="Where to stay" title="Accommodation">
-          <div className="grid sm:grid-cols-2 gap-6">
+          <div className={accommodation.length > 1 ? "grid sm:grid-cols-2 gap-6" : "max-w-xl mx-auto"}>
             {accommodation.map((a, i) => (
-              <div key={a.id || i} className="bg-wed-card border border-wed-line rounded-[var(--wed-radius)] p-7">
+              <div key={a.id || i} className="bg-wed-card border border-wed-line rounded-[var(--wed-radius)] p-5 sm:p-7">
                 <div className="flex items-center gap-2 text-wed-accent"><Hotel className="h-5 w-5" /><h3 className="font-display text-2xl">{a.hotel_name}</h3></div>
                 {a.address && <p className="mt-3 text-sm text-wed-muted flex items-start gap-2"><MapPin className="h-4 w-4 mt-0.5" /> {a.address}</p>}
                 {a.contact && <p className="mt-1 text-sm text-wed-muted flex items-center gap-2"><Phone className="h-4 w-4" /> {a.contact}</p>}
@@ -374,12 +376,12 @@ export default function PublicWedding({ preview = false }) {
       <Section theme={theme} id="rsvp" eyebrow="Will you join us?" title="RSVP">
         <div className="max-w-lg mx-auto">
           {submitted ? (
-            <div className="text-center bg-wed-card border border-wed-line rounded-[var(--wed-radius)] p-10">
+            <div className="text-center px-2">
               <h3 className="font-display text-3xl">Thank you!</h3>
               <p className="mt-3 text-wed-muted">Your response has been recorded. {rsvp.attending === "yes" ? "We can't wait to celebrate with you." : "We will miss you."}{rsvp.message.trim() && " Your wish is on its way."}</p>
             </div>
           ) : (
-            <form onSubmit={submitRsvp} className="bg-wed-card border border-wed-line rounded-[var(--wed-radius)] p-8 space-y-5">
+            <form onSubmit={submitRsvp} className="px-2 space-y-5">
               <div>
                 <Label className="text-base text-wed-ink">Full Name</Label>
                 <Input data-testid="rsvp-name-input" required maxLength={100} autoComplete="name" value={rsvp.name} onChange={(e) => setRsvp({ ...rsvp, name: e.target.value })}

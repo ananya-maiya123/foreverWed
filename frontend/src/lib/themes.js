@@ -859,14 +859,15 @@ export function getPageVars(key) {
   const { scene, vars } = themeOf(key);
   const [sky, sky2, text, gold, gold2] = ["--s-sky", "--s-sky2", "--s-text", "--s-gold", "--s-gold2"].map((k) => rgb(scene[k]));
   const dark = light(text) > light(sky2);
-  const card = dark ? mix(sky2, BLACK, 0.3) : mix(sky2, WHITE, 0.72);
+  // A section's panel, and the cards on it. Very dark pictures get lighter panels, the others darker ones.
+  const [sheet, card] = !dark ? [mix(sky2, WHITE, 0.62), mix(sky2, WHITE, 0.93)] : light(sky2) < 0.025 ? [mix(sky2, WHITE, 0.07), mix(sky2, WHITE, 0.13)] : [mix(sky2, BLACK, 0.28), mix(sky2, BLACK, 0.46)];
   // Moves a colour towards the text colour until it reads well on the page and on its cards.
-  const readable = (from, to) => { let t = 0; while (t < 1 && [sky, sky2, card].some((bg) => contrast(mix(from, to, t), bg) < 4.6)) t += 0.05; return mix(from, to, Math.min(t, 1)); };
+  const readable = (from, to) => { let t = 0; while (t < 1 && [sky, sky2, sheet, card].some((bg) => contrast(mix(from, to, t), bg) < 4.6)) t += 0.05; return mix(from, to, Math.min(t, 1)); };
   const accent = dark ? readable(gold, WHITE) : readable(fromChannels(vars["--wed-accent"]), text);
   return {
     ...(key === "countdown" && { "--font-name": vars["--font-heading"] }), // its neon letters are hard to read in long headings
     "--wed-bg": channels(dark ? mix(sky2, BLACK, 0.45) : mix(sky2, WHITE, 0.85)),
-    "--wed-surface": channels(card),
+    "--wed-surface": channels(sheet),
     "--wed-card": channels(card),
     "--wed-sage": channels(card),
     "--wed-ink": channels(text),
