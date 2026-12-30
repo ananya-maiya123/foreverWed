@@ -5,6 +5,9 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 
+import re
+from pathlib import Path
+
 import pytest
 import requests
 
@@ -266,3 +269,26 @@ def test_free_websites_are_off_unless_switched_on():
         out = subprocess.run([sys.executable, "-c", "import plans; print(plans.FREE_PLAN_OPEN)"], env=env, capture_output=True, text=True,
                              cwd=Path(__file__).resolve().parents[1])
         assert out.stdout.strip() == expected, out.stderr
+
+
+def test_launch_prices_really_end(monkeypatch):
+    """The crossed-out price on the site has to become the real one."""
+    monkeypatch.setattr(plans, "LAUNCH_LAST_DAY", date(2027, 3, 31))
+    last_minute = datetime(2027, 3, 31, 18, 29, tzinfo=timezone.utc)  # 23:59 in India
+    assert [plans.price_now(p, last_minute) for p in plans.PLANS] == [0, 799, 1499]
+    assert [plans.price_now(p, last_minute + timedelta(minutes=1)) for p in plans.PLANS] == [0, 1099, 1999]
+
+
+def test_new_price_is_charged_after_the_offer(monkeypatch):
+    monkeypatch.setattr(plans, "LAUNCH_LAST_DAY", date.today() - timedelta(days=3))
+    assert server.amount_due({}, "classic") == 1099
+    assert server.amount_due({"paid_total": 799}, "premium") == 1200  # an upgrade is still only the difference
+
+
+def test_site_shows_the_prices_that_are_charged():
+    root = Path(__file__).resolve().parents[2]
+    page = (root / "frontend/src/lib/plans.js").read_text()
+    shown = {k: (int(a), int(b)) for k, a, b in re.findall(r"(classic|premium): \{ launch: (\d+), regular: (\d+) \}", page)}
+    assert shown == {k: (plans.PLANS[k]["price"], plans.PLANS[k]["regular"]) for k in ("classic", "premium")}
+    day_in_code = re.search(r'or "(\d{4}-\d\d-\d\d)"', (root / "backend/plans.py").read_text())[1]
+    assert f'LAUNCH_LAST_DAY = "{day_in_code}"' in page

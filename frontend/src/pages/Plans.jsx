@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Check, ChevronLeft, Loader2 } from "lucide-react";
+import PlanPrice, { OfferNote } from "@/components/PlanPrice";
 import { usePageTitle } from "@/components/SiteParts";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
@@ -10,7 +11,7 @@ import { clearCard, missing, saveCard, savedCard } from "@/lib/card";
 import { EVENTS, namesOf } from "@/lib/events";
 import { ideaOf } from "@/lib/ideas";
 import { payFor } from "@/lib/pay";
-import { plansFor, rupees } from "@/lib/plans";
+import { offerNow, plansFor, rupees } from "@/lib/plans";
 
 // Put the card's details into a new invitation, or into the one made by an earlier try.
 async function invitationFor(event, card) {
@@ -81,12 +82,14 @@ export default function Plans() {
         <Link to={`/create?event=${event.key}${card.idea ? `&idea=${card.idea}` : ""}`} data-testid="back-to-card" className="-ml-2 mb-3 min-h-11 px-2 inline-flex items-center gap-1 text-sm text-wed-accent"><ChevronLeft aria-hidden="true" className="h-5 w-5" /> Back to the free card</Link>
         <h1 className="font-display text-3xl sm:text-4xl [overflow-wrap:anywhere]">Customise the invitation for {namesOf(event, card).join(" & ")}</h1>
         <p className="mt-2 text-wed-muted">Pay once, with no subscription. After paying, you pick a design, set your own background if you like, and add your photos and details. You can change everything whenever you like, except the type of event.</p>
+        <OfferNote offer={offerNow()} className="mt-3" />
         <div className="mt-8 grid gap-5 md:grid-cols-2">
           {plansFor(event.key).filter((p) => p.price).map((p) => (
-            <section key={p.key} aria-label={p.name} data-testid={`plan-${p.key}`} className="flex flex-col rounded-3xl border border-wed-line bg-white p-7">
-              <h2 className="font-display text-2xl">{p.name}</h2>
+            <section key={p.key} aria-label={p.name} data-testid={`plan-${p.key}`} className={`flex flex-col rounded-3xl bg-white p-7 ${p.best ? "border-2 border-wed-accent shadow-lg" : "border border-wed-line"}`}>
+              <h2 className="flex flex-wrap items-center justify-between gap-2 font-display text-2xl">{p.name}{p.best && <span className="rounded-full bg-wed-accent px-3 py-1 font-body text-sm text-white">Best value</span>}</h2>
               <p className="text-wed-muted">{p.blurb}</p>
-              <p className="mt-4 font-display text-5xl text-wed-accent">{rupees(p.price)}</p>
+              <div className="mt-4 text-wed-accent"><PlanPrice plan={p} size="text-5xl" /></div>
+              <p className="mt-2">{p.note}</p>
               <ul className="mt-6 mb-7 space-y-2.5">
                 {p.features.map((f) => <li key={f} className="flex gap-3"><Check aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-wed-accent" /> {f}</li>)}
               </ul>

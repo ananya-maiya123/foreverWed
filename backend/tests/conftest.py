@@ -36,6 +36,7 @@ os.environ.update({
     "CORS_ORIGINS": "*,https://partner.example",
     "TRUSTED_PROXY_HOPS": "1",
     "WEDDING_PRICE_INR": "1499",
+    "LAUNCH_LAST_DAY": "2999-12-31",  # so these tests do not depend on the date
     "FREE_PLAN_OPEN": "true",  # existing free sites must keep working; off by default
     "REACT_APP_BACKEND_URL": BASE_URL,
 })

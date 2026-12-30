@@ -5,7 +5,8 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ThemeScene from "@/components/ThemeScenes";
 import { EVENTS } from "@/lib/events";
-import { plansFor, rupees } from "@/lib/plans";
+import PlanPrice, { OfferNote } from "@/components/PlanPrice";
+import { offerNow, plansFor } from "@/lib/plans";
 import { useAuth } from "@/context/AuthContext";
 
 export const HEADING = "font-display text-3xl sm:text-[2.6rem] leading-[1.15] text-balance";
@@ -59,14 +60,16 @@ export function Pricing({ eventType }) {
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
         <h2 className={HEADING} style={{ color: "var(--p-deep)" }}>Pay once, for your celebration</h2>
         <p className="mt-3 text-lg max-w-xl">Make a card for free, or turn it into your own website. There is no subscription, and if you upgrade later you pay only the difference.</p>
+        <OfferNote offer={offerNow()} className="mt-4 text-lg" />
         <div className="mt-12 grid gap-5 lg:grid-cols-3">
           {plansFor(eventType).map((p) => {
             const deep = p.key === "premium";
             return (
               <div key={p.key} data-testid={`price-${p.key}`} className={`flex flex-col rounded-3xl p-8 ${deep ? "text-white" : "bg-white"}`} style={deep ? { background: "var(--p-band)" } : undefined}>
-                <h3 className="font-display text-2xl">{p.name}</h3>
+                <h3 className="flex flex-wrap items-center justify-between gap-2 font-display text-2xl">{p.name}{p.best && <span className="rounded-full border border-[#e3bf72] px-3 py-1 font-body text-sm text-[#f0d08a]">Best value</span>}</h3>
                 <p className="mt-1">{p.blurb}</p>
-                <p className="mt-6 font-display text-6xl" style={{ color: deep ? "#e3bf72" : "var(--p-button)", "--font-heading": "initial", "--name-weight": 600 }}>{rupees(p.price)}</p>
+                <div className="mt-6" style={{ color: deep ? "#e3bf72" : "var(--p-button)", "--font-heading": "initial", "--name-weight": 600 }}><PlanPrice plan={p} size="text-6xl" dark={deep} /></div>
+                {p.note && <p className="mt-2">{p.note}</p>}
                 <ul className="mt-7 mb-8 space-y-3">
                   {p.features.map((f) => (
                     <li key={f} className="flex gap-3"><Check aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" style={{ color: deep ? "#e3bf72" : "var(--p-button)" }} /> {f}</li>

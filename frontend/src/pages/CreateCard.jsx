@@ -5,6 +5,7 @@ import { ArrowRight, Check, ChevronLeft, Download, Loader2, Search, Share2, X } 
 import CardDeck from "@/components/CardDeck";
 import FreeCard, { CARD } from "@/components/FreeCard";
 import Scene from "@/components/Scene";
+import PlanPrice, { OfferNote } from "@/components/PlanPrice";
 import { SiteFooter, pageColors, startFor, usePageTitle } from "@/components/SiteParts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +15,7 @@ import { useAuth } from "@/context/AuthContext";
 import { cardPicture, missing, saveCard, savedCard } from "@/lib/card";
 import { EVENTS, eventOf, namesOf } from "@/lib/events";
 import { ideaOf } from "@/lib/ideas";
-import { comparePlans, plansFor, rupees } from "@/lib/plans";
+import { comparePlans, offerNow, plansFor } from "@/lib/plans";
 import { findCards } from "@/lib/search";
 import { BRAND_SCENE } from "@/lib/themes";
 
@@ -34,7 +35,8 @@ function PaidPlans({ card }) {
       <div className="mx-auto max-w-3xl">
         <h2 className="text-center font-display text-3xl sm:text-4xl leading-tight text-balance" style={{ color: "var(--p-deep)" }}>Turn your card into a website</h2>
         <p className="mx-auto mt-3 max-w-lg text-center text-lg text-balance">Pick a design, add your own background and photos, and share one link. Your guests reply to you there.</p>
-        <table className="mt-9 w-full table-fixed border-separate border-spacing-x-1.5 sm:border-spacing-x-3 border-spacing-y-0 text-[15px] sm:text-lg">
+        <OfferNote offer={offerNow()} className="mx-auto mt-4 max-w-lg text-center text-balance" />
+        <table className="mt-8 w-full table-fixed border-separate border-spacing-x-1.5 sm:border-spacing-x-3 border-spacing-y-0 text-[15px] sm:text-lg">
           <caption className="sr-only">What the paid plans include</caption>
           <colgroup><col className="w-[38%] sm:w-[44%]" /><col /><col /></colgroup>
           <thead>
@@ -42,8 +44,9 @@ function PaidPlans({ card }) {
               <td />
               {paid.map((p) => (
                 <th key={p.key} scope="col" className={`rounded-t-3xl px-1 pt-6 pb-5 font-normal ${tint(p.key)}`}>
-                  <span className="block font-display text-[1.05rem] sm:text-2xl">{p.name}</span>
-                  <span className={`mt-1 block font-display text-2xl sm:text-4xl ${p.key === "premium" ? "text-[#f0d08a]" : "text-[#7d0c26]"}`}>{rupees(p.price)}</span>
+                  <span className={`mb-2 inline-block rounded-full px-2.5 py-0.5 text-sm ${p.best ? "border border-[#e3bf72] text-[#f0d08a]" : "invisible"}`} aria-hidden={!p.best}>Best value</span>
+                  <span className="mb-2 block font-display text-[1.05rem] sm:text-2xl">{p.name}</span>
+                  <span className={`block ${p.best ? "text-[#f0d08a]" : "text-[#7d0c26]"}`}><PlanPrice plan={p} size="text-2xl sm:text-4xl" dark={p.best} center /></span>
                 </th>
               ))}
             </tr>
@@ -67,7 +70,8 @@ function PaidPlans({ card }) {
             </tr>
           </tfoot>
         </table>
-        <p className="mt-6 text-center">Pay once, with no subscription. You fill in your card first, then choose a plan.</p>
+        <p className="mt-6 text-center text-lg font-medium" style={{ color: "var(--p-deep)" }}>{paid[1].note}.</p>
+        <p className="mt-2 text-center">Pay once, with no subscription. You fill in your card first, then choose a plan.</p>
       </div>
     </section>
   );

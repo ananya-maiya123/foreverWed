@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import PlanPrice from "@/components/PlanPrice";
 import { plansFor, rupees } from "@/lib/plans";
 
 // `offers` comes from the server: what this owner can choose, what it costs them now,
@@ -23,7 +24,7 @@ export default function PlanPicker({ eventType, open, onOpenChange, offers, upgr
               <section key={offer.plan} data-testid={`plan-${offer.plan}`} aria-label={offer.name} className="flex flex-col rounded-2xl border border-wed-line bg-white p-6">
                 <h3 className="font-display text-2xl">{offer.name}</h3>
                 <p className="text-sm text-wed-muted">{info.blurb}</p>
-                <p className="mt-4 font-display text-4xl">{rupees(offer.due)}</p>
+                <div className="mt-4">{offer.due === info.price ? <PlanPrice plan={info} size="text-4xl" /> : <p className="font-display text-4xl">{rupees(offer.due)}</p>}</div>
                 {offer.due > 0 && offer.due < offer.price && <p className="text-xs text-wed-muted">{rupees(offer.price)} less what you already paid</p>}
                 <ul className="mt-5 mb-6 space-y-2 text-sm">
                   {info.features.map((f) => (

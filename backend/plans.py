@@ -7,6 +7,11 @@ from events import EVENTS, themes_for
 from media import AV_TYPES, IMAGE_TYPES
 
 MB = 1024 * 1024
+# The launch offer. The site shows the regular price crossed out, which is only honest because the price really
+# changes to it: "price" is charged up to and including this day in India, and "regular" from the next day.
+# Keep the day and the prices in step with frontend/src/lib/plans.js.
+LAUNCH_LAST_DAY = date.fromisoformat(os.environ.get("LAUNCH_LAST_DAY") or "2027-03-31")
+INDIA = timezone(timedelta(hours=5, minutes=30))
 AUDIO_TYPES = {t for t in AV_TYPES if t.startswith("audio/")}
 
 # Order matters: each plan includes everything in the one before it.
@@ -16,12 +21,14 @@ PLANS = {
         "uploads": IMAGE_TYPES, "storage": 15 * MB, "music": False, "video": False, "guest_list": False,
     },
     "classic": {
-        "name": "Classic", "price": int(os.environ.get("CLASSIC_PRICE_INR", "799")), "photos": 20, "rsvps": 150,
+        "name": "Classic", "price": int(os.environ.get("CLASSIC_PRICE_INR", "799")), "regular": 1099,
+        "photos": 20, "rsvps": 150,
         "own_theme_only": False, "days_online": 30, "uploads": IMAGE_TYPES | AUDIO_TYPES, "storage": 100 * MB,
         "music": True, "video": False, "guest_list": False,
     },
     "premium": {
-        "name": "Premium", "price": int(os.environ.get("WEDDING_PRICE_INR", "1499")), "photos": 100, "rsvps": None,
+        "name": "Premium", "price": int(os.environ.get("WEDDING_PRICE_INR", "1499")), "regular": 1999,
+        "photos": 100, "rsvps": None,
         "own_theme_only": False, "days_online": 365, "uploads": IMAGE_TYPES | AV_TYPES, "storage": 200 * MB,
         "music": True, "video": True, "guest_list": True,
     },
@@ -30,6 +37,13 @@ RANK = {name: n for n, name in enumerate(PLANS)}
 # The free offer is now a card made in the browser, so new free websites are off unless switched on.
 # Free sites that are already live keep working.
 FREE_PLAN_OPEN = os.environ.get("FREE_PLAN_OPEN", "false").lower() == "true"
+
+
+def price_now(plan: str, now: Optional[datetime] = None) -> int:
+    """What a plan costs today, in rupees."""
+    p = PLANS[plan]
+    over = (now or datetime.now(timezone.utc)).astimezone(INDIA).date() > LAUNCH_LAST_DAY
+    return p.get("regular", p["price"]) if over else p["price"]
 
 
 def plan_of(w: dict) -> Optional[str]:
